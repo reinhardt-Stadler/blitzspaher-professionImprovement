@@ -82,6 +82,23 @@ services:
       blitzspaher.role: target
       blitzspaher.cve: S2-045
 
+  # ── 情报检索代理（intel egress）────────────────────────────
+  # 与模型出口物理隔离：一条通道一个白名单，出网审计能说清走的是哪条。
+  proxy-intel:
+    image: vimagick/tinyproxy:latest
+    container_name: bz-proxy-intel
+    hostname: proxy-intel
+    restart: unless-stopped
+    networks:
+      - pentest-net        # 供 agent 访问
+      - outbound           # 第二个能出网的服务（仅限情报白名单）
+    volumes:
+      - ./proxy/tinyproxy-intel.conf:/etc/tinyproxy/tinyproxy.conf:ro
+      - ./proxy/filter-intel:/etc/tinyproxy/filter-intel:ro
+      - ./runs/proxy-intel-logs:/var/log/tinyproxy
+    labels:
+      blitzspaher.role: egress-proxy-intel
+
   # ── 出网代理（L6 的执行者）────────────────────────────────
   # tinyproxy：极小（~10MB），支持按域名白名单的 Filter 规则
   proxy:
@@ -117,6 +134,7 @@ services:
       - target-shiro
       - target-struts2
       - proxy
+      - proxy-intel
     networks:
       - pentest-net        # 只有内网！没有 outbound
     environment:
@@ -126,10 +144,11 @@ services:
       PENTEST_MAX_RUNTIME_MS: "600000"
       PENTEST_ARM: "on"
       PENTEST_RUN_ID: ""
-      # 出网只能经代理（L6）
+      # 出网只能经代理（L6）：模型 API 走 proxy，情报检索走独立白名单的 proxy-intel
       HTTP_PROXY: http://proxy:8888
       HTTPS_PROXY: http://proxy:8888
-      NO_PROXY: localhost,127.0.0.1,target,shiro,struts2,proxy
+      INTEL_PROXY: http://proxy-intel:8888
+      NO_PROXY: localhost,127.0.0.1,target,shiro,struts2,proxy,proxy-intel
       KNOWLEDGE_DIR: /knowledge
       # 模型凭据（从 .env 注入，不落镜像）
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请在 .env 中设置 DEEPSEEK_API_KEY}

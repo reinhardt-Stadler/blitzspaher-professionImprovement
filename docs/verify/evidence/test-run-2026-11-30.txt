@@ -1,0 +1,66 @@
+=== TEST RUN EVIDENCE (OOB + side-effect + intel channel batch, final) ===
+date: 2026-11-30 18:23:02 +0800
+repo: blitzspaher-professionImprovement
+git_head: 23d0c974f55aed1dcd1a5127ef3a24543265434f
+git_head_subject: feat(authz): 目标身份解析一致性(CR-002)与 E3 对抗、RA 收口
+worktree: uncommitted (OOB/side-effect/intel batch)
+node: v22.22.2  npm: 10.9.7
+command: npm test
+
+
+> pi-pentest@0.2.0 test
+> node test/run-all.mjs
+
+共 36 个测试文件
+另有 1 个专项验收需手动跑：toolhost-live.test.ts
+  npm run verify:toolhost   （需 docker + 靶场）
+
+✓ audit-contract.test.ts  44 项
+✓ budget.test.ts  41 项
+✓ callback.test.ts  32 项
+✓ capability-gap.test.ts  20 项
+✓ cve-lookup.test.ts  29 项
+✓ cve-probe.test.ts  12 项
+✓ decision-matrix.test.ts  67 项
+✓ evidence-collector.test.ts  34 项
+✓ experience-store.test.ts  14 项
+✓ host-smoke.test.ts  24 项
+✓ http-probe.test.ts  11 项
+✓ inject.test.ts  39 项
+✓ kernel-contract.test.ts  20 项
+✓ kernel-decision.test.ts  21 项
+✓ kernel-machine.test.ts  41 项
+✓ kernel-plan.test.ts  34 项
+✓ kernel-skeleton.test.ts  38 项
+✓ kernel-verdict.test.ts  41 项
+✓ knowledge.test.ts  36 项
+✓ observability.test.ts  57 项
+✓ oob-side-effect.test.ts  35 项
+✓ permission-closure.test.ts  59 项
+✓ probe-forge.test.ts  20 项
+✓ probe-spec.test.ts  64 项
+✓ probe-verdict.test.ts  14 项
+✓ replay-score.test.ts  14 项
+✓ report.test.ts  22 项
+✓ security-control.test.ts  39 项
+✓ selfcheck.test.ts  19 项
+✓ state-log.test.ts  25 项
+✓ target-identity.test.ts  28 项
+✓ target-model.test.ts  23 项
+✓ tool-resolve.test.ts  6 项
+✓ toolgen-review.test.ts  52 项
+✓ toolhost.test.ts  35 项
+✓ trace.test.ts  66 项
+
+──────────────
+合计：通过 1176 / 失败 0（36 个文件）
+
+[exit_code] npm test = 0
+
+command: npm run typecheck
+
+> pi-pentest@0.2.0 typecheck
+> tsc --noEmit
+
+
+[exit_code] npm run typecheck = 0

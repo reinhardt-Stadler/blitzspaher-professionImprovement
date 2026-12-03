@@ -1,0 +1,34 @@
+# Intel egress allowlist (proxy-intel only).
+#
+# FilterDefaultDeny Yes -> only domains matching a regex below are allowed.
+# FilterURLs On passes "host:port" or a full URL, so every rule must accept
+# ":" or "/" at the end. Anchoring only at the domain end would let
+# api.github.com.evil.com through.
+#
+# Physically isolated from the model egress channel (proxy/filter):
+# domains allowed here are NOT reachable through the model proxy, and vice versa.
+#
+# Keep this file ASCII-only with LF endings.
+
+# NVD (official CVE data source) - used by cve_lookup
+^services\.nvd\.nist\.gov([:/]|$)
+
+# GitHub Advisory (GHSA / CVE mapping)
+^api\.github\.com([:/]|$)
+
+# Structured search queries only (the model cannot pass arbitrary URLs)
+^www\.bing\.com([:/]|$)
+
+# Raw PoC documents - fixed templates only, never a model-supplied URL
+^raw\.githubusercontent\.com([:/]|$)
+
+# Deliberately NOT allowed (design notes):
+#   - arbitrary CDN / analytics / redirect domains
+#   - github.com web pages (raw content host above is the only exception)
+#   - third-party CVE aggregators (cve.circl.lu / vuldb / exploit-db)
+#   - model API domains (api.deepseek.com etc. -> proxy/filter instead)
+#
+# Before adding a domain, answer:
+#   1. authoritative source or second-hand aggregator?
+#   2. will its text go straight into model context? (clues only)
+#   3. could a GET parameter leak target information?
