@@ -140,7 +140,10 @@ services:
     environment:
       # 授权范围（SEC-AUTHZ-01）：三个靶场主机名
       PENTEST_ALLOWED_TARGETS: target,shiro,struts2,127.0.0.1,localhost
-      PENTEST_MAX_CALLS: "12"
+      # 调用数与 token 总额度：128 次 / 1e8 token（与主仓一致）。
+      # 两本账按 6:4 分配（见 src/index.ts），不是五五开。
+      PENTEST_MAX_CALLS: "128"
+      PENTEST_MAX_TOKENS: "100000000"
       PENTEST_MAX_RUNTIME_MS: "600000"
       PENTEST_ARM: "on"
       PENTEST_RUN_ID: ""

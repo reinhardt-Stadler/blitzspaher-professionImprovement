@@ -43,6 +43,8 @@ src/pi-pentest/experiments/results/
 # 观测证据（Observation / 原始产物，同上属敏感运行数据）
 src/pi-pentest/audit/observations/
 src/pi-pentest/audit/artifacts/
+src/pi-pentest/audit/state/
+src/pi-pentest/audit/verify/
 
 # ---- 构建与依赖产物 ----
 node_modules/
