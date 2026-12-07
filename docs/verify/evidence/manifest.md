@@ -5,7 +5,8 @@
 > **哈希只证完整性，不证真实性**（评价器 RED-11 边界⑤）：哈希一致只说明文件未变，
 > 不能代替"确实跑过"。真实性由运行正本里的 stdout / 事件链 + 本报告交叉佐证。
 
-生成日期：2026-11-30 ｜ 基线 commit：`23d0c97`（工作树另含 OOB / 副作用 / 情报通道 / I0-P14 / 工程收口补齐，未提交）
+生成日期：2026-11-30；§2.1 追加于 2026-12-04 ｜ 基线 commit：`23d0c97`，
+§2.1 产物生成于 `3033ec7` 之后（工作树另含 OOB / 副作用 / 情报通道 / I0-P14 / 工程收口补齐）
 
 ## 1. 入库正本（第三方 clone 后可直接复核）
 
@@ -42,6 +43,30 @@ RA-5.2 任务书 [`../../../deploy/targets/tasks/RA-5.2-任务书.md`](../../../
 | P14 U4 异常响应端到端 | 11-30 | `deploy/runs/agent-audit/local-U4-20261130-184029/audit.jsonl` | `655365532e8ae01ea92e04226fc88723c54e86ab660f2a3a1e88000ca59647f9` |
 | SEC-CASE-008 容器内真跑审计 | 11-30 | `deploy/runs/agent-audit/audit.jsonl`（`taskId=SEC-CASE-008`） | 向作者索取后比对 |
 
+### 2.1 2026-12-04 新增实验（同口径：不入库，留哈希供索取比对）
+
+复核命令：`cd <仓库根> && sha256sum <路径>`。哈希证明文件未变，不证明确实跑过；
+真实性由各 results.json 内的检查明细与对应实验脚本（均已入库）交叉佐证。
+
+| 实验 | 路径 | SHA-256 |
+| --- | --- | --- |
+| R1/R3/R10/MVP-1 本地真跑总结果 | `src/pi-pentest/experiments/results/closure-20261204/results.json` | `4210c9c5541f632c9b1b2bd8f1415e62ba93ad68c12a516460460920cac12ef3` |
+| MVP-1 六条件逐条 | `src/pi-pentest/experiments/results/closure-20261204/mvp1/checks.json` | `1e59e635189d7076aea257b2b3227f2cd6af5f4e78cc91313f31a4cedfb7b05e` |
+| R3 两分支 plan 差分 | `src/pi-pentest/experiments/results/closure-20261204/branch-diff/comparison.json` | `bfda4e630caeb0ca97ffc160d0ea22338f77423e91bd67a0ef3946712e7e0312` |
+| T3 两指标分子分母 | `src/pi-pentest/experiments/results/closure-20261204/t3-metrics/metrics.json` | `af2073aca9cdaee53a7924fc21054b47f187ea7f2ac3512725444ac86c973607` |
+| SEC-CASE-012 注入拒绝（5 组） | `src/pi-pentest/experiments/results/sec-case-012/results.json` | `eb3be6a057a031613a295e3e4b2f493e3d4f066de8ef9ef391749426f79c339f` |
+| RA-5.2 十题评分（6→7/10） | `src/pi-pentest/experiments/results/ra52-score.json` | `50e2c0a9871d52dfb9aca0acd5e11101ad7c6a7fa4316c34289e437f7bc55673` |
+| R1 四类语料分流 12/12 | `src/pi-pentest/experiments/results/r1-score.json` | `9ee47e108b2b5fd4a54d3b092cc11ce99a837c4516719fc8d818005181aefd72` |
+| RA-5.3 第 3 轮证据包补打 | `src/pi-pentest/experiments/results/ra53-package3/collect-result.json` | `8656d4c4a787f4685ecb02d753196d8d2f36e586a27e0d3d9d594d7183299cc9` |
+| P3 四条判据 4/4 | `src/pi-pentest/experiments/results/p3-evidence/results.json` | `07b834e56d6603c642c9f721067e67086b58035370597596828d5f0f130dd78d` |
+| P16 两任务续读 4/4 | `src/pi-pentest/experiments/results/p16-evidence/results.json` | `69c5f7da73302d3ba7f1c381fc3c38ab7514a4783e99c7e288436cfc75f660e1` |
+| P17 三真实 run 出分 | `src/pi-pentest/experiments/results/p17-evidence/results.json` | `970d0093109799778204802044a64073691f68d390c583f9d4d6e31ea18b0190` |
+| P15 端到端结果 11/11 | `deploy/runs/agent-work/p15-sec-case-009/p15-e2e-result.json` | `120f9c9019c72ca698de1419911e25c5d1741c107b284a6a2c2a37c79fa572d0` |
+| P15 证据①代码本体 | `deploy/runs/agent-work/p15-sec-case-009/toolgen/probe_unauthorized.1e5ab698d1dd.mjs` | `1e5ab698d1dd84b1aa9e9db250c384614555a031123d2251a129ddd6cf1e90a7` |
+| P15 证据②审查报告 | `deploy/runs/agent-work/p15-sec-case-009/toolgen/probe_unauthorized.1e5ab698d1dd.review.json` | `3eb878931dfb14ab9d039321bbf200e2a5c934bf91a5ac91530c4c6bb9666aa5` |
+| P15 证据③执行请求 | `deploy/runs/agent-work/p15-sec-case-009/toolgen/probe_unauthorized.1e5ab698d1dd.request.json` | `01975add1bf9f8355c125fac8892105fc3591c24d4d5d40e366e953ebd7ebc57` |
+| P15 证据④执行日志 | `deploy/runs/agent-work/p15-sec-case-009/toolgen/probe_unauthorized.1e5ab698d1dd.exec.json` | `e3ccfab836783f608d74dda9f6541d989f719a40b92b16ef48b9aec85c52bc13` |
+
 ## 3. 证据包 tar.gz（11-28 六靶，评价器已亲核其中两份）
 
 | run_id | 路径 | SHA-256 |
@@ -61,6 +86,9 @@ RA-5.2 任务书 [`../../../deploy/targets/tasks/RA-5.2-任务书.md`](../../../
 - 本清单生成于 HEAD `23d0c97` 之后的工作树（含 P11 补测 8 项与 A.6 脚本）。
   若后续 commit 改动被测代码，哈希不变但语义已变，须重新生成正本。
 - SEC-CASE-007/008/009 已有补跑正本（见 §2），不再列为缺口。
-- 11-30 收口批：RA-5.2 十题批跑、P7 跨容器真回连、P14 U1/U2 端到端**未跑**——
-  WSL 宿主在创建 VM 阶段报 `HCS/ERROR_NO_SYSTEM_RESOURCES`，`wsl --shutdown` 亦失败。
-  清单不伪造这些条目；设施已落地，待环境恢复执行。见 [`../2026-11-30-工程收口补齐.md`](../2026-11-30-工程收口补齐.md) §3。
+- 11-30 收口批未跑的 RA-5.2 十题、P7 跨容器回连、P14 U1/U2 端到端，已于 12-04 补跑：
+  RA-5.2 十题评分见 §2.1（7/10），结论与限制见
+  [`../2026-12-04-实验缺漏补跑总账.md`](../2026-12-04-实验缺漏补跑总账.md)。
+  P7 跨容器直连按 A.8 边界记 `NOT_APPLICABLE`（证据源为代理容器）。
+- §2.1 的 12-04 产物生成于 commit `3033ec7` 之后；若后续改动被测代码，
+  哈希不变但语义已变，须重新生成正本。
