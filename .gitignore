@@ -61,3 +61,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# project-review agent deliverable (standalone folder, see project-review-agent/README.md)
+!/project-review-agent/

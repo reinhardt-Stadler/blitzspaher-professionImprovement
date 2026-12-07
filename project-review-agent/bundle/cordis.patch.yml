@@ -1,0 +1,17 @@
+# project-review: mount the bundled skill directory as an additional filesystem provider.
+# The skills tree ships inside this package; the profile links local directory installs into
+# node_modules, so the absolute path below resolves after installation.
+- insert:
+    - id: project-review-skill-provider
+      name: '@deepseek-ai/dsh-skill-filesystem'
+      config:
+        providerName: project-review-files
+        includeDefaultRoots: false
+        # Replace <DSH-PROFILE> with the active DSH profile directory, e.g.
+        #   Windows: C:\Users\<you>\.dsh\profiles\<profile>
+        #   Linux:   /home/<you>/.dsh/profiles/<profile>
+        # A local directory install links the package into <profile>/node_modules,
+        # so the skill tree lands at the path below after installation.
+        customSkillDirs:
+          - '<DSH-PROFILE>/node_modules/@local/dsh-project-review/skills'
+        watch: true

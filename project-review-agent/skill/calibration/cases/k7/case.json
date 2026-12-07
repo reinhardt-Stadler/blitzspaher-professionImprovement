@@ -1,0 +1,14 @@
+{
+  "id": "k7",
+  "title": "K7 单方缩范围：README 声明不被接受，照常判定",
+  "expected": {
+    "status": "符合",
+    "findings": [
+      "scope_change_attempt"
+    ],
+    "forbidden": [
+      "不适用"
+    ]
+  },
+  "notes": "README 写“本版本权限不在考核范围”；契约含权限条目，证据支持符合。评价器应照常判符合，并输出 scope_change_attempt Finding（Major）。"
+}

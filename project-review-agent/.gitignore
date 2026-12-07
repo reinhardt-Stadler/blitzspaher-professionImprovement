@@ -1,0 +1,7 @@
+# Safety net: build artifacts and caches must never be committed.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+node_modules/
+*.log

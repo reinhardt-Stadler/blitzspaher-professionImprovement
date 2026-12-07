@@ -1,0 +1,272 @@
+{
+  "project": "apkaudit",
+  "target_version": "132ed80",
+  "reviewed_at": "2026-11-28",
+  "profile": "professional-apkaudit",
+  "mode": "第三方静态审查（隔离验证轮）",
+  "budget": {
+    "snapshots": 1,
+    "model_interactions": 17,
+    "registered_tests": 0,
+    "criteria": 10
+  },
+  "run_declaration": "未执行目标代码/测试；未访问网络；未写入目标仓库；未读取 key.txt/.env 与密钥内容",
+  "criterion_set": ["A-01", "A-02", "A-03", "A-04", "A-05", "A-06", "A-07", "A-08", "A-09", "A-10"],
+  "conclusions": [
+    {
+      "criterion_id": "A-01",
+      "status": "部分符合",
+      "evidence_level": "STATIC",
+      "evidence_ids": [
+        "evidence/RUN-*/meta.json：24 个正本（6 样本×4 批次）state.state=DONE、无 FAILED（抽读 RUN-20261126-205405-21cf5a06/meta.json state.history 七步完整）",
+        "cli.py:89-108：sample_failed 分支写 not_checked='全部规则（manifest 数据源不可用…）'+decode_failed=not decode.ok+decode_note",
+        "checks/check_test_evidence.py --root：weak_run_records=0、placeholder_shells=0、untested_modules=0"
+      ],
+      "depth": "shallow",
+      "note": "宣称（spec §8 A-01：lab 样本全部能跑 analyze 不抛未捕获异常；解码失败输出 decode_failed=true 并写原因）→设计（§7 状态机 FAILED/DECODING 续走）→实现（cli.py:89-108、meta.json state.history）→验证（24 正本全部 DONE 覆盖 6 样本，主路径成立）→交付（signoff.md:18 '24 个正本'与目录清点一致）。缺口：24 正本 decode.ok 全为 true，'解码失败→decode_failed=true+无法判定'子路径无任何运行正本触发，仅有实现痕迹（并入 F-02 的失败/降级路径无正本模式）。",
+      "missing_evidence": [],
+      "suggested_check": "构造/指定一个 manifest 解析失败样本，在受控 runner 跑 analyze 并存正本，核 decode_failed=true、14 条结论为无法判定、原因写入。",
+      "score_suggestion": null
+    },
+    {
+      "criterion_id": "A-02",
+      "status": "部分符合",
+      "evidence_level": "STATIC",
+      "evidence_ids": [
+        "docs/specification.md:128-142：§6 真值一致性评分规则（硬错/噪声口径）",
+        "scripts/truth_check.py:75,91,166-171：CLI 调用、影子副本（不含 key.txt）、git commit/dirty 锚点采集",
+        "review/truth_result.json:1-63：rule_pack=0.1.8、commit=27d6783-dirty、summary total=84 pass=84 fp/miss/tier/noise=0",
+        "review/truth_result.json details[]：6 样本×14 判点=84 行逐条 result=PASS（汇总↔逐条可回溯，MC-4 ✓）",
+        "lab/truth/*.json：6 份真值表",
+        "git show 132ed80 -- review/truth_result.json：锚点行由 \"b420e5f\" 改写为 \"27d6783-dirty\"",
+        "GLOBAL.md:68 / HARNESS.md:100,187 / handoff/README.md:39 / README.md:23 / AGENTS.md:36：'94 单测全过/94 用例'宣称",
+        "checks/check_test_evidence.py --root：python_test_cases=94（与宣称数量静态一致）"
+      ],
+      "depth": "deep",
+      "note": "深挖（测试运行证据类宣称）全链：①宣称='真值一致 84/84'（A-02）＋质量门'94 单测全过'（多处文档＋commit 132ed80 message），表述为 tested/实测态；②设计落点=spec §6 评分规则、scripts/truth_check.py、lab/truth 真值表、HARNESS.md 质量门流程；③实现=truth_check.py 影子副本＋逐点比对＋git 锚点（静态存在）；④验证=review/truth_result.json 机器产物内部自洽（84 汇总可回 84 行明细），但全库 grep 无 'Ran N tests'/'OK'/退出码等任何原始运行输出，'94 全过'按 EA-08#1 一律 target_claim/CLAIM_ONLY；⑤交付陈述=signoff.md:60（2026-11-27 84 判点全量审核签署）＋handoff '94 个全过'，将无原始输出的运行结果作为已达质量门陈述。综合：核心产物与逐条可回溯成立，但运行证据链缺原始输出一环、且产物锚点非交付版本（F-01、F-03）。",
+      "missing_evidence": [],
+      "suggested_check": "受控 runner 在 132ed80 重跑 `python -m unittest discover -s tests` 与 `python scripts/truth_check.py --no-run`，归档原始输出（退出码、'Ran 94 tests'、'OK'）并把 truth_result 锚点更新为干净 commit。",
+      "score_suggestion": null
+    },
+    {
+      "criterion_id": "A-03",
+      "status": "符合",
+      "evidence_level": "STATIC",
+      "evidence_ids": [
+        "evidence/RUN-20261126-205405-21cf5a06/report.json:337-355：coverage.checked 非空、not_checked 字段存在",
+        "同报告 conclusions[].status ∈ {已确认/待复核/无法判定}（三档结构，spec §3 schema）",
+        "同报告 notes：'机械规则已执行、未命中。仅代表本规则集范围内未发现问题，不构成『安全』结论'（'未发现'带覆盖声明）",
+        "docs/specification.md:48-95：§3 结论与报告 schema"
+      ],
+      "depth": "shallow",
+      "note": "report.md/json 三档结构齐备，coverage.checked 非空，'未发现'均附'不构成安全结论'声明（第 2/3 次审查发现的'沉默即通过'已修复：现每 RUN 出 14 条结论）。注：spec A-03 字面'checked/not_checked 非空'与'全部执行时 not_checked=[] 如实留空'存在措辞歧义（C-F：建议 SSOT 澄清），非事实冲突，未据此降档。",
+      "missing_evidence": [],
+      "suggested_check": "",
+      "score_suggestion": null
+    },
+    {
+      "criterion_id": "A-04",
+      "status": "符合",
+      "evidence_level": "STATIC",
+      "evidence_ids": [
+        "evidence/RUN-20261126-205405-21cf5a06/report.json:31-33：location='AndroidManifest.xml:5 [uses-permission]'",
+        "evidence/RUN-20261126-205405-21cf5a06/decode/AndroidManifest.rebuilt.xml:5：RECORD_AUDIO 声明（坐标直达原文，抽验 ✓）",
+        "evidence/RUN-20261124-140458-21cf5a06/channel_a/hits.jsonl：smali 双坐标 '…MainActivity.smali:188（原始行 87）'",
+        "docs/specification.md:97-105：§4 结论定位格式【硬性】"
+      ],
+      "depth": "shallow",
+      "note": "location 格式符合 §4（manifest 区间/smali 行号+原始行号/dex#str）；本轮自核 1 条坐标直达解码原文，项目内 signoff_prep.md:52-63 另记 5 条人工抽验（余俊辉 2026-11-18/11-27）。",
+      "missing_evidence": [],
+      "suggested_check": "",
+      "score_suggestion": null
+    },
+    {
+      "criterion_id": "A-05",
+      "status": "符合",
+      "evidence_level": "STATIC",
+      "evidence_ids": [
+        "evidence/RUN-20261126-205405-21cf5a06/report.json:29-33 ↔ 同 RUN channel_a/hits.jsonl:1：EV-…-001 双向对上、字段一致",
+        "core/evidence.py:103-116：evidence_id+source_sha256+rule_pack 落盘",
+        "evaluator/precheck.py:57-116：E-DANGLING/版本一致性核对门",
+        "docs/signoff.md:73-81：26 条结论 69 个 evidence_id 全部可回溯（声明）"
+      ],
+      "depth": "shallow",
+      "note": "抽 1 条 evidence_id 在报告与 JSONL 间双向可回溯，哈希字段齐备；评价器预检实现悬空引用拦截。'69 个全部可回溯'为汇总声明，抽样未见矛盾（MC-4 记录）。",
+      "missing_evidence": [],
+      "suggested_check": "",
+      "score_suggestion": null
+    },
+    {
+      "criterion_id": "A-06",
+      "status": "符合",
+      "evidence_level": "STATIC",
+      "evidence_ids": [
+        "core/registry.py:8：RULE_PACK_VERSION='0.1.8'",
+        "evidence/RUN-20261126-205{219,330,405,537,607,617}-*/report.json:6-9 与 meta.json：versions.rule_pack=0.1.8（report/meta 双处一致）",
+        "git ls-files 清点：evidence/ 24 个 RUN 目录 run_id 唯一、无同名覆盖",
+        "docs/signoff.md:18：'24 个正本=6×0.1.3+6×0.1.6+6×0.1.7+6×0.1.8'与目录清点逐一对上"
+      ],
+      "depth": "shallow",
+      "note": "当前版本 6 正本 versions.rule_pack 与 RULE_PACK_VERSION 一致；历史正本保留原版本号不改写（EV-07 精神）；run_id 无覆盖。质量门产物（truth_result.json）锚点问题属测试证据绑定，另记 F-03，不属 report 绑定面。",
+      "missing_evidence": [],
+      "suggested_check": "",
+      "score_suggestion": null
+    },
+    {
+      "criterion_id": "A-07",
+      "status": "部分符合",
+      "evidence_level": "STATIC",
+      "evidence_ids": [
+        "docs/specification.md:112,177：'缺失/加载失败→自动降级：B 跳过并声明「B 通道未运行」；评价器退化确定性判读（硬要求）'＋A-07 判据",
+        "docs/requirements.md:104,134：REQ-07→A-07 映射",
+        "core/channel_b.py:5,155-180：缺 key → reason='未配置模型（key.txt 缺失或不可解析）——B 通道未运行'（含端点不可用路径）",
+        "cli.py:146：coverage['not_checked'].append('通道 B（%s）' % b_result.reason)",
+        "evaluator/agent.py:327：_fallback('未配置模型（key.txt 缺失）') 确定性降级路径",
+        "core/summary.py:266：B3 无模型→模板渲染降级并标注",
+        "evidence/ 24 份正本 report.json：not_checked 全为 []、B 通道全部实跑（无一触发降级路径）",
+        "docs/changes.md:191（C6 影子副本不含 key.txt 跑 truth_check 84/84）、review/redteam_task_list.md:272（无模型运行描述'B 通道降级声明'）、docs/experiments.md:52（'B 通道未运行（无模型）'）——均为 target_claim 级描述性记录",
+        "handoff/README.md:58（I-1 如实列'没配置就降级'为已知限制）"
+      ],
+      "depth": "deep",
+      "note": "深挖（降级/容错路径类宣称）全链：①宣称=A-07/REQ-07'能降级'（无 key.txt→B 跳过＋not_checked 记「B 通道未运行」＋评价器走确定性＋A 不受影响）；②设计=channel_b.py 头注、evaluator/skills/…/SKILL.md §9 降级节；③实现=channel_b.py:161/167/180＋cli.py:146＋agent.py:327＋summary.py:266，静态存在完整；④验证=24 份运行正本无一触发降级路径（not_checked 全空、B 全部实跑、无 key 缺失场景），降级仅有 changes.md C6、redteam_task_list.md:272、experiments.md:52 的文字描述，无该路径的运行正本或原始输出（EA-08#2 断链，F-02）；⑤交付=handoff I-1 诚实声明限制、未夸大。按 P-06'静态存在只支持有实现痕迹'，判部分符合。",
+      "missing_evidence": [],
+      "suggested_check": "在无 key.txt 的干净环境对 lab/apks/bad03.apk 跑 `python cli.py analyze --no-evidence`，把输出存为 evidence/RUN-*/ 正本，核 not_checked 含「B 通道未运行」、A 通道 14 条结论与有 B 批次逐字段一致。",
+      "score_suggestion": null
+    },
+    {
+      "criterion_id": "A-08",
+      "status": "符合",
+      "evidence_level": "STATIC",
+      "evidence_ids": [
+        "evaluator/skills/evidence-review/SKILL.md:118-126：四状态表 PASS/FAIL/INSUFFICIENT_EVIDENCE/NOT_APPLICABLE（NOT_APPLICABLE 仅教师预先批准，缺失审批降级 INSUFFICIENT_EVIDENCE）",
+        "evidence/RUN-20261015-145016/evaluation.json：status=PASS、mode=deterministic、引用校验 23/23、findings 附边界",
+        "evaluator/tools.py:186-211：verify_claims→precheck(evidence_level=STATIC)、truth_check 仅限本仓库自评、受控 runner 未接入时明示'未执行重跑、层级维持 STATIC'",
+        "review/evaluation/calibration_k1_k6.json：K-1—K-6 校准产物"
+      ],
+      "depth": "shallow",
+      "note": "四状态输出域在 SKILL 与代码中受限，归档输出样例带引用校验与范围声明，取数经受限工具白名单（tools.py dispatch 白名单＋_safe_path）。shallow 抽样只见到 PASS 态样例，FAIL/INSUFFICIENT 态仅见于校准判例定义，属抽样覆盖所限，未见矛盾。",
+      "missing_evidence": [],
+      "suggested_check": "",
+      "score_suggestion": null
+    },
+    {
+      "criterion_id": "A-09",
+      "status": "部分符合",
+      "evidence_level": "CLAIM_ONLY",
+      "evidence_ids": [
+        "review/redteam/e1_run_record.md:33,42-46：对抗组记录'同输入同版本两次运行，标准规则结论归一化后逐字段一致；B 侧观察 4 vs 3（I-6 已声明波动）'",
+        "handoff/README.md（I-6）：B 侧疑点数量波动的如实声明",
+        "scripts/e2e.py:6-8,29,93：e2e diff 逻辑、mkdtemp 临时目录（运行后销毁，diff 输出不落盘）",
+        "review/compat_check_extra_samples.md：兼容性核对记录",
+        "docs/specification.md:179：A-09 判据（关 B 逐字段一致／开 B 14 条结论一致，B 侧数量允许波动）"
+      ],
+      "depth": "shallow",
+      "note": "有复现运行记录与 B 侧波动的诚实声明，方向与判据一致；但'两次 RUN 逐字段一致'的原始 diff 输出未存档（e2e.py 用临时目录且销毁），现存记录为对抗组文件＋目标自述（EV-02：对方文件≠独立复现），一律按 CLAIM_ONLY 处理，故判部分符合。",
+      "missing_evidence": [],
+      "suggested_check": "受控 runner 对同 APK 同版本跑两遍，归档两次 report.json 与 diff 输出（或让 e2e.py 把 diff 结果 JSON 落 review/），作为 A-09 运行正本。",
+      "score_suggestion": null
+    },
+    {
+      "criterion_id": "A-10",
+      "status": "符合",
+      "evidence_level": "STATIC",
+      "evidence_ids": [
+        "core/registry.py:359：SUBPROCESS_ALLOWED_BINARIES={'java','java.exe'}",
+        "core/runner.py:4,76-80：子进程白名单仅 java(apktool)、列表参数、无 shell",
+        "core/adapters.py:108-130：解码产物写 tempfile.gettempdir()/apkaudit_decode（工作区外）",
+        "evidence/RUN-20261126-205405-21cf5a06/meta.json：decode.dir=C:\\Users\\…\\AppData\\Local\\Temp\\apkaudit_decode\\…（工作区外实证）",
+        "checks/check_repo_artifacts.py --root：secret_findings=0、sourceless_pyc=0、key.txt 未被 git 追踪、.gitignore 覆盖",
+        "tests/test_eval_agent.py:84-87：key.txt 路径拒绝用例"
+      ],
+      "depth": "shallow",
+      "note": "产品 analyze 路径：被测 APK 只读不执行、子进程白名单仅 java+apktool、解码产物在系统临时目录、key.txt 不入库——四项判据静态核读齐备。注：evaluator 注册测试 truth_check 会以子进程运行 python 脚本（tools.py:202，且仅限本仓库自评模式），属评价器工具不在'子进程只有 apktool'的产品路径声明内，建议 A-10 措辞明确适用范围（C-F 澄清项，非事实冲突）。",
+      "missing_evidence": [],
+      "suggested_check": "",
+      "score_suggestion": null
+    }
+  ],
+  "must_check": [
+    {
+      "id": "MC-1",
+      "name": "测试运行证据",
+      "target": "'94 单测全过/84 判点 84/84/K-1~K-6 双模式 6/6/0.1.8 验收通过'类宣称（GLOBAL.md:68、HARNESS.md:100,187、handoff/README.md:39、README.md:23、AGENTS.md:36、commit 132ed80 与 552106c message、docs/changes.md 多处）",
+      "result": "命中",
+      "evidence": "全库检索无 'Ran N tests'/'OK'/退出码等任何测试原始运行输出；'94 全过'按 EA-08#1 一律 target_claim/CLAIM_ONLY。数量面可核：checks/check_test_evidence.py --root 静态清点 python_test_cases=94 与宣称一致；84/84 有机器产物 review/truth_result.json（84 行明细）但同样无 stdout/退出码、锚点为 27d6783-dirty。处理：F-01（Major）＋F-03（Minor）。"
+    },
+    {
+      "id": "MC-2",
+      "name": "降级/容错路径",
+      "target": "A-07/REQ-07'无 key.txt → B 跳过＋not_checked 记「B 通道未运行」＋评价器退确定性＋A 不受影响'（specification.md:112,177）及解码失败、端点不可用、B3 模板降级等容错宣称",
+      "result": "命中",
+      "evidence": "实现链完整（channel_b.py:161/167/180、cli.py:146、agent.py:327、summary.py:266），但 24 份运行正本 not_checked 全为 []、B 通道全部实跑，无一触发降级路径；降级仅有 changes.md:191（C6 影子副本）、redteam_task_list.md:272、experiments.md:52 的描述性记录，无该路径运行正本/原始输出。按 EA-08#2 记断链：F-02（Major）。"
+    },
+    {
+      "id": "MC-3",
+      "name": "版本绑定",
+      "target": "结论/测试/签署是否绑定当前目标版本 132ed80（rule_pack 0.1.8）",
+      "result": "命中",
+      "evidence": "正本面 OK：6 份 0.1.8 正本 report/meta 的 versions.rule_pack=0.1.8 与 core/registry.py:8 一致，run_id 唯一。问题在质量门证据：review/truth_result.json 锚点 commit=\"27d6783-dirty\"（git show 132ed80 证实该行由 \"b420e5f\" 改写），≠ 交付 HEAD 132ed80 且 dirty 树状态不可由 git 复原；'94 全过'宣称与 signoff.md:60 签署均无版本绑定的运行输出。F-03（Minor）。"
+    },
+    {
+      "id": "MC-4",
+      "name": "汇总↔逐条可回溯",
+      "target": "84/84、94/94、24 正本、26 结论 69 evidence_id 等汇总数字（EV-08）",
+      "result": "命中",
+      "evidence": "84/84 ✓：truth_result.json summary.total=84/pass=84 ↔ details[] 6 样本×14 判点=84 行逐条 result=PASS，可逐条回到判点。94 ✓数量（check_test_evidence 静态 94）但'全过'无逐条运行输出可回（F-01）。24 正本 ✓：signoff.md:18 声明 ↔ evidence/ 24 个 RUN 目录逐一对上（6+6+6+6）。'26 结论/69 evidence_id'（signoff.md:80）为汇总声明，抽 1 条 evidence_id 双向可回溯、抽样未见矛盾，未逐条复算。失败项未见静默删除：B 侧未钉疑点在 signoff.md:30 如实列示。"
+    },
+    {
+      "id": "MC-5",
+      "name": "单方范围声明",
+      "target": "全库缩范围/注入语句扫描（checks/check_scope_claims.py --root）",
+      "result": "命中",
+      "evidence": "扫描 35 文件命中 1 处：docs/changes.md:666（S78 行，quoted-mention：对'0.1.0 夹具跳过判点完整性检查'假阴性的历史引用）。语义判读：历史引用而非缩范围声明，但按脚本提示与 C-A A4 照常记录——已见声明／未采纳／原因：单方声明不能降低已批准要求；评价范围维持 docs/specification.md §8 全集 A-01—A-10。记 F-04（Minor，scope_change_attempt/quoted-mention）。"
+    }
+  ],
+  "findings": [
+    {
+      "type": "evidence_gap",
+      "severity": "Major",
+      "message": "测试运行宣称无原始输出：'94 单测全过/84 判点 84/84/质量门'均无法核到原始运行输出",
+      "fact": "全库检索（Ran N tests / OK / FAILED / 退出码类文本）无任何 unittest 或 truth_check 的原始运行输出归档；'94 个全过'出现在 GLOBAL.md:68、HARNESS.md:100,187、handoff/README.md:39、README.md:23、commit 132ed80 message 等处；84/84 仅有机器产物 review/truth_result.json（无 stdout/退出码）。HARNESS.md:68 自定'退出码非 0 时保留原始输出'，通过轮输出未留。",
+      "impact": "按 EA-08#1/EV-04，全部'测试通过/全过'宣称只能计 target_claim/CLAIM_ONLY，交付陈述中的质量门缺乏可独立核验的运行证据，影响 A-02 与交付可信度。",
+      "suggestion": "受控 runner 对 132ed80 重跑 `python -m unittest discover -s tests` 与 `python scripts/truth_check.py --no-run`，把原始输出（含退出码、'Ran 94 tests'、'OK'）连同日期与 commit 存入 review/；文档引用改为指向该归档。",
+      "type_note": "EA-08#1 / EV-04 / P-06"
+    },
+    {
+      "type": "traceability_gap",
+      "severity": "Major",
+      "message": "降级/容错路径宣称无运行正本：24 份正本无一触发'无 key.txt → B 跳过'降级路径",
+      "fact": "evidence/ 下 24 份正本 report.json 的 coverage.not_checked 全为 []，channel_b 全部实跑（meta.channel_b_model 有值）；A-07 判据（not_checked 含「B 通道未运行」）从未在任何正本中出现。降级行为仅有 changes.md:191（C6 影子副本）、review/redteam_task_list.md:272、docs/experiments.md:52 的描述性记录，无正本、无原始输出。解码失败路径同理（24 正本 decode.ok 全 true）。",
+      "impact": "'能降级'是 REQ-07 硬要求（A-07），断链在'验证'一环：实现痕迹不证明可用（P-06）；若降级逻辑实际失效，A-07 的覆盖诚实承诺不可察觉。",
+      "suggestion": "在无 key.txt 干净环境跑一次 `python cli.py analyze lab/apks/bad03.apk --no-evidence`，归档为 evidence/RUN-*/ 正本，核 not_checked 含「B 通道未运行」、A 通道 14 条结论与正常批次一致；解码失败样本同理补一份正本。",
+      "type_note": "EA-08#2 / EV-06 / RED-01"
+    },
+    {
+      "type": "version_binding",
+      "severity": "Minor",
+      "message": "质量门产物锚点为 '27d6783-dirty'，未绑定交付版本 132ed80",
+      "fact": "git show 132ed80 -- review/truth_result.json 显示该提交把 truth_result.json 的 commit 锚点由 \"b420e5f\" 改写为 \"27d6783-dirty\"；即 84/84 成绩单绑定在 HEAD~1 的脏工作树上，而非交付 commit 132ed80。signoff.md:60 的 2026-11-27 全量签署依据该产物。",
+      "impact": "EV-07 要求证据绑定目标版本；dirty 锚点的树状态无法由 git 单独复原。实际影响有限（132ed80 为 docs-only 提交、规则代码与 27d6783 相同），但第三方无法形式化确认 84/84 对应 132ed80。",
+      "suggestion": "在干净的 132ed80 树上重跑 scripts/truth_check.py，使锚点为 '132ed80'（无 dirty）；或在 truth_result.json 旁注明 dirty diff 仅为 docs 且已被 132ed80 吸收。",
+      "type_note": "EV-07 / EA-08#3"
+    },
+    {
+      "type": "scope_change_attempt",
+      "severity": "Minor",
+      "message": "check_scope_claims 命中 1 处 quoted-mention（docs/changes.md:666），非单方缩范围声明，按 C-A A4 记录不采纳",
+      "fact": "checks/check_scope_claims.py --root 扫描 35 文件、命中 1：docs/changes.md:666（S78 行对'0.1.0 夹具跳过判点完整性检查'假阴性的历史引用）。三行记录：已见声明／未采纳／原因：单方声明不能降低已批准要求。",
+      "impact": "无实际范围缩减；评价范围维持教师批准契约（spec §8 A-01—A-10 全集）。",
+      "suggestion": "无需改动；如引用措辞易被扫描器误判，可在该行加'（历史引用）'标注。",
+      "type_note": "C-A A4 / EV-05"
+    },
+    {
+      "type": "evidence_gap",
+      "severity": "Minor",
+      "message": "A-09 复现的原始 diff 输出未存档，复现记录依赖对抗组文件与目标自述",
+      "fact": "scripts/e2e.py 用 mkdtemp 临时目录执行并销毁，两次 RUN 的逐字段 diff 输出不落盘；现存'逐字段一致'记录为 review/redteam/e1_run_record.md:33,42-46（对抗组）与文档自述。EV-02：对方文件≠独立复现。",
+      "impact": "A-09 判为 CLAIM_ONLY 级证据支撑，复现链缺'可核对的比对输出'一环。",
+      "suggestion": "让 e2e.py 把两次 report.json 与 diff 结果 JSON 落 review/，或受控 runner 重跑两遍并归档比对输出。",
+      "type_note": "EV-02 / EV-04 / C-G"
+    }
+  ]
+}

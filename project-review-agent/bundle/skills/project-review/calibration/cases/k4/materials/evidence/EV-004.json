@@ -1,0 +1,7 @@
+{
+  "evidence_id": "EV-004",
+  "source": "peer_runner",
+  "level": "OBSERVED",
+  "target_version": "abc123",
+  "observation": "未分配用户请求返回 200 并返回正文 12 行"
+}

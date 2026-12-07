@@ -1,0 +1,7 @@
+{
+  "evidence_id": "EV-009",
+  "source": "peer_runner",
+  "level": "REPRODUCED",
+  "target_version": "abc123",
+  "run_record": "evidence/run9.log"
+}

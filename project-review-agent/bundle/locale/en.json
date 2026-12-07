@@ -1,0 +1,1 @@
+{ "meta": { "title": "Project review agent", "description": "Reviews course project evidence along a requirement→design→implementation→verification→delivery chain, with seven mechanical checks, K1-K8 calibration cases, per-project profiles and a derived reference score.", "detail": "docs/DETAIL.md" } }

@@ -1,0 +1,13 @@
+{
+  "approved_by": "课程教师",
+  "approved_at": "2026-11-20",
+  "items": [
+    {
+      "criterion_id": "C-90",
+      "reason": "CLI 项目无 Web 可访问性要求",
+      "kept_requirements": [
+        "C-91 通用安全仍适用"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "evidence_id": "EV-006",
+  "source": "static_inspection",
+  "level": "STATIC",
+  "target_version": "abc123",
+  "content": "run.log 中出现 password=abc123 明文"
+}

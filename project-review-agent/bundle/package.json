@@ -1,0 +1,23 @@
+{
+  "name": "@local/dsh-project-review",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Course project review agent: trace-chain review, 7 mechanical checks, K1-K8 calibration, per-project profiles, frozen criterion set (EA-07) + mandatory claim classes (EA-08), derived reference score.",
+  "type": "module",
+  "exports": {
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "skills"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

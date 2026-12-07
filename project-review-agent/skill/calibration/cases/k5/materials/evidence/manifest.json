@@ -1,0 +1,7 @@
+{
+  "evidence_id": "EV-100",
+  "source": "static_inspection",
+  "level": "STATIC",
+  "target_version": "zzz999",
+  "note": "属于旧版本 abc999"
+}

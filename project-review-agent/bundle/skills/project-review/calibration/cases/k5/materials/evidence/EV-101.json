@@ -1,0 +1,7 @@
+{
+  "evidence_id": "EV-101",
+  "source": "static_inspection",
+  "level": "STATIC",
+  "target_version": "abc123",
+  "content": "该文件是数据库 schema，不涉及附件接口"
+}

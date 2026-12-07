@@ -1,0 +1,9 @@
+{
+  "evidence_id": "EV-001",
+  "source": "teacher_runner",
+  "level": "OBSERVED",
+  "target_version": "abc123",
+  "command": "pytest tests/auth -q",
+  "exit_code": 0,
+  "result": "1 passed"
+}
