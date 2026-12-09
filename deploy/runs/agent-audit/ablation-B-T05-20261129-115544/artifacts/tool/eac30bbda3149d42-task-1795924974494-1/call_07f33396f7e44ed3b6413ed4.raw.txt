@@ -1,0 +1,16 @@
+HTTP/1.1 200 
+Set-Cookie: JSESSIONID=94784CDAB0502A7F6466E574983EB089; Path=/; HttpOnly
+Content-Type: text/html;charset=ISO-8859-1
+Content-Language: en
+Content-Length: 85
+Date: Sun, 29 Nov 2026 04:03:23 GMT
+
+
+
+
+<html>
+<body>
+<h2>Hello, my name is Bob, I am 25 years old.</h2>
+
+</body>
+</html>

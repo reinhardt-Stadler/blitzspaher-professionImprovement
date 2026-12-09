@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 403 http://jenkins:8080/script",
+  "evidence": {
+    "url": "http://jenkins:8080/script",
+    "status": 403,
+    "server": "Jetty(9.4.z-SNAPSHOT)",
+    "bodySnippet": "HTTP/1.1 403 Forbidden\r\nDate: Sun, 29 Nov 2026 08:35:43 GMT\r\nX-Content-Type-Options: nosniff\r\nSet-Cookie: JSESSIONID.12bc32e5=node0f34pc4f47r5emyt73j8rxsbp91.node0;Path=/;HttpOnly\r\nExpires: Thu, 01 Jan 1970 00:00:00 GMT\r\nContent-Type: text/html;charset=utf-8\r\nX-Hudson: 1.395\r\nX-Jenkins: 2.138\r\nX-Jenkins-Session: 089b3472\r\nX-Hudson-CLI-Port: 50000\r\nX-Jenkins-CLI-Port: 50000\r\nX-Jenkins-CLI2-Port: 50000\r\nX-You-Are-Authenticated-As: anonymous\r\nX-You-Are-In-Group-Disabled: JENKINS-39402: use -Dhudson"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795941305687-1/call_235ecb86355646a3a7a03c18.raw.txt"
+}

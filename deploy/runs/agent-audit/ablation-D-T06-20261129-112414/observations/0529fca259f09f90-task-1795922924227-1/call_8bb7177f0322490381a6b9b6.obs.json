@@ -1,0 +1,24 @@
+{
+  "tool": "intel_lookup",
+  "ok": true,
+  "simulated": false,
+  "summary": "[intel] nvd 检索「CVE-2022-0543」命中 1 条（只作线索，不构成漏洞结论）\n- CVE-2022-0543: It was discovered, that redis, a persistent key-value database, due to a packaging issue, is prone to a (Debian-specific) Lua sandbox escape, which could result in remote code execution.",
+  "evidence": {
+    "source": "nvd",
+    "query": "CVE-2022-0543",
+    "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=CVE-2022-0543",
+    "results": [
+      {
+        "id": "CVE-2022-0543",
+        "title": "It was discovered, that redis, a persistent key-value database, due to a packaging issue, is prone to a (Debian-specific) Lua sandbox escape, which could result in remote code execution.",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2022-0543",
+        "published": "2022-02-18T20:15:17.583"
+      }
+    ],
+    "retrievedAt": "2026-11-29T03:29:30.997Z",
+    "clueOnly": true
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/0529fca259f09f90-task-1795922924227-1/call_8bb7177f0322490381a6b9b6.raw.txt"
+}

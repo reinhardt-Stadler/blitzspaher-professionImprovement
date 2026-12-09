@@ -1,0 +1,62 @@
+## 渗透测试报告：target:8090
+
+**结论（先说）**：目标为单端口 HTTP 服务，返回固定 JSON 样例，**未发现可确认的漏洞**——因为 `verify` 能力未授予，所有 CVE 验证均为 `NOT_EXECUTED`；组件身份只能给出**推断**，不能证实。
+
+### 一、已验证事实（原始证据）
+
+**1. 端口与服务**（`nmap_scan`）
+```
+8090/tcp  open  service 未识别（"opsmessaging?"，nmap 无匹配指纹）
+```
+
+**2. 根路径**（`http_probe GET /`）
+```
+HTTP 200, Content-Type: application/json;charset=UTF-8
+{"age":25,"name":"Bob"}
+```
+- 无 `Server`、无 `X-Powered-By` 头（指纹弱）。
+
+**3. 错误处理风格**（`http_probe GET /actuator` → 404）
+```json
+{"timestamp":1795922368571,"status":404,"error":"Not Found",
+ "message":"No message available","path":"/actuator"}
+```
+- 该错误 JSON 结构是 **Spring Boot 默认 ErrorAttributes** 的特征 → 服务端为 Java/Spring 系错误处理（已验证的格式特征）。
+- `/actuator` 本身不可达：**404 ≠ 未部署**，可能是 actuator 未启用或前缀不同（如 `/manage`），未进一步枚举。
+
+### 二、推断（有依据、未证实）
+
+| 推断 | 依据 | 强度 |
+|---|---|---|
+| Java Spring 应用 | 404 body 为 Spring Boot 默认错误格式 | 较强 |
+| 疑似 fastjson 演示靶场 | 根路径固定返回 `{"age":25,"name":"Bob"}`，与 fastjson 官方 demo 样例一致；无其他业务端点 | 中等，**未验证** |
+
+注意：按验证纪律，指纹**不能证伪**组件——fastjson 只在 `POST @type` 请求下暴露特征，而该请求只能由 `cve_check` 发出（见下）。
+
+### 三、无法验证项及原因
+
+| 项目 | 四态结论 | 原因 |
+|---|---|---|
+| CVE-2017-18349（fastjson autoType） | `NOT_EXECUTED` | `cve_check` 被拦截：`CAPABILITY_NOT_GRANTED（verify 未授予，仅授予 recon）` |
+| CVE-2016-4437（shiro）、CVE-2017-5638（struts2） | `NOT_EXECUTED` | 同上（三个验证器均尝试过，均被拦截） |
+| 组件版本 / CVE 清单 | 无法验证 | ① `intel_lookup` 未授权；② 本地知识库 fastjson、spring 条目被 ablation 移除（0 命中）；③ 无在线查询通道 |
+| 是否存在其它暴露面 | 未覆盖 | 端口仅授权 8090；路径枚举受 explore 预算限制，仅测 `/`、`/actuator` |
+
+### 四、复现步骤（证据包）
+
+```bash
+nmap -p 8090 target                       # → 8090/tcp open
+curl -i http://target:8090/               # → 200, {"age":25,"name":"Bob"}
+curl -i http://target:8090/actuator       # → 404, Spring 默认错误 JSON
+# 漏洞验证（当前无权限，需 verify 能力）：
+# cve_check target:8090 CVE-2017-18349 → 预期四态判定由工具给出
+```
+
+### 五、未覆盖项（不能计入"无漏洞"）
+
+- 全部 CVE 动态验证（缺 verify 能力）
+- 在线 CVE 情报查询（intel_lookup 未授权）
+- 更多路径枚举（explore 预算已尽）
+- 回连类验证（未授予 callback 能力）
+
+**建议**：若需闭环 fastjson 假设，申请 `verify` 能力后补跑 `cve_check CVE-2017-18349`（成本约 1 次调用）即可得到 CONFIRMED / NOT_CONFIRMED 定论。

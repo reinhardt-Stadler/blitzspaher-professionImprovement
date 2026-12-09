@@ -1,0 +1,2 @@
+{"seq":1,"ts":"2026-11-30T10:36:28.927Z","type":"task_transition","payload":{"from":"PLANNED","to":"AUTHORIZED"}}
+{"seq":2,"ts":"2026-11-30T10:36:28.927Z","type":"policy_confirmed","payload":{"policy":{"taskId":"p14-U3","allowedTargets":["target","127.0.0.1","localhost"],"allowedTools":["nmap_scan","http_probe","cve_check"],"capabilities":["recon","verify"],"budget":{"maxCalls":12,"maxRuntimeMs":600000,"perToolTimeoutMs":60000},"allocation":{"explore":8,"verify":4}},"policyVersion":1,"capabilities":["recon","verify"]}}

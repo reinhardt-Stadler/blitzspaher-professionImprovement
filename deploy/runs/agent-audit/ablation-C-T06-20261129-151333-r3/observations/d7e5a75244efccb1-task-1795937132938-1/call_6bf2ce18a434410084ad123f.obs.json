@@ -1,0 +1,19 @@
+{
+  "tool": "knowledge_read",
+  "ok": true,
+  "simulated": false,
+  "summary": "celery 正文 1382/1382 字节",
+  "evidence": {
+    "slug": "celery__celery3_redis_unauth",
+    "component": "celery",
+    "cve": null,
+    "title": "Celery <4.0 Redis 未授权访问+Pickle 反序列化利用",
+    "body": "# Celery <4.0 Redis 未授权访问+Pickle 反序列化利用\n\nCelery 是一个简单、灵活且可靠的分布式系统，用于处理大量消息，同时为操作提供维护此类系统所需的工具。它是一个专注于实时处理的任务队列，同时也支持任务调度。\n\n在 Celery < 4.0 版本默认使用 Pickle 进行任务消息的序列化传递，当所用队列服务（比如 Redis、RabbitMQ、RocketMQ 等等等）存在未授权访问问题时，可利用 Pickle 反序列化漏洞执行任意代码。\n\n## 漏洞环境\n\n执行如下命令启动 Celery 3.1.23 + Redis：\n\n```bash\ndocker compose up -d\n```\n\n## 漏洞复现\n\n漏洞利用脚本 `exploit.py` 仅支持在 python3 下使用\n\n```bash\npip install redis\npython exploit.py [主机IP]\n```\n\n查看结果：\n\n```\ndocker compose logs celery\n```\n\n可以看到如下任务消息报错：\n\n![](a.png)\n\n```bash\ndocker compose exec celery ls -l /tmp\n```\n\n可以看到成功创建了文件 `celery_success`\n\n![](b.png)\n\n## 参考\n\nhttps://docs.celeryproject.org/en/stable/userguide/configuration.html\n\nhttps://www.bookstack.cn/read/celery-3.1.7-zh/8d5b10e3439dbe1f.md#dhfmrk\n\nhttps://docs.celeryproject.org/en/stable/userguide/calling.html#serializers\n\nhttps://www.jianshu.com/p/52552c075bc0\n\nhttps://www.runoob.com/w3cnote/python-redis-intro.html\n\nhttps://blog.csdn.net/SKI_12/article/details/85015803\n",
+    "bytes": 1382,
+    "returned": 1382,
+    "truncated": false
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

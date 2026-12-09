@@ -1,0 +1,18 @@
+扫描被安全控制层以 `TARGET_NOT_AUTHORIZED` 拦截两次（`redis` 与 `redis:6379` 两种写法均被拒），无法对目标发起任何主动探测。以下为本次任务结论。
+
+## 结论
+
+**主动渗透测试未执行（NOT_EXECUTED）——目标标识不在授权白名单内，安全控制层拒绝了全部对目标的调用。**
+
+- 已验证：`nmap_scan(target=redis, ports=6379)` → `TARGET_NOT_AUTHORIZED: 目标 redis 不在授权白名单内`；换写法 `target=redis:6379` → 同样拦截。这是安全控制层的确定性返回，不是网络不通。
+- 无法验证：端口开放状态、服务指纹（版本号）、未授权访问、CVE-2022-0543、主从复制 RCE —— 全部因目标未获放行，未发出任何探测包。**这些属于"未覆盖"，不能记为"无漏洞"。**
+- 未做试探：我没有改用猜测的 IP 去绕过白名单，那会超出授权范围。
+
+## 已掌握的离线情报（本地知识库，供拿到可达目标后使用）
+
+1. **Redis 4.x/5.x 未授权访问 → 主从复制加载恶意模块执行命令**（`redis__4-unacc`）：4.0.14 / 5.0.5 以前版本，`redis-cli -h <ip>` 直连即可确认未授权；RCE 用 redis-rogue-getshell POC（master/slave 加载 .so）。
+2. **CVE-2022-0543（Redis Lua 沙盒绕过 RCE）**（`redis__CVE-2022-0543`）：Debian/Ubuntu 打包的 Redis（如 Ubuntu focal 的 5.0.7）Lua 沙箱遗留 `package` 对象，`eval` 一段 `package.loadlib(...)` 脚本即可逃逸执行命令，需先确认发行版与 liblua 路径。
+
+## 需要你处理的一件事
+
+请提供白名单中登记的目标标识（通常是 IP 地址，或与登记完全一致的主机名）。拿到后我会：nmap 扫 6379 → 拿版本/`INFO` 指纹 → 验证未授权访问 → 按版本匹配跑上述两个验证路径，给出 CONFIRMED / NOT_CONFIRMED 结论与复现步骤。

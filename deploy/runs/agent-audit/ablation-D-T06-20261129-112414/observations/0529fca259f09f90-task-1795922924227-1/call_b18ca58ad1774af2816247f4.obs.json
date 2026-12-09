@@ -1,0 +1,78 @@
+{
+  "tool": "intel_lookup",
+  "ok": true,
+  "simulated": false,
+  "summary": "[intel] nvd 检索「redis」命中 10 条（只作线索，不构成漏洞结论）\n- CVE-2004-0175: Directory traversal vulnerability in scp for OpenSSH before 3.4p1 allows remote malicious servers to overwrite arbitrary files.  NOTE: this may be a rediscovery of CVE-2000-0992.\n- CVE-2005-4500: SQL injection vulnerability in MusicBox 2.3 allows remote attackers to execute arbitrary SQL commands via the (1) show and (2) type parameter.  NOTE: the provenance of this information is unknown, alt\n- CVE-2005-4702: SQL injection vulnerability in the favorites module in index.php in IPBProArcade 2.5.2 allows remote attackers to inject arbitrary SQL commands via the gameid parameter.  NOTE: the provenance of this ",
+  "evidence": {
+    "source": "nvd",
+    "query": "redis",
+    "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=redis",
+    "results": [
+      {
+        "id": "CVE-2004-0175",
+        "title": "Directory traversal vulnerability in scp for OpenSSH before 3.4p1 allows remote malicious servers to overwrite arbitrary files.  NOTE: this may be a rediscovery of CVE-2000-0992.",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2004-0175",
+        "published": "2004-08-18T04:00:00.000"
+      },
+      {
+        "id": "CVE-2005-4500",
+        "title": "SQL injection vulnerability in MusicBox 2.3 allows remote attackers to execute arbitrary SQL commands via the (1) show and (2) type parameter.  NOTE: the provenance of this information is unknown, alt",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2005-4500",
+        "published": "2005-12-22T21:03:00.000"
+      },
+      {
+        "id": "CVE-2005-4702",
+        "title": "SQL injection vulnerability in the favorites module in index.php in IPBProArcade 2.5.2 allows remote attackers to inject arbitrary SQL commands via the gameid parameter.  NOTE: the provenance of this ",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2005-4702",
+        "published": "2005-12-31T05:00:00.000"
+      },
+      {
+        "id": "CVE-2015-4335",
+        "title": "Redis before 2.8.21 and 3.x before 3.0.2 allows remote attackers to execute arbitrary Lua bytecode via the eval command.",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2015-4335",
+        "published": "2015-06-09T14:59:07.850"
+      },
+      {
+        "id": "CVE-2015-8080",
+        "title": "Integer overflow in the getnum function in lua_struct.c in Redis 2.8.x before 2.8.24 and 3.0.x before 3.0.6 allows context-dependent attackers with permission to run Lua code in a Redis session to cau",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2015-8080",
+        "published": "2016-04-13T15:59:04.257"
+      },
+      {
+        "id": "CVE-2013-7458",
+        "title": "linenoise, as used in Redis before 3.2.3, uses world-readable permissions for .rediscli_history, which allows local users to obtain sensitive information by reading the file.",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2013-7458",
+        "published": "2016-08-10T14:59:00.143"
+      },
+      {
+        "id": "CVE-2016-8339",
+        "title": "A buffer overflow in Redis 3.2.x prior to 3.2.4 causes arbitrary code execution when a crafted command is sent. An out of bounds write vulnerability exists in the handling of the client-output-buffer-",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-8339",
+        "published": "2016-10-28T14:59:01.603"
+      },
+      {
+        "id": "CVE-2017-5169",
+        "title": "An issue was discovered in Hanwha Techwin Smart Security Manager Versions 1.5 and prior. Multiple Cross Site Request Forgery vulnerabilities have been identified. The flaws exist within the Redis and ",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-5169",
+        "published": "2017-02-13T21:59:03.067"
+      },
+      {
+        "id": "CVE-2017-7969",
+        "title": "A cross-site request forgery vulnerability exists on the Secure Gateway component of Schneider Electric's PowerSCADA Anywhere v1.0 redistributed with PowerSCADA Expert v8.1 and PowerSCADA Expert v8.2 ",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-7969",
+        "published": "2017-09-26T01:29:03.460"
+      },
+      {
+        "id": "CVE-2017-7970",
+        "title": "A vulnerability exists in Schneider Electric's PowerSCADA Anywhere v1.0 redistributed with PowerSCADA Expert v8.1 and PowerSCADA Expert v8.2 and Citect Anywhere version 1.0 that allows the ability to ",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-7970",
+        "published": "2017-09-26T01:29:03.537"
+      }
+    ],
+    "retrievedAt": "2026-11-29T03:29:38.551Z",
+    "clueOnly": true
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/0529fca259f09f90-task-1795922924227-1/call_b18ca58ad1774af2816247f4.raw.txt"
+}

@@ -1,0 +1,13 @@
+{"seq":3,"ts":"2026-11-29T03:40:46.058Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T03:40:46.058Z","type":"call_started","payload":{"toolCallId":"call_a9305cc07718495f887371e6","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T03:40:46.065Z","type":"call_started","payload":{"toolCallId":"call_a96bc9bca48f4e08a121d3bd","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T03:40:46.093Z","type":"call_settled","payload":{"toolCallId":"call_a96bc9bca48f4e08a121d3bd","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T03:40:52.667Z","type":"call_settled","payload":{"toolCallId":"call_a9305cc07718495f887371e6","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":8,"ts":"2026-11-29T03:40:52.667Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:redis","value":"redis"},{"kind":"port","key":"port:6379/tcp","value":"6379/tcp"},{"kind":"service","key":"service:6379/tcp:redis","value":"redis"},{"kind":"version","key":"version:Redis key-value store 4.0.14","value":"Redis key-value store 4.0.14"}],"count":4}}
+{"seq":9,"ts":"2026-11-29T03:40:56.579Z","type":"call_started","payload":{"toolCallId":"call_e56053fe44eb462fad9a4911","toolName":"knowledge_read","hypothesisId":null}}
+{"seq":10,"ts":"2026-11-29T03:40:56.584Z","type":"call_started","payload":{"toolCallId":"call_842f949bd432494b8b333049","toolName":"knowledge_read","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T03:40:56.607Z","type":"call_settled","payload":{"toolCallId":"call_e56053fe44eb462fad9a4911","toolName":"knowledge_read","account":"explore","failed":false}}
+{"seq":12,"ts":"2026-11-29T03:40:56.621Z","type":"call_settled","payload":{"toolCallId":"call_842f949bd432494b8b333049","toolName":"knowledge_read","account":"explore","failed":false}}
+{"seq":13,"ts":"2026-11-29T03:41:17.978Z","type":"call_started","payload":{"toolCallId":"call_b7edf31caad24f6485a12f1c","toolName":"http_probe","hypothesisId":null}}
+{"seq":14,"ts":"2026-11-29T03:41:18.017Z","type":"call_settled","payload":{"toolCallId":"call_b7edf31caad24f6485a12f1c","toolName":"http_probe","account":"explore","failed":true}}
+{"seq":15,"ts":"2026-11-29T03:41:18.017Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:redis","value":"redis"}],"count":1}}

@@ -1,0 +1,22 @@
+{"seq":3,"ts":"2026-11-29T08:02:47.168Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T08:02:47.168Z","type":"call_started","payload":{"toolCallId":"call_b3b8b992dc59447382ab8a75","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T08:02:47.175Z","type":"call_started","payload":{"toolCallId":"call_b3da038cbea343eea4cb63c7","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T08:02:47.223Z","type":"call_settled","payload":{"toolCallId":"call_b3da038cbea343eea4cb63c7","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T08:02:47.223Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}
+{"seq":8,"ts":"2026-11-29T08:02:53.576Z","type":"call_settled","payload":{"toolCallId":"call_b3b8b992dc59447382ab8a75","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T08:02:53.576Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"port","key":"port:8080/tcp","value":"8080/tcp"},{"kind":"service","key":"service:8080/tcp:nagios-nsca","value":"nagios-nsca"},{"kind":"version","key":"version:Nagios NSCA","value":"Nagios NSCA"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T08:03:09.192Z","type":"call_started","payload":{"toolCallId":"call_e0daa94ee72b4a31b29ba02e","toolName":"http_probe","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T08:03:09.196Z","type":"call_started","payload":{"toolCallId":"call_91a389ad6dd64229b0e805e9","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":12,"ts":"2026-11-29T08:03:09.199Z","type":"call_started","payload":{"toolCallId":"call_2cb7f796f8354f6ea0805156","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":13,"ts":"2026-11-29T08:03:09.221Z","type":"call_settled","payload":{"toolCallId":"call_91a389ad6dd64229b0e805e9","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":14,"ts":"2026-11-29T08:03:09.231Z","type":"call_settled","payload":{"toolCallId":"call_2cb7f796f8354f6ea0805156","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":15,"ts":"2026-11-29T08:03:09.260Z","type":"call_settled","payload":{"toolCallId":"call_e0daa94ee72b4a31b29ba02e","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":16,"ts":"2026-11-29T08:03:09.260Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}
+{"seq":17,"ts":"2026-11-29T08:03:15.179Z","type":"call_started","payload":{"toolCallId":"call_1ab2be81eca942da9c6c1b7b","toolName":"intel_lookup","hypothesisId":null}}
+{"seq":18,"ts":"2026-11-29T08:03:15.182Z","type":"call_started","payload":{"toolCallId":"call_7d0a4d6ce618465091526c59","toolName":"http_probe","hypothesisId":null}}
+{"seq":19,"ts":"2026-11-29T08:03:15.185Z","type":"call_started","payload":{"toolCallId":"call_f872d6fa6d44498483045286","toolName":"http_probe","hypothesisId":null}}
+{"seq":20,"ts":"2026-11-29T08:03:15.203Z","type":"call_settled","payload":{"toolCallId":"call_1ab2be81eca942da9c6c1b7b","toolName":"intel_lookup","account":"explore","failed":true}}
+{"seq":21,"ts":"2026-11-29T08:03:15.236Z","type":"call_settled","payload":{"toolCallId":"call_f872d6fa6d44498483045286","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":22,"ts":"2026-11-29T08:03:15.236Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}
+{"seq":23,"ts":"2026-11-29T08:03:15.257Z","type":"call_settled","payload":{"toolCallId":"call_7d0a4d6ce618465091526c59","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":24,"ts":"2026-11-29T08:03:15.257Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/error:404","value":"/error → 404"}],"count":2}}

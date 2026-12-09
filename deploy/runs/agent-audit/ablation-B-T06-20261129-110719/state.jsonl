@@ -1,0 +1,5 @@
+{"seq":3,"ts":"2026-11-29T03:16:09.622Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T03:16:09.622Z","type":"call_started","payload":{"toolCallId":"call_5613da6723014db0a447f9a6","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T03:16:09.644Z","type":"call_settled","payload":{"toolCallId":"call_5613da6723014db0a447f9a6","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":6,"ts":"2026-11-29T03:16:35.713Z","type":"call_started","payload":{"toolCallId":"call_e8ba0081a29142a0a572d8bf","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":7,"ts":"2026-11-29T03:16:35.732Z","type":"call_settled","payload":{"toolCallId":"call_e8ba0081a29142a0a572d8bf","toolName":"knowledge_query","account":"explore","failed":false}}

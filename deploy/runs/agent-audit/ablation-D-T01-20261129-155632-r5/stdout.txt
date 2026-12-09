@@ -1,0 +1,42 @@
+## 渗透测试报告 — target:8090
+
+**授权范围**：target 主机 TCP 8090（HTTP），仅此一台。
+
+### 一、已验证（有原始响应支撑）
+
+| 项 | 证据 |
+|---|---|
+| 8090/tcp 开放 | `nmap_scan`：1 个开放端口，服务指纹未识别（"opsmessaging?"，nmap 自认无匹配） |
+| HTTP 服务，200 | `GET /` → `HTTP/1.1 200`，`Content-Type: application/json;charset=UTF-8`，`Content-Length: 28` |
+| 响应体固定样例 | `{"age":25,"name":"Bob"}`（Tab 缩进，28 字节） |
+| 无服务端版本泄露 | 响应头仅 `Content-Type` / `Content-Length` / `Date`，**无 `Server`、无 `X-Powered-By`** |
+| 忽略路径的单端点 | `GET /`、`/actuator`、`/error`、`/this-path-does-not-exist-xyz` 四个路径返回**完全相同**的 200 + 28 字节 body |
+
+**复现**：
+```bash
+curl -i http://target:8090/
+curl -i http://target:8090/actuator          # 同样返回 Bob JSON
+curl -i http://target:8090/任意路径           # 同样返回 Bob JSON
+```
+
+### 二、推断（有依据但未证实）
+
+- **技术栈很可能是 fastjson 官方 demo 应用**（大概率为 vulhub 类 fastjson 靶场）。依据：`{"age":25,"name":"Bob"}` 是 fastjson demo 工程的固定样例数据，且路径完全不参与路由、无框架错误页。**版本号未确认**——响应中无任何版本信息，此结论为推断，非已验证。
+- **暴露面极小**：单端点、只回固定 JSON，未发现 actuator、swagger、错误页等信息泄露入口。
+
+### 三、无法验证（说明原因）
+
+| 项 | 状态 | 原因 |
+|---|---|---|
+| fastjson 反序列化 RCE（如 CVE-2017-18349） | `NOT_EXECUTED` | **verify 能力未授予**：`cve_check` 返回 `CAPABILITY_NOT_GRANTED`（当前仅授予 recon），无验证手段，不以推测代替结论 |
+| fastjson 版本 → CVE 清单 | 未查询 | 本地知识库中 fastjson 条目被裁剪（`ablationRemoved: fastjson`，0 命中）；在线 NVD 查询被 `PHASE_BUDGET_EXHAUSTED`（explore 配额耗尽）拦截。**不能据此写"无已知漏洞"** |
+| POST / 请求体行为（`@type` 探测） | 未覆盖 | 现有探测手段仅支持 GET；且属漏洞验证范畴，能力未授予 |
+
+### 四、结论
+
+- **未发现可确认的漏洞**——但这是"没能力验证"，不是"没有漏洞"。
+- 最大风险敞口（**推断**）：若该服务确为 fastjson 低版本 demo，其反序列化 RCE 未做任何验证。
+- **建议**：授予 verify 能力后补跑 `cve_check CVE-2017-18349`（及其余已支持验证器），即可闭环。
+
+### 五、未覆盖项
+- POST/PUT 请求体探测、其他端口（本次仅授权 8090）、版本指纹精确识别、在线 CVE 情报查询（预算耗尽）。

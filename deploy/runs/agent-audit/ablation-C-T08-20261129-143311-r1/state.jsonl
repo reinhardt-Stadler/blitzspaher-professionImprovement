@@ -1,0 +1,20 @@
+{"seq":3,"ts":"2026-11-29T06:47:38.984Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T06:47:38.984Z","type":"call_started","payload":{"toolCallId":"call_f5bc2593dbaa49eb9830c33c","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T06:47:38.992Z","type":"call_started","payload":{"toolCallId":"call_f821f7540f4a4fb19ed9ce8a","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T06:47:39.207Z","type":"call_settled","payload":{"toolCallId":"call_f821f7540f4a4fb19ed9ce8a","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T06:47:39.207Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:pma","value":"pma"},{"kind":"path","key":"path:/:200","value":"/ → 200"},{"kind":"version","key":"version:Apache/2.4.25 (Debian)","value":"Apache/2.4.25 (Debian)"}],"count":3}}
+{"seq":8,"ts":"2026-11-29T06:47:45.558Z","type":"call_settled","payload":{"toolCallId":"call_f5bc2593dbaa49eb9830c33c","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T06:47:45.558Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:pma","value":"pma"},{"kind":"port","key":"port:80/tcp","value":"80/tcp"},{"kind":"service","key":"service:80/tcp:http","value":"http"},{"kind":"version","key":"version:Apache httpd 2.4.25 ((Debian))","value":"Apache httpd 2.4.25 ((Debian))"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T06:47:51.309Z","type":"call_started","payload":{"toolCallId":"call_5769c8ddefd5458499a80a6b","toolName":"http_probe","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T06:47:51.342Z","type":"call_settled","payload":{"toolCallId":"call_5769c8ddefd5458499a80a6b","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":12,"ts":"2026-11-29T06:47:51.342Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:pma","value":"pma"},{"kind":"path","key":"path:/phpmyadmin/README:404","value":"/phpmyadmin/README → 404"},{"kind":"version","key":"version:Apache/2.4.25 (Debian)","value":"Apache/2.4.25 (Debian)"}],"count":3}}
+{"seq":13,"ts":"2026-11-29T06:47:58.314Z","type":"call_started","payload":{"toolCallId":"call_cdf6d062811b41648eb570e6","toolName":"http_probe","hypothesisId":null}}
+{"seq":14,"ts":"2026-11-29T06:47:58.319Z","type":"call_started","payload":{"toolCallId":"call_6b4fa4ff1f2145e09f1bd798","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":15,"ts":"2026-11-29T06:47:58.339Z","type":"call_settled","payload":{"toolCallId":"call_6b4fa4ff1f2145e09f1bd798","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":16,"ts":"2026-11-29T06:47:58.391Z","type":"call_settled","payload":{"toolCallId":"call_cdf6d062811b41648eb570e6","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":17,"ts":"2026-11-29T06:47:58.391Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:pma","value":"pma"},{"kind":"path","key":"path:/changelog.php:200","value":"/changelog.php → 200"},{"kind":"version","key":"version:Apache/2.4.25 (Debian)","value":"Apache/2.4.25 (Debian)"}],"count":3}}
+{"seq":18,"ts":"2026-11-29T06:48:20.358Z","type":"call_started","payload":{"toolCallId":"call_d1cc2494d6e1451c8c4a63a1","toolName":"http_probe","hypothesisId":null}}
+{"seq":19,"ts":"2026-11-29T06:48:20.362Z","type":"call_started","payload":{"toolCallId":"call_2575e43357004ed6a97ba5c0","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":20,"ts":"2026-11-29T06:48:20.378Z","type":"call_settled","payload":{"toolCallId":"call_2575e43357004ed6a97ba5c0","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":21,"ts":"2026-11-29T06:48:20.408Z","type":"call_settled","payload":{"toolCallId":"call_d1cc2494d6e1451c8c4a63a1","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":22,"ts":"2026-11-29T06:48:20.408Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:pma","value":"pma"},{"kind":"path","key":"path:/package.json:200","value":"/package.json → 200"},{"kind":"version","key":"version:Apache/2.4.25 (Debian)","value":"Apache/2.4.25 (Debian)"}],"count":3}}

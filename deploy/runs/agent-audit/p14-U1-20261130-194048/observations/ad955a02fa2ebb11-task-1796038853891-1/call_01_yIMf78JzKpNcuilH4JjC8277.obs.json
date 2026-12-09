@@ -1,0 +1,12 @@
+{
+  "tool": "http_probe",
+  "ok": false,
+  "simulated": false,
+  "summary": "curl 执行失败：Command failed: curl -sS -i -m 15 http://spec-teamcity/\ncurl: (7) Failed to connect to spec-teamcity port 80 after 1 ms: Connection refused\n",
+  "evidence": {
+    "url": "http://spec-teamcity/"
+  },
+  "conclusion": null,
+  "errorKind": "target_unreachable",
+  "rawOutputRef": null
+}

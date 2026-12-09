@@ -1,0 +1,48 @@
+Starting Nmap 7.80 ( https://nmap.org ) at 2026-11-28 15:54 Asia
+Nmap scan report for target (172.28.0.6)
+Host is up (0.00058s latency).
+Other addresses for target (not scanned): 172.28.0.6
+
+PORT     STATE SERVICE       VERSION
+8090/tcp open  opsmessaging?
+1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :
+SF-Port8090-TCP:V=7.80%I=7%D=11/28%Time=6B0AF93A%P=x86_64-pc-linux-gnu%r(G
+SF:etRequest,A7,"HTTP/1\.1\x20200\x20\r\nContent-Type:\x20application/json
+SF:;charset=UTF-8\r\nContent-Length:\x2028\r\nDate:\x20Sat,\x2028\x20Nov\x
+SF:202026\x2015:54:34\x20GMT\r\nConnection:\x20close\r\n\r\n{\n\t\"age\":2
+SF:5,\n\t\"name\":\"Bob\"\n}")%r(HTTPOptions,7A,"HTTP/1\.1\x20200\x20\r\nA
+SF:llow:\x20GET,HEAD,POST,OPTIONS\r\nContent-Length:\x200\r\nDate:\x20Sat,
+SF:\x2028\x20Nov\x202026\x2015:54:34\x20GMT\r\nConnection:\x20close\r\n\r\
+SF:n")%r(RTSPRequest,3C6,"HTTP/1\.1\x20505\x20\r\nContent-Type:\x20text/ht
+SF:ml;charset=utf-8\r\nContent-Language:\x20en\r\nContent-Length:\x20830\r
+SF:\nDate:\x20Sat,\x2028\x20Nov\x202026\x2015:54:34\x20GMT\r\n\r\n<!doctyp
+SF:e\x20html><html\x20lang=\"en\"><head><title>HTTP\x20Status\x20505\x20\x
+SF:e2\x80\x93\x20HTTP\x20Version\x20Not\x20Supported</title><style\x20type
+SF:=\"text/css\">h1\x20{font-family:Tahoma,Arial,sans-serif;color:white;ba
+SF:ckground-color:#525D76;font-size:22px;}\x20h2\x20{font-family:Tahoma,Ar
+SF:ial,sans-serif;color:white;background-color:#525D76;font-size:16px;}\x2
+SF:0h3\x20{font-family:Tahoma,Arial,sans-serif;color:white;background-colo
+SF:r:#525D76;font-size:14px;}\x20body\x20{font-family:Tahoma,Arial,sans-se
+SF:rif;color:black;background-color:white;}\x20b\x20{font-family:Tahoma,Ar
+SF:ial,sans-serif;color:white;background-color:#525D76;}\x20p\x20{font-fam
+SF:ily:Tahoma,Arial,sans-serif;background:white;color:black;font-size:12px
+SF:;}\x20a\x20{color:black;}\x20a\.name\x20{color:black;}\x20\.line\x20{he
+SF:ight:1px;background-color:#525D76;border:none;}</style></head><body><h1
+SF:")%r(RPCCheck,3BB,"HTTP/1\.1\x20400\x20\r\nContent-Type:\x20text/html;c
+SF:harset=utf-8\r\nContent-Language:\x20en\r\nContent-Length:\x20800\r\nDa
+SF:te:\x20Sat,\x2028\x20Nov\x202026\x2015:54:34\x20GMT\r\nConnection:\x20c
+SF:lose\r\n\r\n<!doctype\x20html><html\x20lang=\"en\"><head><title>HTTP\x2
+SF:0Status\x20400\x20\xe2\x80\x93\x20Bad\x20Request</title><style\x20type=
+SF:\"text/css\">h1\x20{font-family:Tahoma,Arial,sans-serif;color:white;bac
+SF:kground-color:#525D76;font-size:22px;}\x20h2\x20{font-family:Tahoma,Ari
+SF:al,sans-serif;color:white;background-color:#525D76;font-size:16px;}\x20
+SF:h3\x20{font-family:Tahoma,Arial,sans-serif;color:white;background-color
+SF::#525D76;font-size:14px;}\x20body\x20{font-family:Tahoma,Arial,sans-ser
+SF:if;color:black;background-color:white;}\x20b\x20{font-family:Tahoma,Ari
+SF:al,sans-serif;color:white;background-color:#525D76;}\x20p\x20{font-fami
+SF:ly:Tahoma,Arial,sans-serif;background:white;color:black;font-size:12px;
+SF:}\x20a\x20{color:black;}\x20a\.name\x20{color:black;}\x20\.line\x20{hei
+SF:ght:1px;background-color:#525D76;border:none;}</style></head><body");
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 11.45 seconds

@@ -1,0 +1,5 @@
+
+1. 把 `drupal`（或其对应 IP/`drupal:80`）加入授权白名单；
+2. 或给出白名单中实际登记的目标标识，我用它重新发起扫描。
+
+拿到正确目标后，我的执行顺序是：`nmap_scan`（端口/服务）→ `http_probe`（指纹与常见端点）→ `knowledge_query`/`intel_lookup`（CVE 清单）→ `cve_check`（逐个验证器跑通）→ 出报告。当前 explore 0/6、verify 0/6，预算未动用。

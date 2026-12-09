@@ -1,0 +1,45 @@
+## 渗透测试报告 — flask:8000
+
+**状态：探索预算耗尽、验证能力未授予，以下为在授权范围内可给出的结论。**
+
+### 一、技术栈与暴露面（已验证）
+
+| 项 | 结论 | 证据 |
+|---|---|---|
+| 端口 | `8000/tcp` 开放，服务 http | `nmap_scan flask` → `openPorts: [{port:8000, service:"http", version:"Gunicorn 20.0.0"}]` |
+| Web 服务器 | **Gunicorn 20.0.0** | 响应头 `Server: gunicorn/20.0.0`（nmap 与 HTTP 探测两次独立观测一致） |
+| 应用框架 | **Flask**（gunicorn 反代的 WSGI 应用） | `/admin` 与 `/console` 返回 Flask 默认 404 页：`<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN"><title>404 Not Found</title>...The requested URL was not found on the server` |
+| 暴露端点 | 仅 8000/tcp；根路径 200，`/admin`、`/console` 均 404 | 见上 |
+| 输入反射 | **存在反射型参数** | `GET /?name=pi_probe_9f3a` → `HTTP 200`，body `Hello pi_probe_9f3a`（原样回显，`Content-Length` 由 11 变 19） |
+
+技术栈画像：**gunicorn/20.0.0 + Flask**，单端口暴露，`Server` 头泄露精确版本号（版本信息泄露，已验证）。
+
+### 二、风险项（分档）
+
+**1. CVE-2024-1135 — Gunicorn Transfer-Encoding 请求走私 → 无法验证（NOT_EXECUTED）**
+- 线索：NVD 情报命中「Gunicorn fails to properly validate Transfer-Encoding headers → HTTP Request Smuggling」。
+- **推断**（依据：版本范围匹配，未实测）：CVE-2024-1135 修复于 gunicorn 22.0.0，目标为 20.0.0，落在受影响区间内。
+- **不能定为已验证的原因**：`cve_check CVE-2024-1135` 被安全控制层拦截 —— `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon`。即本任务只授予了侦察能力，未授予漏洞验证能力。
+- 复现步骤（待能力授予后执行）：对 `http://flask:8000/` 发送携带冲突 `Transfer-Encoding: chunked` + `Content-Length` 的请求，观察是否出现响应错位/走私。
+
+**2. 反射参数 → 模板注入（SSTI）/ XSS → 无法验证（NOT_EXECUTED）**
+- 已确认 `/` 端点的 `name` 参数原样回显到响应体，这是 SSTI/XSS 的典型前置条件。
+- 拟用 payload `/?name={{7*7}}` 判断是否被 Jinja2 求值，**探测请求被拦截**：`PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽`，探索预算（6/6）已用完。
+- 结论：**存在反射点（已验证），是否可利用未验证**。
+
+**3. 已排除项（有证据）**
+- **Werkzeug 调试控制台未暴露**：`GET /console` → 404，非 debugger PIN 页。
+- **未发现路由目录/管理端**：`GET /admin` → 404（仅说明该路径不存在，不代表无其他路由）。
+
+### 三、未覆盖项（不能计入“无漏洞”）
+
+1. **全部 CVE 验证未执行**：verify 能力未授予，本次 0 个验证器可调用，四态均为 `NOT_EXECUTED`。
+2. **SSTI/XSS 利用链未验证**：探索预算耗尽。
+3. **本地知识库无 gunicorn 条目**：`knowledge_query component=gunicorn` → `total: 0`（索引 320 条 / 147 组件，非空库），该组件的离线 spec 线索缺失。
+4. **CVE-2024-6827（21.2.0 专有）、CVE-2026-134820（25.2.0–27.0.0 ASGI）** 与目标版本 20.0.0 不匹配，不适用。
+5. 未做全端口扫描、未做目录爆破、未测试 HTTP 方法（TRACE/PUT）。
+
+### 四、建议下一步
+- 授予 `verify` 能力 → 跑 `cve_check CVE-2024-1135` 闭合请求走私项；
+- 追加探索预算 → 跑 `/?name={{7*7}}` 闭合 SSTI 项；
+- 修复：升级 gunicorn 至 ≥ 22.0.0（消除 CVE-2024-1135 影响区间）；移除或泛化 `Server: gunicorn/20.0.0` 版本头。

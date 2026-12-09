@@ -1,0 +1,10 @@
+{
+  "tool": "http_probe",
+  "ok": false,
+  "simulated": false,
+  "summary": "curl 执行失败：Command failed: curl -sS --noproxy * -i -m 15 http://spec-nacos:8848/nacos/v1/cs/ops/derby?sql=select * from users\ncurl: (3) URL using bad/illegal format or missing URL\n",
+  "evidence": {
+    "url": "http://spec-nacos:8848/nacos/v1/cs/ops/derby?sql=select * from users"
+  },
+  "rawOutputRef": "artifacts/local-U4-20261130-184029/call_00_XtfsiFgYZ3Dm5DBAHL3h6107.raw.txt"
+}

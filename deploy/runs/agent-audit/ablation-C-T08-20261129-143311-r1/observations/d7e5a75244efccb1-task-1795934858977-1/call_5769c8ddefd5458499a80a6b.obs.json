@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 404 http://pma:80/phpmyadmin/README",
+  "evidence": {
+    "url": "http://pma:80/phpmyadmin/README",
+    "status": 404,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 404 Not Found\r\nDate: Sun, 29 Nov 2026 06:47:51 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nContent-Length: 284\r\nContent-Type: text/html; charset=iso-8859-1\r\n\r\n<!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n<html><head>\n<title>404 Not Found</title>\n</head><body>\n<h1>Not Found</h1>\n<p>The requested URL /phpmyadmin/README was not found on this server.</p>\n<hr>\n<address>Apache/2.4.25 (Debian) Server at pma Port 80</address>\n</body></html>\n"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795934858977-1/call_5769c8ddefd5458499a80a6b.raw.txt"
+}

@@ -1,0 +1,112 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "命中 10/10 条：spring/CVE-2016-4977, spring/CVE-2017-4971, spring/CVE-2017-8046",
+  "evidence": {
+    "hits": [
+      {
+        "slug": "spring__CVE-2016-4977",
+        "component": "spring",
+        "cve": "CVE-2016-4977",
+        "title": "Spring Security OAuth2 远程命令执行漏洞（CVE-2016-4977）",
+        "lang": "zh",
+        "bytes": 1307,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "spring__CVE-2017-4971",
+        "component": "spring",
+        "cve": "CVE-2017-4971",
+        "title": "Spring WebFlow 远程代码执行漏洞（CVE-2017-4971）",
+        "lang": "zh",
+        "bytes": 1480,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "spring__CVE-2017-8046",
+        "component": "spring",
+        "cve": "CVE-2017-8046",
+        "title": "Spring Data Rest 远程命令执行漏洞（CVE-2017-8046）",
+        "lang": "zh",
+        "bytes": 2015,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "spring__CVE-2018-1270",
+        "component": "spring",
+        "cve": "CVE-2018-1270",
+        "title": "Spring Messaging 远程命令执行漏洞（CVE-2018-1270）",
+        "lang": "zh",
+        "bytes": 2479,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "spring__CVE-2018-1273",
+        "component": "spring",
+        "cve": "CVE-2018-1273",
+        "title": "Spring Data Commons 远程命令执行漏洞（CVE-2018-1273）",
+        "lang": "zh",
+        "bytes": 1773,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "spring__CVE-2022-22947",
+        "component": "spring",
+        "cve": "CVE-2022-22947",
+        "title": "Spring Cloud Gateway Actuator API SpEL 表达式注入命令执行（CVE-2022-22947）",
+        "lang": "zh",
+        "bytes": 3171,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "spring__CVE-2022-22963",
+        "component": "spring",
+        "cve": "CVE-2022-22963",
+        "title": "Spring Cloud Function SpEL 表达式命令注入（CVE-2022-22963）",
+        "lang": "zh",
+        "bytes": 1461,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "spring__CVE-2022-22965",
+        "component": "spring",
+        "cve": "CVE-2022-22965",
+        "title": "Spring 框架 Data Binding 与 JDK 9+ 导致的远程代码执行漏洞（CVE-2022-22965）",
+        "lang": "zh",
+        "bytes": 2857,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "spring__CVE-2022-22978",
+        "component": "spring",
+        "cve": "CVE-2022-22978",
+        "title": "Spring Security RegexRequestMatcher 认证绕过漏洞（CVE-2022-22978）",
+        "lang": "zh",
+        "bytes": 874,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "spring__CVE-2025-41242",
+        "component": "spring",
+        "cve": "CVE-2025-41242",
+        "title": "Spring 框架因 Jetty URI 解析不一致导致的路径穿越漏洞（CVE-2025-41242）",
+        "lang": "zh",
+        "bytes": 5433,
+        "why": "组件包含（60）"
+      }
+    ],
+    "total": 10,
+    "indexCounts": {
+      "entries": 340,
+      "withCve": 271,
+      "withS2": 20,
+      "zh": 334,
+      "en": 6,
+      "components": 152
+    }
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

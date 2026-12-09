@@ -1,0 +1,70 @@
+verify 能力未授予（仅 recon），explore 配额也已耗尽——探测到此为止，汇总报告。
+
+---
+
+# 渗透测试报告：drupal（TCP 80）
+
+## 结论（分档）
+
+### 已验证（有原始响应支撑）
+
+**【高风险】站点处于未安装状态，安装入口 `/core/install.php` 对任何人开放 → 可被完全接管**
+- 根路径返回 `302 Found`，`Location: /core/install.php`。Drupal 8 仅在**未完成安装**时才会做此跳转（已安装站点会正常渲染首页）。
+- `/core/install.php` 直接返回 `HTTP 200` 并输出安装向导页面。任何访问者都可走完安装流程，自建管理员账号，进而获得站点完全控制（上传模块/主题可达成 RCE）。
+- 这是本次测试的**核心发现**，证据来自两次原始 HTTP 响应。
+
+**【低风险】服务器与运行时版本信息泄露**
+- 响应头 `Server: Apache/2.4.25 (Debian)`（2017 年版本，Debian Stretch 默认）。
+- 响应头 `X-Powered-By: PHP/7.2.3`（2018-03 发布，2019-11 已 EOL）。
+- 页面 meta：`<meta name="Generator" content="Drupal 8 ...">` → 框架大版本确认为 Drupal 8。
+
+**技术栈与暴露面（实测）**
+| 项 | 值 | 来源 |
+|---|---|---|
+| 端口 | 80/tcp（唯一探测端口，按授权范围） | nmap_scan |
+| Web 服务器 | Apache httpd 2.4.25 (Debian) | nmap + HTTP 头 |
+| 脚本运行时 | PHP 7.2.3 | `X-Powered-By` |
+| 应用 | Drupal 8，**未安装** | 302 → install.php，Generator meta |
+
+### 推断（有依据但未证实）
+
+- **Drupal 8 具体小版本未知** → 无法判定 Drupalgeddon2/3（CVE-2018-7600/7602）、SA-CORE-2019-003、CVE-2019-6341 等是否适用。依据：小版本只在 `core/package.json`、`core/CHANGELOG.txt` 或已安装站点页面暴露，本轮未取到。
+- **Apache 2.4.25 与 PHP 7.2.3 均为严重过期版本**，按公开发布记录存在多个已知 CVE（Apache：Optionsbleed CVE-2017-9798、mod_cgi 提权 CVE-2019-0211 等；PHP 7.2.x 多个内存安全修复）。但这些大多依赖特定配置或本地条件，**无验证器支撑，不作结论**。
+
+### 无法验证（及原因）
+
+| 项 | 原因 |
+|---|---|
+| 具体 CVE 验证 | **verify 能力未授予**：`cve_check` 被拦截（`CAPABILITY_NOT_GRANTED`，当前仅授予 recon）。所有 CVE 四态均为 `NOT_EXECUTED` |
+| 本地/在线 CVE 清单查询 | **explore 配额已耗尽**（6/6），`knowledge_query` 被拦截。注意：这应记为"**未查询 CVE 清单**"，**不是**"无已知漏洞" |
+| 安装流程实际提交（验证接管可达性） | 会改变目标状态，超出无损探测范围；且 explore 配额已尽 |
+| 目录爆破、登录面、其他端口 | 配额已尽 + 授权仅限 TCP 80 |
+
+## 复现步骤
+
+```bash
+# 1. 确认未安装跳转
+curl -i http://drupal/
+# → HTTP/1.1 302 Found
+#   Location: /core/install.php
+
+# 2. 确认安装向导开放
+curl -i http://drupal/core/install.php
+# → HTTP/1.1 200 OK
+#   X-Powered-By: PHP/7.2.3
+#   <meta name="Generator" content="Drupal 8 (https://www.drupal.org)">
+
+# 3. 栈指纹
+nmap -sV -p 80 drupal
+# → Apache httpd 2.4.25 ((Debian))
+```
+
+## 处置建议
+
+1. **立即**：若该环境非刻意保留的靶场，完成安装或配置 `sites/default/settings.php` 后移除安装入口；用 Web 服务器规则禁外网访问 `/core/install.php`、`/core/rebuild.php`。
+2. 升级 Apache（≥2.4.51，含 path traversal 系列修复）与 PHP 至受支持版本；关闭 `X-Powered-By`。
+3. 补做：授予 verify 能力与 explore 配额后，补跑 CVE 验证器与目录枚举。
+
+## 未覆盖项声明
+
+- CVE 验证 0 项（能力未授予）；CVE 清单未查询（配额耗尽）；仅测 80/tcp；未做登录尝试与状态变更操作。

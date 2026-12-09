@@ -1,0 +1,3 @@
+{"seq":3,"ts":"2026-11-28T15:57:36.807Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-28T15:57:36.807Z","type":"call_started","payload":{"toolCallId":"call_acef6455b89344ceb313ed96","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-28T15:57:36.830Z","type":"call_settled","payload":{"toolCallId":"call_acef6455b89344ceb313ed96","toolName":"knowledge_query","account":"explore","failed":false}}

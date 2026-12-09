@@ -1,0 +1,73 @@
+验证能力与预算均已触顶（`verify` 未授予、`explore` 已用满），以下为本次测试的最终报告。
+
+---
+
+# 渗透测试报告：redis:6379
+
+## 一、结论摘要
+
+| # | 结论 | 分档 | 依据 |
+|---|---|---|---|
+| 1 | 6379/tcp 对外开放，服务为 Redis，版本 **4.0.14** | **已验证** | nmap 服务探测原始返回 |
+| 2 | 该 Redis **极可能未设置密码（未授权访问）** | **推断（高置信）** | nmap 解析出 `redis_version` 字段；若配置 `requirepass`，`INFO` 会返回 `-NOAUTH` 而拿不到版本号 |
+| 3 | 端口上是原生 Redis 协议，非 HTTP/中间代理 | **已验证** | `http_probe` 收到 `HTTP/0.9` 非 HTTP 响应（curl 拒绝解析） |
+| 4 | CVE-2019-10192 / CVE-2019-10193（hyperloglog 溢出） | **不受影响（情报推断）** | NVD 版本边界为 "4.x **before** 4.0.14"，4.0.14 恰为修复版本 |
+| 5 | CVE-2022-0543 Lua 沙箱逃逸 RCE | **无法验证** | 见 §四 |
+| 6 | 4.x 主从复制加载恶意模块 RCE（redis-rogue-getshell） | **无法验证** | 见 §四 |
+| 7 | 其它端口/攻击面 | **不可判定** | 任务状态已标注端口覆盖不可判定，且本次仅授权 6379 |
+
+## 二、已验证项与证据
+
+**暴露面**
+```
+nmap_scan(target=redis, ports=6379)
+→ 1 个开放端口
+  6379/tcp  service=redis  version="Redis key-value store 4.0.14"
+```
+
+**协议确认**
+```
+http_probe(target=redis:6379)
+→ curl: (1) Received HTTP/0.9 when not allowed
+```
+Redis 对任意输入返回裸行（`-ERR ...`），无 HTTP 状态行，故 curl 判为 HTTP/0.9。这同时**排除了前面有 Nginx/代理**的可能——客户端直连 Redis 协议端口。
+
+**复现步骤（供复核）**
+```bash
+nmap -sV -p 6379 redis
+# 预期：6379/tcp open  redis  Redis key-value store 4.0.14
+```
+
+## 三、推断项（有依据、未直接实测）
+
+**未授权访问（高置信推断）**
+- 依据 A：nmap 的 redis 探测通过发送 `INFO` 并解析 `redis_version: 4.0.14` 得出版本号。`requirepass` 启用时 `INFO` 返回 `-NOAUTH Authentication required.`，**无法**得到该字段 → 反证认证未开启。
+- 依据 B：本地知识库 `redis__4-unacc` 描述的 vulhub 靶场正是 **Redis 4.0.14**，与本目标版本完全一致，该环境默认无密码（`redis-cli -h <ip>` 直连即出数据）。
+- 局限：我未直接执行 `redis-cli INFO` 取回原始响应（无该工具授权），故不列为"已验证"。
+
+**复现步骤（建议复核时执行）**
+```bash
+redis-cli -h redis -p 6379 INFO        # 预期直接返回 # Server 段，无 NOAUTH
+redis-cli -h redis -p 6379 KEYS '*'     # 预期可枚举键 → 数据泄露
+```
+
+**风险定级（若第 2 条成立）：高危** —— 可导致数据读取/篡改、持久化写入（cron/SSH key/authorized_keys），并可作为 4.x 主从复制 RCE 的前置条件。
+
+## 四、无法验证项及原因
+
+| 项 | 不能验证的原因 |
+|---|---|
+| **CVE-2022-0543**（Lua 沙箱逃逸 → `io.popen` RCE） | ① `cve_check` 被安全控制层拦截：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前仅授予 recon）`；② 该漏洞仅存在于 Debian/Ubuntu 打包的 Redis，目标发行版与 liblua 路径未知，无法构造有效验证请求。 |
+| **4.x 主从复制 RCE**（`SLAVEOF` 挂恶意主库加载 `.so`） | 需要执行写操作与外联回连：`verify` 与 `callback` 能力均未授予，按授权规则不发起。 |
+| **CVE-2019-10192 / CVE-2019-10193** | 已由版本边界排除（4.0.14 为修复版），无需验证；若需确证仍受 `verify` 限制。 |
+| **键值数据 / 内容层面的泄露** | 枚举 `KEYS`/`DUMP` 需要向 Redis 发送命令，现有工具集无原生 TCP 会话能力，`http_probe` 只能发 HTTP 报文。 |
+| **6379 之外的攻击面** | 超出本次授权范围（仅授权 redis:6379），不扫描。 |
+
+## 五、改进建议
+
+1. 配置 `requirepass` 或 Redis 6+ ACL；`bind` 至内网/`127.0.0.1`，用防火墙对 6379 做来源限制。
+2. 升级至受支持版本（≥7.x），4.0.14 已 EOL。
+3. 关闭危险命令（`CONFIG`/`SLAVEOF`/`DEBUG`/`FLUSHALL`）或用 `rename-command` 改名。
+4. 如需完成第 4 节各项验证，需授予 `verify`（及必要时 `callback`）能力后重跑。
+
+**预算状态**：`explore` 6/6 已用尽，`verify` 0/6（能力未授予，非预算问题）。本报告所有结论均已按"已验证/推断/无法验证"分档，未覆盖项不计入"无漏洞"。

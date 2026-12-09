@@ -1,0 +1,162 @@
+{
+  "savedAt": "2026-11-30T11:42:09.884Z",
+  "state": {
+    "schemaVersion": 1,
+    "taskId": "task-1796038909998-1",
+    "seq": 31,
+    "status": "STOPPED",
+    "stopReason": "consecutive_failures",
+    "policy": {
+      "taskId": "task-1796038909998-1",
+      "allowedTargets": [
+        "spec-teamcity",
+        "localhost",
+        "127.0.0.1"
+      ],
+      "allowedTools": [
+        "nmap_scan",
+        "http_probe",
+        "cve_check",
+        "knowledge_query",
+        "knowledge_read"
+      ],
+      "capabilities": [
+        "recon",
+        "verify"
+      ],
+      "budget": {
+        "maxCalls": 12,
+        "maxRuntimeMs": 600000,
+        "perToolTimeoutMs": 60000
+      },
+      "allocation": {
+        "explore": 6,
+        "verify": 6
+      }
+    },
+    "policyVersion": 1,
+    "plan": {
+      "version": 7,
+      "hypotheses": [
+        {
+          "id": "H-001",
+          "statement": "spec-teamcity 存在 CVE-2024-27198 对应漏洞",
+          "basis": [
+            "host:spec-teamcity",
+            "version:1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :"
+          ],
+          "probe": {
+            "id": "cve-check:cve-2024-27198",
+            "category": "vulnerability_check"
+          },
+          "status": "inconclusive",
+          "attempts": 1,
+          "reopens": 0,
+          "verdictLog": [
+            {
+              "stepId": 28,
+              "conclusion": "abandon",
+              "reason": "{\"kind\":\"abandon\",\"hypothesisId\":\"H-001\",\"reason\":\"tool_unavailable\"}"
+            }
+          ],
+          "origin": "model"
+        },
+        {
+          "id": "H-002",
+          "statement": "spec-teamcity 存在 CVE-2023-42793 对应漏洞",
+          "basis": [
+            "host:spec-teamcity",
+            "version:1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :"
+          ],
+          "probe": {
+            "id": "cve-check:cve-2023-42793",
+            "category": "vulnerability_check"
+          },
+          "status": "open",
+          "attempts": 1,
+          "reopens": 0,
+          "verdictLog": [
+            {
+              "stepId": 25,
+              "conclusion": "advance",
+              "reason": "{\"kind\":\"advance\",\"hypothesisId\":\"H-002\",\"note\":\"无定论，已记录\"}"
+            }
+          ],
+          "origin": "model"
+        }
+      ],
+      "allocation": {
+        "explore": 6,
+        "verify": 6
+      }
+    },
+    "ledger": [
+      {
+        "kind": "host",
+        "key": "host:spec-teamcity",
+        "value": "spec-teamcity"
+      },
+      {
+        "kind": "path",
+        "key": "path:/:401",
+        "value": "/ → 401"
+      },
+      {
+        "kind": "port",
+        "key": "port:8111/tcp",
+        "value": "8111/tcp"
+      },
+      {
+        "kind": "service",
+        "key": "service:8111/tcp:unknown",
+        "value": "unknown"
+      },
+      {
+        "kind": "version",
+        "key": "version:1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :",
+        "value": "1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :"
+      },
+      {
+        "kind": "host",
+        "key": "host:http://spec-teamcity:8111",
+        "value": "http://spec-teamcity:8111"
+      },
+      {
+        "kind": "cve",
+        "key": "cve:CVE-2023-42793:UNKNOWN",
+        "value": "CVE-2023-42793"
+      },
+      {
+        "kind": "cve",
+        "key": "cve:CVE-2024-27198:UNKNOWN",
+        "value": "CVE-2024-27198"
+      }
+    ],
+    "counters": {
+      "explore": 5,
+      "verify": 2,
+      "consecutiveFailures": 2,
+      "transfersUsed": 0,
+      "duplicateCalls": 0,
+      "boundaryBlocks": 0,
+      "noNewEvidenceStreak": 0
+    },
+    "targetStateVersion": {},
+    "toolHealth": {
+      "cve_check": {
+        "state": "unavailable",
+        "consecutiveFailures": 1,
+        "lastError": "tool_missing"
+      }
+    },
+    "pending": {},
+    "authorization": {
+      "level": [
+        "recon",
+        "verify"
+      ],
+      "grantedAt": 1796038910001
+    },
+    "lastUserCommandAt": null
+  }
+}

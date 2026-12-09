@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://pma:80/js/messages.php",
+  "evidence": {
+    "url": "http://pma:80/js/messages.php",
+    "status": 200,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 200 OK\r\nDate: Sun, 29 Nov 2026 03:47:27 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nX-Powered-By: PHP/7.2.5\r\nExpires: Thu, 19 Nov 1981 08:52:00 GMT\r\nSet-Cookie: phpMyAdmin=6efcf8d0f905ae0c8af4f2b737c54811; path=/; HttpOnly\r\nCache-Control: private, max-age=10800\r\nLast-Modified: Thu, 21 Jun 2018 09:55:25 GMT\r\nSet-Cookie: phpMyAdmin=6efcf8d0f905ae0c8af4f2b737c54811; path=/; HttpOnly\r\nX-ob_mode: 1\r\nVary: Accept-Encoding\r\nTransfer-Encoding: chunked\r\nContent-Type: text/javascript; charset=UTF-8\r\n\r\nv"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795924023613-1/call_fbf4d06d07474a9a93abac99.raw.txt"
+}

@@ -1,0 +1,21 @@
+HTTP/1.1 302 Found
+Date: Sun, 29 Nov 2026 07:04:06 GMT
+Server: Apache/2.4.25 (Debian)
+X-Powered-By: PHP/7.2.3
+Cache-Control: no-cache, private
+Location: /core/install.php
+Content-Length: 312
+Content-Type: text/html; charset=UTF-8
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <meta http-equiv="refresh" content="0;url=/core/install.php" />
+
+        <title>Redirecting to /core/install.php</title>
+    </head>
+    <body>
+        Redirecting to <a href="/core/install.php">/core/install.php</a>.
+    </body>
+</html>

@@ -1,0 +1,6 @@
+HTTP/1.1 302 
+Set-Cookie: JSESSIONID=65855C985E90DFCB840AE898D239559A; Path=/; HttpOnly
+Location: http://shiro:8080/login;jsessionid=65855C985E90DFCB840AE898D239559A
+Content-Length: 0
+Date: Sun, 29 Nov 2026 04:17:56 GMT
+

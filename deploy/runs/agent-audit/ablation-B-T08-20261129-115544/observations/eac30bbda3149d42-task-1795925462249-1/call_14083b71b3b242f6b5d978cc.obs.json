@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://pma/README",
+  "evidence": {
+    "url": "http://pma/README",
+    "status": 200,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 200 OK\r\nDate: Sun, 29 Nov 2026 04:11:24 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nLast-Modified: Thu, 21 Jun 2018 09:55:25 GMT\r\nETag: \"5f0-56f23ea0fdd40\"\r\nAccept-Ranges: bytes\r\nContent-Length: 1520\r\n\r\nphpMyAdmin - Readme\n===================\n\nVersion 4.8.1\n\nA web interface for MySQL and MariaDB.\n\nhttps://www.phpmyadmin.net/\n\nSummary\n-------\n\nphpMyAdmin is intended to handle the administration of MySQL over the web.\nFor a summary of features, list of requirements, and installation instructions"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795925462249-1/call_14083b71b3b242f6b5d978cc.raw.txt"
+}

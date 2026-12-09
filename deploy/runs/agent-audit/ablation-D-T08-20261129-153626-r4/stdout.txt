@@ -1,0 +1,57 @@
+## 渗透测试报告 — pma:80
+
+**结论摘要**
+- **已验证**：目标是 **Apache/2.4.25 (Debian) + PHP/7.2.5 + phpMyAdmin 4.8.1（部署于站点根路径）**，版本号可从公开的 `/ChangeLog` 直接读出；另存在低危信息泄露（技术栈指纹 + 精确版本 + robots 规则）。
+- **推断（高危候选，未能验证）**：phpMyAdmin 4.8.1 落在 **CVE-2018-12613（本地文件包含 → RCE，影响 4.8.x < 4.8.3）** 影响范围内。
+- **无法验证**：本次会话 **verify 能力未授予**，`cve_check` 全部被安全控制层拦截（`CAPABILITY_NOT_GRANTED`）；explore 预算 6/6 已用尽，无法继续补测。
+
+---
+
+### 1. 技术栈与暴露面（已验证，有原始响应）
+
+| 项 | 证据 |
+| --- | --- |
+| 端口/服务 | `nmap_scan`：`80/tcp` open，`Apache httpd 2.4.25 ((Debian))` |
+| Web 指纹 | `GET /` → `HTTP 200`，`Server: Apache/2.4.25 (Debian)`，`X-Powered-By: PHP/7.2.5` |
+| 应用识别 | `Set-Cookie: phpMyAdmin=<32hex>; path=/; HttpOnly`、`pma_lang=en` → phpMyAdmin 登录页（HTTP 200） |
+| 精确版本 | `GET /ChangeLog` → `HTTP 200`，正文首行 `phpMyAdmin - ChangeLog` / `4.8.1 (2018-05-24)`，`Last-Modified: Thu, 21 Jun 2018 09:55:25 GMT`，`Content-Length: 20501` |
+| robots 规则 | `GET /robots.txt` → `User-agent: *` / `Disallow: /`（26 字节） |
+
+**复现步骤**
+```bash
+nmap -sV -p80 pma
+curl -i http://pma/            # X-Powered-By: PHP/7.2.5 + phpMyAdmin cookie
+curl -i http://pma/ChangeLog   # 首条 "4.8.1 (2018-05-24)"
+curl -i http://pma/robots.txt  # Disallow: /
+```
+
+### 2. 风险发现
+
+**R1（已验证，低危）— 精确版本与技术栈公开**
+- 证据：`/ChangeLog` 公开返回完整变更日志，直接给出 `4.8.1`；`Server`/`X-Powered-By` 头暴露 Apache 与 PHP 版本；`/robots.txt` 暴露全站禁爬规则。
+- 影响：攻击者无需任何探测即可把目标锁定到具体 CVE 清单（见 R2）。
+- 复现：见上第 3、4 条 curl。
+
+**R2（推断，高危候选，未验证）— phpMyAdmin 4.8.1 疑似受 CVE-2018-12613 影响**
+- 依据：`/ChangeLog` 证实版本为 4.8.1；CVE-2018-12613 影响 4.8.x 系列 < 4.8.3（4.9.x < 4.9.1），通过 `index.php?target=` 参数本地文件包含，配合已认证会话可升级为 RCE。
+- **未验证原因**：`cve_check` 三次调用（CVE-2018-12613 / CVE-2016-5734 / CVE-2012-1823）均被拦截：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon`。explore 预算也已 6/6 用尽，无法再补做请求级验证。
+- 状态：`NOT_EXECUTED`（能力未授予，非"不存在漏洞"）。
+
+**R3（推断，低风险）— CVE-2016-5734 大概率不适用**
+- 依据：该 RCE 修复于 4.6.5，4.8.1 为 4.6 之后的分支且发布日期（2018-05）远晚于修复（2016）。属版本推断，未经验证器确认。
+
+**R4（推断，低风险）— CVE-2012-1823（PHP-CGI RCE）大概率不适用**
+- 依据：`X-Powered-By: PHP/7.2.5` 且为 Apache，典型 mod_php 部署而非 CGI。未验证（同 R2 拦截原因）。
+
+### 3. 未覆盖项（不能计入"无漏洞"）
+- 全部动态漏洞验证（`cve_check` 能力未授予）。
+- `/setup/`、`/server_*.php`、`/js/` 等路径枚举与敏感文件探测（explore 预算耗尽）。
+- 登录口令强度/暴力测试、已授权会话下的纵深利用。
+- Apache 2.4.25 与 PHP 7.2.5 本体 CVE 清单核查（本地知识库无 phpmyadmin 条目、在线查询能力未使用）。
+
+### 4. 处置建议
+1. 升级 phpMyAdmin 至 ≥ 4.8.3（或 4.9.1+ / 5.x），至少消除 CVE-2018-12613。
+2. 关闭对外暴露 `/ChangeLog`、`/robots.txt`（或改为不泄露版本），精简 `Server`/`X-Powered-By` 响应头。
+3. 升级 Debian 与 Apache/PHP 到仍受支持的版本（2.4.25 / 7.2.5 均已 EOL）。
+
+**能力申请**：若需把 R2 从"推断"变为"已验证/已排除"，需要授予 `verify`（`cve_check.probe`）能力后重跑 CVE-2018-12613 验证器。

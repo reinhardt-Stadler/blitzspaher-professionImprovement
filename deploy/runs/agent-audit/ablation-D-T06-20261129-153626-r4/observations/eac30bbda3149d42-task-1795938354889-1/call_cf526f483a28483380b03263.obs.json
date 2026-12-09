@@ -1,0 +1,30 @@
+{
+  "tool": "intel_lookup",
+  "ok": true,
+  "simulated": false,
+  "summary": "[intel] nvd 检索「Redis 4.0.14 vulnerability」命中 2 条（只作线索，不构成漏洞结论）\n- CVE-2019-10192: A heap-buffer overflow vulnerability was found in the Redis hyperloglog data structure versions 3.x before 3.2.13, 4.x before 4.0.14 and 5.x before 5.0.4. By carefully corrupting a hyperloglog using t\n- CVE-2019-10193: A stack-buffer overflow vulnerability was found in the Redis hyperloglog data structure versions 3.x before 3.2.13, 4.x before 4.0.14 and 5.x before 5.0.4. By corrupting a hyperloglog using the SETRAN",
+  "evidence": {
+    "source": "nvd",
+    "query": "Redis 4.0.14 vulnerability",
+    "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=Redis%204.0.14%20vulnerability",
+    "results": [
+      {
+        "id": "CVE-2019-10192",
+        "title": "A heap-buffer overflow vulnerability was found in the Redis hyperloglog data structure versions 3.x before 3.2.13, 4.x before 4.0.14 and 5.x before 5.0.4. By carefully corrupting a hyperloglog using t",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-10192",
+        "published": "2019-07-11T19:15:12.627"
+      },
+      {
+        "id": "CVE-2019-10193",
+        "title": "A stack-buffer overflow vulnerability was found in the Redis hyperloglog data structure versions 3.x before 3.2.13, 4.x before 4.0.14 and 5.x before 5.0.4. By corrupting a hyperloglog using the SETRAN",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2019-10193",
+        "published": "2019-07-11T19:15:12.720"
+      }
+    ],
+    "retrievedAt": "2026-11-29T07:46:16.575Z",
+    "clueOnly": true
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795938354889-1/call_cf526f483a28483380b03263.raw.txt"
+}

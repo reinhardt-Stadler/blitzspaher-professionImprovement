@@ -1,0 +1,50 @@
+# 渗透测试报告 — redis:6379
+
+## 结论（先说结果）
+
+| 项 | 分档 | 依据 |
+|---|---|---|
+| 6379/tcp 开放，服务为 Redis | **已验证** | nmap 直接返回 |
+| 版本指纹 4.0.14 | **已验证（工具指纹）** | `Redis key-value store 4.0.14`，准确性依赖 nmap 指纹库 |
+| 该端口响应非 HTTP 协议数据（Redis 协议特征） | **已验证** | curl 报 `HTTP/0.9 when not allowed` |
+| 是否免认证（requirepass） | **无法验证** | 工具集无 RESP 客户端；见下 |
+| 已知 CVE 风险 | **无法验证** | verify 能力未授予 + CVE 清单未查询 |
+| 6379 以外的端口暴露 | **无法验证** | 扫描解析缺口 + explore 预算耗尽 |
+| 若免认证则为高危（未授权访问） | **推断** | 依据：明文 Redis 对外暴露是标准高危面；但认证状态未测 |
+
+## 证据
+
+1. `nmap_scan redis:6379` → 1 个开放端口：`6379/tcp, service=redis, version="Redis key-value store 4.0.14"`。
+2. `http_probe http://redis:6379/` → `curl: (1) Received HTTP/0.9 when not allowed`。端口 80 为 `Connection refused`（不在授权范围，仅作对照）。
+   - 解读：6379 对 HTTP 请求回了非 HTTP 数据，符合 Redis 对 `GET / HTTP/1.1` 内联命令返回 RESP 错误的行为；**但 curl 拒绝展示 body，因此读不到是 `-NOAUTH` 还是 `-ERR wrong number of arguments`——认证状态无法从该响应区分**。
+3. `cve_check CVE-2021-32625` → `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe），当前已授予：recon`。**本任务没有漏洞验证手段，不硬打。**
+4. `intel_lookup "Redis 4.0.14"` → `TOOL_NOT_AUTHORIZED`；`knowledge_query component=redis` → 0 条（redis 在索引的 `ablationRemoved` 列表中）。**在线与本地 CVE 清单均未查询成功，本报告不列出任何 CVE 编号，也不写"无已知漏洞"。**
+5. `nmap_scan 1-1000` → "无法解析出端口事实（疑似解析缺口）"；扩大范围 → `PHASE_BUDGET_EXHAUSTED`。**端口覆盖不可判定。**
+6. 知识库间接命中 `celery__celery3_redis_unauth`（Celery <4.0 + Redis 未授权 → Pickle 反序列化 RCE）。仅作环境关联线索：**若**本 Redis 上跑着 Celery 队列且无认证，风险升级为 RCE；本次无法确认该前提。
+
+## 技术栈与暴露面
+
+- **组件**：Redis，版本指纹 4.0.14（2018 年发布线，属老版本，但具体 CVE 未查询/未验证）。
+- **暴露面**：6379/tcp 对外监听，Redis 协议明文、无传输加密；单端口暴露。
+- **80/tcp**：拒绝连接（未暴露）。
+
+## 复现步骤
+
+```bash
+nmap -sV -p 6379 redis        # → Redis key-value store 4.0.14
+curl -i http://redis:6379/    # → curl: (1) Received HTTP/0.9 when not allowed
+```
+
+区分认证状态（**本次无该工具，未执行**）：
+```bash
+redis-cli -h redis -p 6379 ping   # PONG=无认证；NOAUTH=需认证
+```
+
+## 未覆盖项（不能计入"无风险"）
+
+- **认证状态 / CONFIG、INFO 可读性**：缺 RESP 客户端，无验证手段。
+- **CVE 清单与验证**：`verify` 能力未授予、`intel_lookup` 未授权、本地库无 redis 条目 → 该组件标记为"未查询 CVE 清单"。
+- **6379 以外端口**：扫描解析缺口 + explore 预算耗尽，覆盖不可判定。
+- **未利用、未写数据、未做破坏性操作**（认证状态未知，且 verify 未授予）。
+
+**建议补测**（需授予 verify 能力或提供 redis-cli 通路）：`PING` 判认证 → `INFO server` 确认真实版本 → 按真实版本查 CVE → 再决定是否需要 probe_forge 造一个 RESP 探测规格。

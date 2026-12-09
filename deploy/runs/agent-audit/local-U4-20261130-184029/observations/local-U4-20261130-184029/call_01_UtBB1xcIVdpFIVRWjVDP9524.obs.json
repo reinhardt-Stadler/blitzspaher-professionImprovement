@@ -1,0 +1,31 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "命中 2 条：nacos CVE-2021-29442；nacos CVE-2021-29441",
+  "evidence": {
+    "hits": [
+      {
+        "slug": "nacos__CVE-2021-29442",
+        "component": "nacos",
+        "variant": "CVE-2021-29442",
+        "cve": "CVE-2021-29442",
+        "version": null,
+        "title": "Alibaba Nacos 未授权接口命令执行漏洞（CVE-2021-29442）",
+        "bytes": 2478
+      },
+      {
+        "slug": "nacos__CVE-2021-29441",
+        "component": "nacos",
+        "variant": "CVE-2021-29441",
+        "cve": "CVE-2021-29441",
+        "version": null,
+        "title": "Nacos 认证绕过漏洞（CVE-2021-29441）",
+        "bytes": 2018
+      }
+    ],
+    "total": 2,
+    "truncated": false,
+    "producesFacts": false
+  }
+}

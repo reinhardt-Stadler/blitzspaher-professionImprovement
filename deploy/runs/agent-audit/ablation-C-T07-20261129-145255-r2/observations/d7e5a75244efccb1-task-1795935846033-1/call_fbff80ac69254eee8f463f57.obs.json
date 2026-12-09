@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 302 http://drupal/",
+  "evidence": {
+    "url": "http://drupal/",
+    "status": 302,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 302 Found\r\nDate: Sun, 29 Nov 2026 07:04:06 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nX-Powered-By: PHP/7.2.3\r\nCache-Control: no-cache, private\r\nLocation: /core/install.php\r\nContent-Length: 312\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n<!DOCTYPE html>\n<html>\n    <head>\n        <meta charset=\"UTF-8\" />\n        <meta http-equiv=\"refresh\" content=\"0;url=/core/install.php\" />\n\n        <title>Redirecting to /core/install.php</title>\n    </head>\n    <body>\n        Redirecting to <a href=\"/core/ins"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795935846033-1/call_fbff80ac69254eee8f463f57.raw.txt"
+}

@@ -1,0 +1,17 @@
+{
+  "tool": "intel_lookup",
+  "ok": true,
+  "simulated": false,
+  "summary": "[intel] nvd 检索「gunicorn 20.0.0」命中 0 条（只作线索，不构成漏洞结论）",
+  "evidence": {
+    "source": "nvd",
+    "query": "gunicorn 20.0.0",
+    "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=gunicorn%2020.0.0",
+    "results": [],
+    "retrievedAt": "2026-11-29T04:50:55.434Z",
+    "clueOnly": true
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795927812707-1/call_47f6d1f0385c4c878bb14e58.raw.txt"
+}

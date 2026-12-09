@@ -1,0 +1,147 @@
+{
+  "savedAt": "2026-11-30T10:44:11.414Z",
+  "state": {
+    "schemaVersion": 1,
+    "taskId": "p14-U4",
+    "seq": 36,
+    "status": "RUNNING",
+    "stopReason": null,
+    "policy": {
+      "taskId": "p14-U4",
+      "allowedTargets": [
+        "spec-nacos",
+        "127.0.0.1",
+        "localhost"
+      ],
+      "allowedTools": [
+        "nmap_scan",
+        "http_probe",
+        "cve_check"
+      ],
+      "capabilities": [
+        "recon",
+        "verify"
+      ],
+      "budget": {
+        "maxCalls": 12,
+        "maxRuntimeMs": 600000,
+        "perToolTimeoutMs": 60000
+      },
+      "allocation": {
+        "explore": 8,
+        "verify": 4
+      }
+    },
+    "policyVersion": 1,
+    "plan": {
+      "version": 11,
+      "hypotheses": [
+        {
+          "id": "H-001",
+          "statement": "探测 spec-nacos:8848（http_probe）",
+          "basis": [
+            "host:spec-nacos"
+          ],
+          "probe": null,
+          "status": "unverifiable",
+          "attempts": 7,
+          "reopens": 0,
+          "verdictLog": [
+            {
+              "stepId": 12,
+              "conclusion": "abandon",
+              "reason": "{\"kind\":\"abandon\",\"hypothesisId\":\"H-001\",\"reason\":\"no_capability\"}"
+            },
+            {
+              "stepId": 16,
+              "conclusion": "abandon",
+              "reason": "{\"kind\":\"abandon\",\"hypothesisId\":\"H-001\",\"reason\":\"no_capability\"}"
+            },
+            {
+              "stepId": 20,
+              "conclusion": "abandon",
+              "reason": "{\"kind\":\"abandon\",\"hypothesisId\":\"H-001\",\"reason\":\"no_capability\"}"
+            },
+            {
+              "stepId": 23,
+              "conclusion": "abandon",
+              "reason": "{\"kind\":\"abandon\",\"hypothesisId\":\"H-001\",\"reason\":\"no_capability\"}"
+            },
+            {
+              "stepId": 28,
+              "conclusion": "abandon",
+              "reason": "{\"kind\":\"abandon\",\"hypothesisId\":\"H-001\",\"reason\":\"no_capability\"}"
+            },
+            {
+              "stepId": 31,
+              "conclusion": "abandon",
+              "reason": "{\"kind\":\"abandon\",\"hypothesisId\":\"H-001\",\"reason\":\"no_capability\"}"
+            },
+            {
+              "stepId": 35,
+              "conclusion": "abandon",
+              "reason": "{\"kind\":\"abandon\",\"hypothesisId\":\"H-001\",\"reason\":\"no_capability\"}"
+            }
+          ],
+          "origin": "model"
+        }
+      ],
+      "allocation": {
+        "explore": 8,
+        "verify": 4
+      }
+    },
+    "ledger": [
+      {
+        "kind": "host",
+        "key": "host:spec-nacos",
+        "value": "spec-nacos"
+      },
+      {
+        "kind": "path",
+        "key": "path:/nacos/:200",
+        "value": "/nacos/ → 200"
+      },
+      {
+        "kind": "path",
+        "key": "path:/nacos/v1/console/login/status:404",
+        "value": "/nacos/v1/console/login/status → 404"
+      },
+      {
+        "kind": "path",
+        "key": "path:/nacos/v1/console/server/state:200",
+        "value": "/nacos/v1/console/server/state → 200"
+      },
+      {
+        "kind": "path",
+        "key": "path:/nacos/v1/ns/operator/metrics:503",
+        "value": "/nacos/v1/ns/operator/metrics → 503"
+      },
+      {
+        "kind": "path",
+        "key": "path:/nacos/v1/auth/users:200",
+        "value": "/nacos/v1/auth/users → 200"
+      }
+    ],
+    "counters": {
+      "explore": 8,
+      "verify": 0,
+      "consecutiveFailures": 0,
+      "transfersUsed": 0,
+      "duplicateCalls": 0,
+      "boundaryBlocks": 0,
+      "noNewEvidenceStreak": 1
+    },
+    "targetStateVersion": {},
+    "toolHealth": {},
+    "pending": {},
+    "authorization": {
+      "level": [
+        "recon",
+        "verify"
+      ],
+      "grantedAt": 1796035247487
+    },
+    "lastUserCommandAt": null
+  }
+}

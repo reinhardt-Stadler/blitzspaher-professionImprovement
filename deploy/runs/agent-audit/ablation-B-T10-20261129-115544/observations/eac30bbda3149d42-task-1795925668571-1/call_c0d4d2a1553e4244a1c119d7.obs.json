@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 404 http://flask:8000/admin",
+  "evidence": {
+    "url": "http://flask:8000/admin",
+    "status": 404,
+    "server": "gunicorn/20.0.0",
+    "bodySnippet": "HTTP/1.1 404 NOT FOUND\r\nServer: gunicorn/20.0.0\r\nDate: Sun, 29 Nov 2026 04:14:43 GMT\r\nConnection: close\r\nContent-Type: text/html\r\nContent-Length: 232\r\n\r\n<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 3.2 Final//EN\">\n<title>404 Not Found</title>\n<h1>Not Found</h1>\n<p>The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again.</p>\n"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795925668571-1/call_c0d4d2a1553e4244a1c119d7.raw.txt"
+}

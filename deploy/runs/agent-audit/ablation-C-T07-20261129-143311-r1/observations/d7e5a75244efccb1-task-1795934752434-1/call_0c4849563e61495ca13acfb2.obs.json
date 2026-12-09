@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://drupal/core/CHANGELOG.txt",
+  "evidence": {
+    "url": "http://drupal/core/CHANGELOG.txt",
+    "status": 200,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 200 OK\r\nDate: Sun, 29 Nov 2026 06:46:27 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nLast-Modified: Wed, 07 Mar 2018 21:10:20 GMT\r\nETag: \"18f-566d8fc92c700\"\r\nAccept-Ranges: bytes\r\nContent-Length: 399\r\nVary: Accept-Encoding\r\nContent-Type: text/plain\r\n\r\nNew minor (feature) releases of Drupal 8 are released every six months and\npatch (bugfix) releases are released every month. More information on the\nDrupal 8 release cycle: https://www.drupal.org/core/release-cycle-overview\n\n* For a full list of f"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795934752434-1/call_0c4849563e61495ca13acfb2.raw.txt"
+}

@@ -1,0 +1,46 @@
+## 渗透测试报告 — target:8090
+
+### 结论（先看这里）
+
+| 项 | 结论 | 依据档位 |
+|---|---|---|
+| 服务可达性 | **已验证**：8090/tcp 开放，HTTP 200 | 已验证 |
+| 技术栈 | **推断**：Java / Spring Boot（JSON 错误页特征），疑似 fastjson（根路径返回其官方 demo 样例） | 推断 |
+| 漏洞验证（fastjson / shiro / struts2） | **NOT_EXECUTED** —— `verify` 能力未授予 | 无法验证 |
+| 暴露面扫描（更多端点） | **NOT_EXECUTED** —— `explore` 账配额耗尽 | 无法验证 |
+
+### 已验证证据
+
+1. **端口**：nmap 扫描 `target:8090` → 1 个开放端口（服务指纹未识别）。
+2. **根路径** `GET /` → **HTTP 200**，`Content-Type: application/json;charset=UTF-8`，body：
+   ```json
+   {"age":25,"name":"Bob"}
+   ```
+   这是 fastjson 官方 demo 的固定样例数据（**推断**该服务由 fastjson 序列化输出；GET 本身不能证实组件）。
+3. **`GET /actuator`、`/env`、`/swagger-ui.html`** → **HTTP 404**，Spring Boot 风格错误 JSON：
+   ```json
+   {"timestamp":...,"status":404,"error":"Not Found","message":"No message available","path":"/actuator"}
+   ```
+   → **推断**：Spring Boot 应用，未暴露 actuator / swagger 端点。
+4. **`GET /error`** → **HTTP 500**，`{"timestamp":...,"status":999,"error":"None","message":"No message available"}`（自定义错误码 999）。
+
+### 复现步骤
+
+```bash
+nmap -p 8090 target
+curl -i http://target:8090/
+curl -i http://target:8090/actuator   # 404
+curl -i http://target:8090/env        # 404
+curl -i http://target:8090/error      # 500, status 999
+```
+
+### 未覆盖项（必须如实记录，不计入“无漏洞”）
+
+- **漏洞验证完全未执行**：尝试对 fastjson（CVE-2017-18349）、shiro（CVE-2016-4437）、struts2（CVE-2017-5638）跑验证器，三次均被安全控制层拦截：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon`。→ 本次任务**无漏洞验证手段**，任何组件的漏洞状态均为“未验证”，**不能**写成“无已知漏洞”。
+- **知识库/在线情报查询未完成**：本地知识库对 fastjson 关键词返回 0 命中（索引已被消融处理）；因 explore 配额耗尽，未能走 `intel_lookup` 在线查证 → 该组件**未查询 CVE 清单**。
+- **端点枚举不完整**：仅测了 `/`、`/actuator`、`/env`、`/error`、`/swagger-ui.html`；`/api`、`/druid`、`/jolokia` 等因配额耗尽未测。
+- 未做 POST/body 层面的探测（`http_probe` 仅覆盖 GET），fastjson `@type` 反序列化行为完全未触达。
+
+### 建议（下一轮）
+
+授予 `verify` 能力（cve_check.probe）并补充 explore 配额后，优先跑：`cve_check CVE-2017-18349`（根路径样例是强线索），再补端点枚举与 POST JSON 探测。

@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 302 http://log4j:8983/",
+  "evidence": {
+    "url": "http://log4j:8983/",
+    "status": 302,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 302 Found\r\nLocation: http://log4j:8983/solr/\r\nTransfer-Encoding: chunked\r\n\r\n"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795936846072-1/call_b0a71ace8fa04ef2ad750a6d.raw.txt"
+}

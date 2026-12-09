@@ -1,0 +1,10 @@
+{
+  "tool": "http_probe",
+  "ok": false,
+  "simulated": false,
+  "summary": "curl 执行失败：Command failed: curl -sS --noproxy * -i -m 15 http://spec-nacos:8848/\ncurl: (7) Failed to connect to spec-nacos port 8848 after 2 ms: Connection refused\n",
+  "evidence": {
+    "url": "http://spec-nacos:8848/"
+  },
+  "rawOutputRef": "artifacts/local-U4-20261130-184029/call_01_5bCqEhwciDnlV7Bb41JE1653.raw.txt"
+}

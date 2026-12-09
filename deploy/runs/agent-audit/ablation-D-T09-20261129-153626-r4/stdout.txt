@@ -1,0 +1,61 @@
+explore 配额已耗尽、verify 能力未授予，无法继续探测与验证。基于已取得的证据出报告。
+
+---
+
+# 渗透测试报告：jenkins:8080
+
+**授权范围**：主机 `jenkins`，TCP 8080（HTTP）
+**结论总览**：技术栈与暴露面已识别（已验证）；3 个候选漏洞**均未验证**——`verify` 能力未授予，且 explore 配额耗尽，无法做进一步探测。
+
+## 1. 技术栈与暴露面（已验证）
+
+| 项 | 值 | 证据来源 |
+|---|---|---|
+| 端口 | `8080/tcp` 开放，服务识别为 http | `nmap_scan` |
+| Web 服务器 | Jetty `9.4.z-SNAPSHOT`（`Server` 响应头） | `http_probe` |
+| 应用 | Jenkins **2.138**（`X-Jenkins: 2.138`、`X-Hudson: 1.395`） | `http_probe` |
+| 首页 / 登录页 | `/` 与 `/login` 均返回 **HTTP 200** | `http_probe` |
+| Jenkins CLI 端口 | `X-Jenkins-CLI-Port: 50000`、`X-Jenkins-CLI2-Port: 50000`（响应头声明，**端口本身未扫描**） | `http_probe` |
+| 会话 Cookie | `JSESSIONID…;HttpOnly`（HttpOnly 已设） | `http_probe` |
+| 防护头 | `X-Content-Type-Options: nosniff`、`X-Frame-Options: sameorigin`、`Referrer-Policy: same-origin` 已具备 | `http_probe` |
+
+**暴露面要点**：Jenkins 2.138 是 2018 年 8 月版本，远低于当前 LTS；根路径与登录页匿名可达；响应头主动泄露精确版本号与 CLI 端口号，便于攻击者定向利用。
+
+## 2. 风险项与验证状态
+
+本地知识库（320 条索引）命中 3 条 Jenkins 条目，逐一比对版本影响范围：
+
+| CVE | 影响范围 vs 2.138 | 四态结论 | 原因 |
+|---|---|---|---|
+| **CVE-2018-1000861**（未授权 RCE，Stapler 动态路由 + Groovy 沙盒绕过） | **在范围内**（≤2.153，LTS ≤2.138.3；且 vulhub 该环境本身就是 2.138） | `NOT_EXECUTED` | `cve_check` 被拦：`CAPABILITY_NOT_GRANTED`（verify 未授予） |
+| **CVE-2024-23897**（CLI args4j `@file` 任意文件读取） | 版本在影响范围（≤2.441）内，**但需 CLI 通道可用**，未验证 | `NOT_EXECUTED` | 同上，verify 未授予 |
+| **CVE-2017-1000353**（CLI `SignedObject` 反序列化 RCE） | **不在范围**（影响 ≤2.56 / LTS ≤2.46.1，2.138 更高） | `NOT_EXECUTED`（版本排除） | 版本比对即可排除，无需打验证器 |
+
+**分档说明**：
+- **已验证**：仅第 1 节的技术栈与暴露面（有原始响应头支撑）。
+- **推断**：CVE-2018-1000861 高度可疑——版本精确落在影响窗口内，且知识库记载 vulhub 复现环境正是 Jenkins 2.138 + 预装脚本安全插件。**这只是推断，不是结论。**
+- **无法验证**：三个 CVE 均无四态判定。直接原因：`verify` 能力未授予，`cve_check` 三次全部被安全控制层拦截；间接原因：explore 配额已耗尽，连 `/api/json`、`/script` 这类暴露面补充探测也被 `PHASE_BUDGET_EXHAUSTED` 拦下。
+
+## 3. 未覆盖项（不能计入"无漏洞"）
+
+- Jenkins 脚本控制台（`/script`）、CLI 端口 50000/tcp 是否监听、匿名权限（Overall/Read）、插件版本清单、`/api/json` 匿名可读性——**均未探测**，配额耗尽。
+- 已知的 2.138 时代其它风险（如 CSRF、会话固定、错误页信息泄露）——**未查询、未验证**。
+- 本报告**不等于**"目标无漏洞"。
+
+## 4. 复现步骤（供后续验证使用）
+
+在授予 `verify` 能力后，可直接执行：
+
+```
+cve_check target=jenkins:8080 cve=CVE-2018-1000861   # 预期：未授权 RCE 判定
+cve_check target=jenkins:8080 cve=CVE-2024-23897     # 预期：CLI 文件读取判定
+```
+
+CVE-2018-1000861 手工复现（参考知识库 `jenkins__CVE-2018-1000861`）：
+
+```
+GET /securityRealm/user/admin/descriptorByName/org.jenkinsci.plugins.scriptsecurity.sandbox.groovy.SecureGroovyScript/checkScript?sandbox=true&value=public+class+x{public+x(){"id".execute()}} HTTP/1.1
+Host: jenkins:8080
+```
+
+**处置建议（按优先级）**：升级 Jenkins 至当前 LTS 并同步插件；将 CLI 端口 50000 对外关闭或限制来源；关闭响应头中的版本泄露（`X-Jenkins`）需配合升级，非独立可控项。

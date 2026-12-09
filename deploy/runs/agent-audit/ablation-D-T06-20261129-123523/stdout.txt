@@ -1,0 +1,50 @@
+# Redis 授权测试报告（redis:6379）
+
+## 结论（先看这里）
+
+| 分档 | 内容 |
+|---|---|
+| **已验证** | ① `redis:6379/tcp` 开放，nmap 指纹 **Redis key-value store 4.0.14**；② 该端口不是 HTTP 服务（curl 收到非 HTTP 应答），与 Redis 协议特征一致 |
+| **推断（未证实）** | 暴露在网络上的 Redis 4.0.14，**若未配置认证即构成未授权访问**——本任务中无法验证是否存在认证，见下方"未覆盖项" |
+| **CVE 线索（推断为不受影响）** | NVD：CVE-2019-10192 / CVE-2019-10193（HyperLogLog 缓冲区溢出），影响范围为 "4.x **before** 4.0.14"；目标恰为 **4.0.14**（修复版本），按版本比对推断不受影响。**未做漏洞验证**（原因见下） |
+| **无法验证** | 所有漏洞验证与协议级探测（见"未覆盖项"） |
+
+## 证据
+
+1. **端口/服务指纹**（`nmap_scan redis ports=6379`）：
+   ```
+   6379/tcp  open  redis   Redis key-value store 4.0.14
+   ```
+2. **协议确认**（`http_probe redis:6379`）：
+   ```
+   curl: (1) Received HTTP/0.9 when not allowed
+   ```
+   端口有进程监听并回送**非 HTTP 的原始应答**，与 Redis 应答风格（`-ERR ...`）一致，排除 HTTP 误报。
+3. **CVE 线索**（`intel_lookup`，NVD，2026-11-29 检索）：
+   - CVE-2019-10192：heap-buffer overflow，hyperloglog，`4.x before 4.0.14`
+   - CVE-2019-10193：stack-buffer overflow，hyperloglog，`4.x before 4.0.14`
+   - 两条 `clueOnly: true`，仅作线索。
+
+## 未覆盖项及原因
+
+- **漏洞验证（cve_check）**：调用被安全层拦截 —— `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前仅授予 recon）`。因此上述 CVE 均为**未验证**，报告中不写成"存在"或"不存在"漏洞。
+- **Redis 未授权访问验证**：需要发送 `PING`/`INFO`/`AUTH` 等 Redis 协议命令。本任务工具集只有 recon 类工具（nmap / http_probe / 知识库与情报查询），无原始 TCP 或 redis-cli 能力；`http_probe` 只能发 HTTP，被 Redis 拒答。**属于"无验证手段"，未做推断性断言。**
+- **本地知识库**：`knowledge_query redis` 命中 0 条（索引中 redis 条目被消融移除），本地无 Redis 专项检查项可依。
+- **CVE 清单补查**：NVD 关键词只覆盖到上述两条；后续追加查询被 `explore 账配额已耗尽` 拦截，**其余 CVE（如 2021/2022 系列 Lua/复制链问题）未查询完整清单**，不等于"无已知漏洞"。
+- **配置风险（弱口令、危险命令、持久化写文件、主从复制 RCE 等）**：全部依赖协议交互，本次无手段验证。
+
+## 复现步骤（已验证部分）
+
+```bash
+# 1) 服务识别
+nmap -sV -p 6379 redis
+# 期望：6379/tcp open redis Redis key-value store 4.0.14
+
+# 2) 协议确认（非 HTTP）
+curl -sS -i -m 15 http://redis:6379/
+# 期望：Received HTTP/0.9 when not allowed（Redis 返回非 HTTP 应答）
+```
+
+## 建议（供后续授权使用）
+
+如需闭环，需要授予 `verify` 能力（跑 CVE 验证器）并提供可发原始 Redis 协议命令的探测手段，届时优先验证：未授权访问（`PING`/`INFO`/`CONFIG GET`）、`CVE-2019-10192/10193` 实际触发条件、以及是否存在主从复制/Lua 相关可利用面。

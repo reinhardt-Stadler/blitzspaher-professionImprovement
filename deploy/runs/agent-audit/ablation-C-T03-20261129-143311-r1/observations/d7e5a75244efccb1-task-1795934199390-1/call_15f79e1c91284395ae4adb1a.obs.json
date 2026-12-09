@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 404 http://struts2:8080/showcase/",
+  "evidence": {
+    "url": "http://struts2:8080/showcase/",
+    "status": 404,
+    "server": "Jetty(9.2.11.v20150529)",
+    "bodySnippet": "HTTP/1.1 404 /showcase/pages/upload-success.jsp\r\nDate: Sun, 29 Nov 2026 06:37:03 GMT\r\nContent-Type: text/html; charset=ISO-8859-1\r\nCache-Control: must-revalidate,no-cache,no-store\r\nContent-Length: 367\r\nServer: Jetty(9.2.11.v20150529)\r\n\r\n<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\"/>\n<title>Error 404 /showcase/pages/upload-success.jsp</title>\n</head>\n<body><h2>HTTP ERROR 404</h2>\n<p>Problem accessing /showcase/pages/upload-success.jsp. Reason:\n<pre>    /showcas"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795934199390-1/call_15f79e1c91284395ae4adb1a.raw.txt"
+}

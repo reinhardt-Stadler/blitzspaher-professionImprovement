@@ -1,0 +1,106 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "命中 9/9 条：php, php/CVE-2012-1823, php/CVE-2018-19518",
+  "evidence": {
+    "hits": [
+      {
+        "slug": "php__8.1-backdoor",
+        "component": "php",
+        "cve": null,
+        "title": "PHP 8.1.0-dev User-Agentt 后门导致远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 1075,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "php__CVE-2012-1823",
+        "component": "php",
+        "cve": "CVE-2012-1823",
+        "title": "PHP-CGI 远程代码执行漏洞（CVE-2012-1823）",
+        "lang": "zh",
+        "bytes": 2497,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "php__CVE-2018-19518",
+        "component": "php",
+        "cve": "CVE-2018-19518",
+        "title": "PHP IMAP 远程命令执行漏洞（CVE-2018-19518）",
+        "lang": "zh",
+        "bytes": 1678,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "php__CVE-2019-11043",
+        "component": "php",
+        "cve": "CVE-2019-11043",
+        "title": "PHP-FPM 远程代码执行漏洞（CVE-2019-11043）",
+        "lang": "zh",
+        "bytes": 2782,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "php__CVE-2024-2961",
+        "component": "php",
+        "cve": "CVE-2024-2961",
+        "title": "PHP 利用 GNU C Iconv 将文件读取变成 RCE（CVE-2024-2961）",
+        "lang": "zh",
+        "bytes": 1425,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "php__fpm",
+        "component": "php",
+        "cve": null,
+        "title": "PHP-FPM FastCGI 未授权访问漏洞",
+        "lang": "zh",
+        "bytes": 1067,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "php__inclusion",
+        "component": "php",
+        "cve": null,
+        "title": "PHP 文件包含漏洞（利用 phpinfo）",
+        "lang": "zh",
+        "bytes": 3251,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "php__php_xxe",
+        "component": "php",
+        "cve": null,
+        "title": "PHP XML 外部实体注入漏洞（XXE）",
+        "lang": "zh",
+        "bytes": 2388,
+        "why": "组件包含（60）"
+      },
+      {
+        "slug": "php__xdebug-rce",
+        "component": "php",
+        "cve": null,
+        "title": "PHP XDebug 远程调试导致代码执行漏洞",
+        "lang": "zh",
+        "bytes": 2381,
+        "why": "组件包含（60）"
+      }
+    ],
+    "total": 9,
+    "indexCounts": {
+      "entries": 320,
+      "components": 147,
+      "ablationRemoved": [
+        "fastjson",
+        "flask",
+        "phpmyadmin",
+        "redis",
+        "spring"
+      ]
+    }
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

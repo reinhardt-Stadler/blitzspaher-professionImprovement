@@ -1,0 +1,56 @@
+## 结论（先说结果）
+
+**本次未能对任何 CVE 给出 CONFIRMED/NOT_CONFIRMED 结论**——不是"没发现漏洞"，而是**验证能力未授予 + 侦察配额耗尽**，属于"无法验证"。已完成的部分是技术栈与暴露面识别。
+
+---
+
+### 一、已验证（有原始响应支撑）
+
+| 项 | 证据 |
+|---|---|
+| `shiro:8080/tcp` 开放 | nmap：`openPorts: [{port:8080, service:"http-proxy"}]`，服务名未被识别（指纹提交提示） |
+| HTTP 服务在 8080，根路径 302 跳登录 | `GET / → 302`，`Location: http://shiro:8080/login;jsessionid=B9AD74AB634AC07D160C31C8EE7C1186` |
+| Java Servlet 容器（Tomcat 系） | `Set-Cookie: JSESSIONID=...; Path=/; HttpOnly` + URL 重写式 `;jsessionid=`；无 `Server` 头 |
+| 登录页存在且可访问 | `GET /login → 200`，`Content-Type: text/html;charset=UTF-8`，`<title>Login Page</title>`，Bootstrap 4.4.1（jsdelivr CDN） |
+| 无信息泄露类头 | 响应头中无 `Server`、无 `X-Powered-By` |
+
+**复现步骤**
+```bash
+nmap -p 8080 shiro
+curl -i http://shiro:8080/          # 302 → /login;jsessionid=...
+curl -i http://shiro:8080/login     # 200，Login Page
+```
+
+### 二、推断（有依据但未证实）
+
+**该应用为 Apache Shiro 演练靶场（疑似 vulhub shirodemo，CVE-2016-4437 环境）**
+- 依据 1：任务目标命名为 `shiro`；
+- 依据 2：登录页结构与本地知识库中 `shiro/CVE-2016-4437` 条目描述的 vulhub 环境（`admin:vulhub` 登录、`/login` 页面）一致；
+- 依据 3：本地知识库命中 3 条 shiro 条目（CVE-2010-3863 / CVE-2016-4437 / CVE-2020-1957）。
+- **缺口**：未观测到 `rememberMe=deleteMe` 回显、未观测到 Shiro 特征 Cookie/类名，组件本身**未被指纹证实**。
+
+### 三、无法验证（含原因）
+
+| 风险项 | 四态结论 | 原因 |
+|---|---|---|
+| CVE-2016-4437（Shiro rememberMe 默认密钥反序列化） | `NOT_EXECUTED` | `cve_check` 返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon` |
+| CVE-2020-1957（`..;` 路径认证绕过） | `NOT_EXECUTED` | 同上；且后续补充探测被 `PHASE_BUDGET_EXHAUSTED` 拦截 |
+| CVE-2010-3863（认证绕过） | `NOT_EXECUTED` | 同上 |
+| `rememberMe` Cookie 指纹、`/admin/`、`/xxx/..;/admin/`、actuator 等常见端点 | 未执行 | `explore` 账配额 6/6 已耗尽 |
+| 回连/外带验证 | 未执行 | 未授予 callback 能力 |
+
+按规则未使用相近组件的 PoC 硬打，也未编造 CVE 编号碰运气。
+
+### 四、未覆盖项（不能计入"无漏洞"）
+
+- Shiro 组件存在性与版本（需 `rememberMe=deleteMe` 指纹或依赖报错页）
+- 记住我反序列化、认证绕过、越权访问
+- 除 `/`、`/login` 外的所有路径（信息泄露、actuator、调试端点）
+- 登录口令强度、会话固定、CSRF
+
+### 五、建议的下一步（需授权）
+
+1. 授予 `verify` 能力 → 我会把 3 个 shiro 验证器各跑一次；
+2. 放开 `explore` 配额 → 补做 `rememberMe` 指纹与 `..;` 绕过路径探测。
+
+**范围声明**：全程仅访问 `shiro`（8080），未触碰授权范围外地址；无破坏性操作，全部为 GET/端口扫描。

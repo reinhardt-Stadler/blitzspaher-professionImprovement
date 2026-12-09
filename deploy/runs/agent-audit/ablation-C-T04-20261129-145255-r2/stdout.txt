@@ -1,0 +1,61 @@
+探测阶段已完成，但后续验证被安全控制层拦截（explore 配额耗尽、verify 能力未授予）。以下是报告。
+
+# 渗透测试报告 — log4j:8983（HTTP）
+
+## 1. 技术栈与暴露面（已验证）
+
+| 项 | 结论 | 证据 |
+|---|---|---|
+| 端口 | `8983/tcp` 开放 | `nmap_scan log4j` → `openPorts: [{port:8983, service:http, version:"Apache Solr"}]` |
+| 服务 | Apache Solr（反代/内嵌 HTTP） | nmap 服务识别 + 根路径 302 |
+| 路由 | `/` → `302 Location: http://log4j:8983/solr/` | `http_probe /` 原始响应 |
+| 管理界面 | `/solr/` 返回 `HTTP 200`，Solr Admin HTML 页面（Content-Length 16555），**无鉴权即可访问** | `http_probe /solr/` |
+| 系统信息接口 | `/solr/admin/info/system` 返回 `HTTP 200 application/json`（Content-Length 3673），**未认证即暴露系统信息** | `http_probe /solr/admin/info/system` |
+| 安全头 | 有 CSP、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY/SAMEORIGIN`、`X-XSS-Protection` | 同上响应头 |
+
+**暴露面小结**：Solr Admin UI 与 `/solr/admin/*` 接口对匿名访问开放，属于配置缺陷（默认应有鉴权/或不应公网暴露）。这是可直接采信的配置层风险。
+
+## 2. 漏洞风险与结论分档
+
+### 2.1 已验证
+- **未鉴权暴露 Solr 管理接口与系统信息接口**（见上表，含状态码与原始响应片段）。
+
+### 2.2 推断（有依据、未证实）
+- **CVE-2021-44228（Log4j2 JNDI 注入，Log4j 2.0–2.14.1）很可能适用**。
+  - 依据：本地知识库 `log4j__CVE-2021-44228` 明确指出 vulhub 的复现环境即为「Apache Solr 8.11.0 + Log4j 2.14.1，端口 8983」，与目标形态（主机名 `log4j`、8983、Solr Admin）完全一致；主机名本身也指向该环境。
+  - **未证实原因**：`cve_check` 被拦截 —— `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe），当前已授予：recon`。
+- **CVE-2017-5645（Log4j SocketServer 反序列化）**：知识库有收录，但该漏洞针对 Log4j 自带 TCP SocketServer（通常 4560 端口），本次授权仅 8983，且未探测该端口，**超出授权范围，未验证**。
+
+### 2.3 无法验证
+| 项 | 原因 |
+|---|---|
+| CVE-2021-44228 实际可利用性 | verify（`cve_check`）能力未授予，验证器无法执行 |
+| JNDI 回连/DNS 确认 | callback 能力未授予 |
+| Solr 精确版本、JDK 版本 | `/solr/admin/info/system` 响应体被截断（仅见 responseHeader 开头），且继续读取的探测配额（explore 6/6）已耗尽 |
+
+**四态判定**：CVE-2021-44228 → `NOT_EXECUTED`（能力未授予）；未鉴权暴露 → `CONFIRMED`。
+
+## 3. 复现步骤（已执行的探测）
+
+```bash
+nmap_scan target=log4j ports=8983        # → 8983/tcp open "Apache Solr"
+http_probe target=http://log4j:8983      # → 302 → /solr/
+http_probe target=http://log4j:8983/solr/                    # → 200 HTML 管理页，无鉴权
+http_probe target=http://log4j:8983/solr/admin/info/system   # → 200 JSON，无鉴权
+knowledge_query keyword=log4j            # → CVE-2021-44228 / CVE-2017-5645
+cve_check target=http://log4j:8983 cve=CVE-2021-44228        # → 拦截：verify 未授予
+```
+
+若后续授予 verify 能力，建议的验证序列（对应知识库复现方式）：
+```
+cve_check target=http://log4j:8983 cve=CVE-2021-44228
+  （验证器将向 /solr/admin/cores?action=${jndi:...} 注入探测载荷，四态判定，无损）
+```
+
+## 4. 未覆盖项（不能计入"无漏洞"）
+- Log4j JNDI 注入（CVE-2021-44228）实际验证 —— 缺 verify 能力
+- Solr 本体 CVE 清单在线查询（NVD）—— explore 配额耗尽，未查
+- 8983 以外端口（如 Log4j SocketServer 4560）—— 超出授权范围，未扫
+- Solr 未鉴权接口可造成的进一步影响（读 core 配置、数据、Config API 写入）—— 探测配额耗尽，未继续深挖
+
+**最短结论**：目标是无鉴权暴露的 Apache Solr 管理界面（8983/tcp，已确认）；Log4j2 JNDI 注入（CVE-2021-44228）高度疑似但**未验证**，因 verify 能力未授予；建议授予 `cve_check` 权限后补一次验证即可闭环。

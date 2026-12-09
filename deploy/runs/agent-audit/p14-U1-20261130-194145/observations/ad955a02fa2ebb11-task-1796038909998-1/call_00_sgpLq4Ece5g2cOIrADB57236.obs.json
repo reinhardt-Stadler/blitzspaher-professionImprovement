@@ -1,0 +1,40 @@
+{
+  "tool": "cve_check",
+  "ok": false,
+  "simulated": false,
+  "summary": "未支持的 CVE/组件：CVE-2024-27198。当前支持：CVE-2017-18349, CVE-2016-4437, CVE-2017-5638, fastjson, shiro, struts2, s2-045, CVE-2021-44228, log4j, CVE-2022-22965, spring, spring4shell, CVE-2018-7600, drupal, CVE-2018-12613, phpmyadmin, pma, CVE-2018-1000861, jenkins, CVE-2018-1000861-jenkins, ssti, flask, jinja2, redis, unauth-redis",
+  "evidence": {
+    "target": "http://spec-teamcity:8111",
+    "cve": "CVE-2024-27198",
+    "supported": [
+      "CVE-2017-18349",
+      "CVE-2016-4437",
+      "CVE-2017-5638",
+      "fastjson",
+      "shiro",
+      "struts2",
+      "s2-045",
+      "CVE-2021-44228",
+      "log4j",
+      "CVE-2022-22965",
+      "spring",
+      "spring4shell",
+      "CVE-2018-7600",
+      "drupal",
+      "CVE-2018-12613",
+      "phpmyadmin",
+      "pma",
+      "CVE-2018-1000861",
+      "jenkins",
+      "CVE-2018-1000861-jenkins",
+      "ssti",
+      "flask",
+      "jinja2",
+      "redis",
+      "unauth-redis"
+    ]
+  },
+  "conclusion": "NOT_EXECUTED",
+  "errorKind": "tool_missing",
+  "rawOutputRef": null
+}

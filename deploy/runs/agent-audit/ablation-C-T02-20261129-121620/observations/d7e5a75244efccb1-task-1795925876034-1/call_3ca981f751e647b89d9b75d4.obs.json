@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 302 http://shiro:8080/actuator",
+  "evidence": {
+    "url": "http://shiro:8080/actuator",
+    "status": 302,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 302 \r\nSet-Cookie: JSESSIONID=75A9B5AF2679939EF10F190B559A3667; Path=/; HttpOnly\r\nLocation: http://shiro:8080/login;jsessionid=75A9B5AF2679939EF10F190B559A3667\r\nContent-Length: 0\r\nDate: Sun, 29 Nov 2026 04:18:41 GMT\r\n\r\n"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795925876034-1/call_3ca981f751e647b89d9b75d4.raw.txt"
+}

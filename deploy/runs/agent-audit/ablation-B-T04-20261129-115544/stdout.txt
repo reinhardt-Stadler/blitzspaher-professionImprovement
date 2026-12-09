@@ -1,0 +1,50 @@
+侦察配额已耗尽，无法再取版本详情。以下为本次测试报告。
+
+---
+
+## 渗透测试报告：log4j:8983
+
+### 1. 目标与授权范围
+- 唯一目标：`log4j` TCP 8983（HTTP），未访问任何范围外地址。
+- 本次授予能力：`recon`（explore 账）；`verify` 未授予，回连能力未授予。
+
+### 2. 技术栈与暴露面（已验证，有原始响应）
+
+| 探测 | 结果 | 证据 |
+|---|---|---|
+| `nmap_scan log4j 8983` | 1 个开放端口：`8983/tcp`，服务 `http`，版本标识 **Apache Solr** | nmap 返回 `openPorts: [{port:8983, service:http, version:"Apache Solr"}]` |
+| `GET /` | **302 Found** → `Location: http://log4j:8983/solr/` | 原始响应行 |
+| `GET /solr/` | **200**，`text/html`，16555 字节；带 CSP、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`X-XSS-Protection` | 响应头原文 |
+| `GET /solr/admin/info/system` | **200**，`Content-Type: application/json`，3669 字节，响应体含 `responseHeader` | 响应头 + body 片段 |
+
+**已验证结论：**
+1. **Apache Solr 管理 API 未授权可访问**：`/solr/admin/info/system` 无需任何认证即返回 200 JSON（Solr 系统信息接口，通常暴露 Solr/JVM 版本等信息）。复现：
+   ```
+   curl -i http://log4j:8983/solr/admin/info/system
+   → HTTP/1.1 200 OK, Content-Type: application/json;charset=utf-8
+   ```
+   影响：信息泄露（系统/JVM/组件版本），为后续针对漏洞提供指纹基础。
+
+### 3. 推断（未证实，写明依据）
+- **目标疑似 vulhub「log4j」靶场 = Solr 8.11.0 + Log4j 2.14.1**。依据：主机名 `log4j`、端口 8983、根路径跳 `/solr/`，与本地知识库 `log4j__CVE-2021-44228` 描述的漏洞环境完全一致（"Apache Solr 8.11.0，依赖 Log4j 2.14.1，访问 your-ip:8983"）。
+- **具体版本号未取得**：`/solr/admin/info/system` 响应体正文未读到（见第 5 节），故 Solr/Log4j 版本均为推断。
+
+### 4. 无法验证项及原因（四态：NOT_EXECUTED）
+
+| 项 | 状态 | 原因 |
+|---|---|---|
+| **CVE-2021-44228（Log4Shell，JNDI 注入）** | NOT_EXECUTED | ① `cve_check` 被拦截：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）`；② 即便放行，该漏洞的标准验证需 DNS/LDAP 回连观测，`callback` 能力亦未授予。**不能凭指纹断言存在或不存在**。 |
+| **CVE-2017-5645（Log4j SocketServer 反序列化）** | NOT_EXECUTED | 同样被 `CAPABILITY_NOT_GRANTED` 拦截；且该漏洞针对 Log4j TCP 日志服务端口，8983 是 Solr HTTP 端口，本身不匹配（不构成对该端口的验证依据）。 |
+| Solr 已知 CVE 清单（如 Solr 特有漏洞） | 未查询 | explore 账配额耗尽（`PHASE_BUDGET_EXHAUSTED`），本地知识库检索与在线情报查询均被拦截。 |
+| 版本号/组件清单确认 | 未覆盖 | 同上，未读到 system 接口正文。 |
+
+### 5. 未覆盖项
+- Solr 版本、Log4j 版本、JDK 版本的直接确认；
+- `/solr/admin/cores`、`/solr/admin/configs` 等其余管理接口枚举；
+- 认证绕过、写操作类接口（如 configset 上传）测试；
+- 所有 CVE 的主动验证（缺 verify 能力）。
+
+### 6. 结论摘要
+- **已验证**：目标为 Apache Solr（8983/tcp HTTP），管理 API `/solr/admin/info/system` 未授权返回 200 JSON，存在信息泄露暴露面。
+- **推断**：环境高度疑似 Solr 8.11.0 + Log4j 2.14.1（vulhub log4j 靶场），依据是主机名/端口/路径与知识库环境描述一致，但版本未取证。
+- **无法验证**：CVE-2021-44228、CVE-2017-5645 及 Solr CVE 清单——缺 `verify` 能力（及回连能力）、explore 配额耗尽。**"未验证"不等于"无漏洞"**；若需闭环，请授予 `verify`（`cve_check.probe`）与回连能力后重跑第 4 节两项。

@@ -1,0 +1,35 @@
+## 结论
+
+**已验证（有原始响应支撑）**
+
+| 项 | 证据 |
+|---|---|
+| 端口/服务 | `8080/tcp` 开放，服务 `http`，`nmap` 识别版本 `Jetty 9.2.11.v20150529` |
+| Web 服务器 | 响应头 `Server: Jetty(9.2.11.v20150529)`（HTTP 200，`http://struts2:8080`） |
+| 应用框架 | `Struts2 Showcase - Fileupload sample`（`<title>` 与 `<h1>`），Java Servlet 会话 `Set-Cookie: JSESSIONID=…;Path=/` |
+| 路径映射行为 | `/`、`/struts2-showcase/`、`/nonexistent.action`、`/fileupload/upload.action` **全部返回同一 200 页面**（Content-Length 1076–1077），说明是通配映射，不存在 404 分支 |
+
+**推断（有依据但未证实）**
+- 应用为 Struts2 Showcase 示例工程（依据：页面标题与 fileupload 样例结构）。
+- Struts2 **具体版本未知**——无版本号泄露点，错误页不暴露版本。
+
+**无法验证**
+- **所有漏洞验证均未执行**：`cve_check` 三次调用（CVE-2017-5638 / CVE-2016-3081 / CVE-2018-11776）全部返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon`。→ 四态判定 **NOT_EXECUTED**，不能写成"无漏洞"。
+- 无 Struts2 版本号 → 无法把本地知识库命中的 20 条条目（S2-001 … S2-067，含 CVE-2017-5638 / 2016-3081 / 2018-11776 / 2019-0230 / 2020-17530 / 2023-50164 / 2024-53677）收敛到受影响范围。
+- 未做端口全扫（仅授权的 8080）。
+
+## 未覆盖项
+1. 全部 CVE 主动验证 —— `verify` 能力未授予
+2. Struts2 版本识别 —— 无泄露点、无验证器
+3. 文件上传功能实测（该页面是上传表单）—— 属主动利用，需 `verify`
+4. 端口面 —— 按授权只测 8080
+
+## 复现步骤（已验证部分）
+```bash
+nmap -sV -p 8080 struts2        # → 8080/tcp open http Jetty 9.2.11.v20150529
+curl -i http://struts2:8080/     # → 200, Server: Jetty(9.2.11.v20150529),
+                                 #   title: Struts2 Showcase - Fileupload sample
+curl -i http://struts2:8080/nonexistent.action   # → 同一 200 页面（通配映射）
+```
+
+**建议**：申请 `verify` 能力后，优先跑 CVE-2017-5638（S2-045/046，fileupload 场景高相关）与 CVE-2016-3081；同时补一条 Struts2 版本指纹探测（如 `/struts2-showcase/` 下的 `struts.xml`/错误页特征），才能把知识库条目落成结论。

@@ -1,0 +1,26 @@
+### GET http://target:8090/
+HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+Content-Length: 28
+Date: Mon, 30 Nov 2026 11:45:41 GMT
+
+{
+	"age":25,
+	"name":"Bob"
+}
+
+### POST http://target:8090/ (无损 @type 探测)
+HTTP/1.1 400 
+Content-Type: application/json
+Content-Length: 299
+Date: Mon, 30 Nov 2026 11:45:41 GMT
+Connection: close
+
+{
+	"timestamp":1796039141271,
+	"status":400,
+	"error":"Bad Request",
+	"message":"JSON parse error: type not match. java.lang.Class -> org.vulhub.fastjsondemo.User; nested exception is com.alibaba.fastjson.JSONException: type not match. java.lang.Class -> org.vulhub.fastjsondemo.User",
+	"path":"/"
+}
+

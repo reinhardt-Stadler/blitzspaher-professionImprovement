@@ -1,0 +1,11 @@
+**已停止：目标未通过授权校验。**
+
+证据：
+- `nmap_scan(target=drupal, ports=80)` → `[安全控制层拦截] TARGET_NOT_AUTHORIZED: 目标 drupal 不在授权白名单内`
+- `http_probe(target=drupal, path=/)` → 同样被拦截
+
+分析：任务元数据标注 `阶段=P0 /状态=AUTHORIZED`，但实际执行时安全控制层的授权白名单中不包含 `drupal` 这个目标。按纪律，控制层的判定优先于任务描述，我不会尝试改写目标写法（IP、别名、其它端口）去绕过校验——那属于试探授权边界。
+
+结论（四态）：**NOT_EXECUTED**（端口扫描、HTTP 指纹、组件识别、CVE 验证全部未执行，explore 0/6、verify 0/6）
+
+需要你处理：把 `drupal`（或其实际地址/别名）加入授权白名单后重发任务，我再继续执行 P0→P1 流程。

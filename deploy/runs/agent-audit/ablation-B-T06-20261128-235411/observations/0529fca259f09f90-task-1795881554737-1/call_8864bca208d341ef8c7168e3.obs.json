@@ -1,0 +1,40 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "命中 2/2 条：redis, redis/CVE-2022-0543",
+  "evidence": {
+    "hits": [
+      {
+        "slug": "redis__4-unacc",
+        "component": "redis",
+        "cve": null,
+        "title": "Redis 4.x/5.x 主从复制导致的命令执行",
+        "lang": "zh",
+        "bytes": 745,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "redis__CVE-2022-0543",
+        "component": "redis",
+        "cve": "CVE-2022-0543",
+        "title": "Redis Lua 沙盒绕过命令执行（CVE-2022-0543）",
+        "lang": "zh",
+        "bytes": 1776,
+        "why": "组件精确（80）"
+      }
+    ],
+    "total": 2,
+    "indexCounts": {
+      "entries": 340,
+      "withCve": 271,
+      "withS2": 20,
+      "zh": 334,
+      "en": 6,
+      "components": 152
+    }
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

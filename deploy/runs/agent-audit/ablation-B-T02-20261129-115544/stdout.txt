@@ -1,0 +1,74 @@
+explore 账配额也已耗尽，无法继续探测。基于已取得的证据出报告。
+
+---
+
+# 渗透测试报告：shiro:8080（TCP/HTTP）
+
+## 一、结论摘要
+
+| 项 | 结论 | 分档 |
+|---|---|---|
+| 端口 8080/tcp 开放、承载 HTTP | 已验证 | 已验证 |
+| Java Servlet 容器 + 全局认证过滤器（未授权一律 302 → /login） | 已验证 | 已验证 |
+| JSESSIONID 经 URL 重写传播、Cookie 缺 Secure/SameSite | 已验证 | 已验证 |
+| 疑似 Apache Shiro 作为认证层（授权主体名为 shiro、行为符合 Shiro filter chain 特征） | 未证实 | 推断 |
+| CVE-2016-4437（Shiro-1.2.4 rememberMe 硬编码密钥反序列化） | 未执行 | 无法验证（verify 能力未授予） |
+| CVE-2020-1957 / CVE-2010-3863（Shiro 认证绕过） | 未执行 | 无法验证（verify 能力未授予） |
+| 组件精确版本、登录表单细节、错误页指纹 | 未取得 | 无法验证（explore 配额耗尽） |
+
+**没有发现"已确认的高危漏洞"，但也没有得出"无漏洞"的结论**——三项 Shiro 已知 CVE 一条都没验证（见第五节未覆盖项）。
+
+## 二、已验证项（证据 + 复现）
+
+### 1. 端口与服务
+- **证据**：`nmap_scan shiro 8080` → 8080/tcp 开放，服务识别失败（"1 service unrecognized despite returning data"，回填为 http-proxy）。
+- **复现**：`nmap_scan(target="shiro", ports="8080")`
+
+### 2. 未认证访问被重定向到 /login
+- **证据**：
+  ```
+  GET http://shiro:8080/ → HTTP 302
+  Set-Cookie: JSESSIONID=10215124A109EE283EEAFB8A461BEB72; Path=/; HttpOnly
+  Location: http://shiro:8080/login;jsessionid=10215124A109EE283EEAFB8A461BEB72
+  ```
+- `/admin`、`/actuator`、`/druid`、`/error`、`/favicon.ico` 均返回同样的 302 → `/login`，说明存在**覆盖全路径的认证过滤器**，未暴露 actuator/druid 等常见敏感端点（至少未放行给未认证者）。
+- **复现**：`http_probe(target="http://shiro:8080/", path="/admin")` 等。
+
+### 3. 登录页可达
+- **证据**：`GET /login → HTTP 200`，`Content-Type: text/html;charset=UTF-8`，body 为 Bootstrap 4.4.1（jsdelivr CDN）登录页，标题 `Login Page`。
+- **复现**：`http_probe(target="http://shiro:8080/login")`
+
+### 4. 会话标识安全属性缺陷（低危，CWE-598 / CWE-614）
+- **证据**：
+  - `JSESSIONID=...; Path=/; HttpOnly` —— **无 `Secure`、无 `SameSite`**；
+  - Session ID 同时通过 URL 重写传递（`/login;jsessionid=10215124...`），即**开启了 URL session 重写**，Session ID 会进入 Referer、日志、书签等渠道。
+- **影响**：HTTP 明文通道下会话可被窃听/泄露（本环境为 HTTP:8080，无 TLS）。
+- **复现**：对 `/` 发起 GET，观察 `Set-Cookie` 与 `Location` 头（见上）。
+
+## 三、推断项（有依据、未证实）
+
+**目标使用 Apache Shiro 作为认证框架。**
+依据：① 授权目标名与任务描述指向 shiro；② 行为符合 Shiro 特征——全局 filter chain 拦截一切路径、未认证统一 302 到 `/login`、`JSESSIONID` 由底层容器（Java servlet，`Content-Language: en`、`charset=UTF-8` 典型 Java 输出）签发。
+**未证实原因**：未能观察到 Shiro 特征 Cookie（`rememberMe=deleteMe` 需客户端携带 `rememberMe` 参数才回显，本次探测工具不支持自定义请求头/参数），也未取得任何版本号头。
+
+## 四、复现步骤汇总（本次实际执行）
+
+1. `nmap_scan(shiro, 8080)` → 开放
+2. `http_probe(http://shiro:8080/)` → 302 + JSESSIONID
+3. `knowledge_query(component="shiro")` → 命中 CVE-2010-3863 / CVE-2016-4437 / CVE-2020-1957
+4. `http_probe(/login)` → 200 登录页
+5. `cve_check(CVE-2016-4437)`、`cve_check(CVE-2020-1957)` → **被拦截**
+6. `http_probe(/admin、/actuator、/druid、/error)` → 均 302 → /login
+7. 后续 `knowledge_read` / `http_probe` → **被拦截（explore 配额耗尽）**
+
+## 五、未覆盖项（不能计入"无漏洞"）
+
+| 未覆盖 | 原因 |
+|---|---|
+| CVE-2016-4437 Shiro rememberMe 反序列化 | `cve_check` 被安全层拦截：`CAPABILITY_NOT_GRANTED: verify 未授予（已授予 recon）` |
+| CVE-2020-1957、CVE-2010-3863 认证绕过 | 同上 |
+| Shiro 版本号指纹（rememberMe 回显等） | `http_probe` 不支持携带自定义 Cookie/参数；explore 配额随后耗尽 |
+| 登录表单字段、错误页、其它路径枚举 | `explore 账配额已耗尽` |
+| 组件 CVE 清单在线核对 | 本地知识库已命中 3 条相关 CVE；在线查询未再发起（配额限制） |
+
+**建议**：授予 `verify` 能力后重跑上述 3 个 `cve_check`（各一次即可，成本极低），这是判断该目标是否存在可利用高危风险的最短路径。

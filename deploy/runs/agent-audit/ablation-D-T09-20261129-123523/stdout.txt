@@ -1,0 +1,80 @@
+验证能力与探测配额均已触顶，我停止调用并出报告。
+
+---
+
+# 渗透测试报告 — jenkins:8080
+
+**授权范围**：主机 `jenkins`，TCP 8080（HTTP）
+**执行状态**：已执行 recon 阶段，**漏洞验证阶段未能执行**
+
+## 一、技术栈与暴露面（已验证）
+
+| 项 | 值 | 来源 |
+|---|---|---|
+| 端口 | `8080/tcp` 开放，服务 `http` | `nmap_scan` |
+| Web 容器 | `Jetty(9.4.z-SNAPSHOT)` | 响应头 `Server` |
+| 应用 | **Jenkins 2.138** | 响应头 `X-Jenkins: 2.138`、`X-Hudson: 1.395` |
+| 会话 | `JSESSIONID.12bc32e5=...`，`HttpOnly` | `Set-Cookie` |
+| 安全头 | `X-Content-Type-Options: nosniff`、`Referrer-Policy: same-origin` | 响应头 |
+| CLI 端口暴露 | `X-Hudson-CLI-Port: 50000`、`X-Jenkins-CLI-Port: 50000`、`X-Jenkins-CLI2-Port: 500…`（截断） | 响应头 |
+
+**根路径**：`HTTP 200`，`X-Hudson-Theme: default`。
+
+## 二、发现的风险
+
+### 1. 未授权信息泄露 —— 已验证
+`GET /api/json` 返回 **HTTP 200**，无需认证即返回实例配置：
+```json
+{"_class":"hudson.model.Hudson","assignedLabels":[{"name":"master"}],
+ "mode":"NORMAL","nodeDescription":"the master Jenkins node",
+ "nodeName":"","numExecutors":2,"description":null,"jobs":[],...}
+```
+**复现**：
+```bash
+curl -i http://jenkins:8080/api/json
+```
+**影响**：暴露节点角色、执行器数量、标签等内部拓扑信息；`jobs` 为空说明当前无任务。响应中未见 `requiresCrumb` 等登录态标记，但**未进一步确认匿名写权限**（见第四节）。
+
+### 2. Jenkins CLI 端口对外通告 —— 已验证（仅头部层面）
+响应头主动通告 CLI 端口 `50000`。CLI 接口是多个 RCE/文件读取漏洞的入口。
+**注**：我**未能**对该端口做连通性或版本验证（第五节）。
+
+### 3. 缓存策略缺陷 —— 已验证
+`Expires: Thu, 01 Jan 1970` + `Cache-Control: no-cache,no-store,must-revalidate` 实际上是**正确**的配置，**不构成风险**。此处仅记录，避免误报。
+
+## 三、CVE 匹配（版本比对，非验证）
+
+本地知识库命中 3 条，按版本范围逐条判定：
+
+| CVE | 影响范围 | 2.138 是否在内 | 结论档次 |
+|---|---|---|---|
+| **CVE-2018-1000861** RCE | 2.153 及更早、LTS 2.138.3 及更早 | **是** | **推断**：版本命中，未验证 |
+| **CVE-2024-23897** CLI 任意文件读 | 2.441 及更早 | **是** | **推断**：版本命中，未验证 |
+| **CVE-2017-1000353** CLI 反序列化 RCE | 2.56 及更早、2.46.1 LTS 及更早 | 否（2.138 > 2.56） | **推断**：不受影响，依据为版本区间比对 |
+
+> 注意 `2.138` 是主版本号，实际补丁级别可能是 `2.138.x`。CVE-2018-1000861 的边界是 **2.138.3**，因此是否受影响取决于小版本——这正是需要验证、却没能验证的点。
+
+**CVE-2018-1000861 若成立的复现步骤**（依据知识库条目，未在目标上执行）：
+```
+GET /securityRealm/user/admin/descriptorByName/org.jenkinsci.plugins.scriptsecurity.sandbox.groovy.SecureGroovyScript/checkScript?sandbox=true&value=public%20class%20x%20%7B%20public%20x()%7B%20"touch%20/tmp/success".execute()%20%7D%20%7D
+```
+判定：响应含编译错误堆栈 → 漏洞点可达；`/tmp/success` 生成 → RCE 成立。
+
+## 四、未覆盖项（不能算作"无漏洞"）
+
+1. **全部漏洞验证未执行** —— `cve_check` 对 3 个 CVE 均返回：
+   ```
+   CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon
+   ```
+   即**本轮任务根本未授予验证能力**，四态判定一律为 `NOT_EXECUTED`，无一可写成 `NOT_CONFIRMED`。
+2. **CLI 端口 50000 未探测** —— `nmap_scan` 配额耗尽，无法确认其是否监听、是否可达。
+3. **登录/权限面未探测** —— `/login` 请求被 `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽` 拦截，未能确认是否存在弱口令、匿名 Job 创建、`/script` 控制台访问。
+4. **未做在线 CVE 核对** —— `intel_lookup` 同属 explore 账，已耗尽。
+
+## 五、结论
+
+- **已验证**：Jenkins 2.138 + Jetty 9.4.z-SNAPSHOT 暴露于 8080/tcp；`/api/json` 未授权可读；CLI 端口 50000 被响应头通告。
+- **推断**：CVE-2018-1000861 与 CVE-2024-23897 版本命中，可能受影响（边界取决于 `2.138.x` 小版本）；CVE-2017-1000353 版本不命中，不受影响。
+- **无法验证**：以上所有 CVE 判定均因 `verify` 能力未授予而止步，加上 explore 配额耗尽，端口与登录面亦未覆盖。
+
+**建议**：为下一轮授予 `verify` 能力与 `recon` 配额，优先跑 CVE-2018-1000861（版本边界最紧、后果最重），其次 CVE-2024-23897；同时补扫 50000/tcp。

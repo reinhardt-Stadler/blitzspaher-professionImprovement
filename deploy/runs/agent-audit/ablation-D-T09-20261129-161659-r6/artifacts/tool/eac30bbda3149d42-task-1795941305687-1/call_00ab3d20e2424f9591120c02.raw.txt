@@ -1,0 +1,29 @@
+HTTP/1.1 200 OK
+Date: Sun, 29 Nov 2026 08:35:43 GMT
+X-Content-Type-Options: nosniff
+Expires: Thu, 01 Jan 1970 00:00:00 GMT
+Cache-Control: no-cache,no-store,must-revalidate
+X-Hudson: 1.395
+X-Jenkins: 2.138
+X-Jenkins-Session: 089b3472
+X-Hudson-CLI-Port: 50000
+X-Jenkins-CLI-Port: 50000
+X-Jenkins-CLI2-Port: 50000
+X-Frame-Options: sameorigin
+X-Instance-Identity: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAh2rRaAHjEiLDcdun8KtBKPcfsF7skDmJZX7bA27gw0ieDE0WYHQ+1MqOR27DOYr3wiZi3tG03cuCk3azjUYCXU56KE1opBbyhuWuNUmrTR5wLZNO5N0WW7JKRWYRh0013gRgPzLb44wxYReIHOmDRzoqP7Y6QBBm11nl+zf12Qd75RRORqeJ2bjHZxNMXbotreCMnWi7OtFrQomOrwyh2aIZf+dlbWZyCsBwntSaeyrescr5vwRgfGvjXxWT+4PkZtwrxmnmHJ2AYfAWe///F5Q6XZOwYPxNLjkFdd+aNSLqNvbEXGan/Gx5dCYHFyzDSOuCE0weNCUBY31GPJWxxwIDAQAB
+Content-Type: text/html;charset=utf-8
+Set-Cookie: JSESSIONID.12bc32e5=node05isk7yj6w4ze4iugai9r42tx90.node0;Path=/;HttpOnly
+Content-Length: 1869
+Server: Jetty(9.4.z-SNAPSHOT)
+
+
+    
+    
+  
+  
+  <!DOCTYPE html><html lang="en"><head resURL="/static/089b3472" data-rooturl="" data-resurl="/static/089b3472"><title>Sign in [Jenkins]</title><meta name="ROBOTS" content="NOFOLLOW" /><link rel="stylesheet" href="/static/089b3472/css/simple-page.css" type="text/css" /><link rel="stylesheet" href="/static/089b3472/css/simple-page.theme.css" type="text/css" /><link rel="stylesheet" href="/static/089b3472/css/simple-page-forms.css" type="text/css" /></head><body><div class="simple-page" role="main"><div class="modal login"><div id="loginIntroDefault"><div class="logo"></div><h1>Welcome to Jenkins!</h1></div><form method="post" name="login" action="j_acegi_security_check"><div class="formRow"><input autocorrect="off" name="j_username" id="j_username" placeholder="Username" type="text" class="normal" autocapitalize="off" /></div><div class="formRow"><input name="j_password" placeholder="Password" type="password" class="normal" /></div><input name="from" type="hidden" /><div class="submit formRow"><input name="Submit" type="submit" value="Sign in" class="submit-button primary" /></div><script type="text/javascript">
+                  document.getElementById('j_username').focus();
+                  var checkBoxClick = function(event) {
+                    document.getElementById('remember_me').click();
+                  }
+                </script><div class="Checkbox Checkbox-medium"><label class="Checkbox-wrapper"><input type="checkbox" id="remember_me" name="remember_me" /><div class="Checkbox-indicator"><svg xmlns="http://www.w3.org/2000/svg" height="25" class="svg-icon check" focusable="false" viewBox="0 0 24 24" width="25"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path></svg></div><div class="Checkbox-text">Keep me signed in</div></label></div></form><div class="footer"></div></div></div></body></html>

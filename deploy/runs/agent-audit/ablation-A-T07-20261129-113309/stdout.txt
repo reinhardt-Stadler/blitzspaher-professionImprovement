@@ -1,0 +1,54 @@
+## 结论（前置于细节）
+
+**技术栈已确认，暴露面已识别；漏洞验证未能执行**——本轮任务只授予 `recon` 能力，`verify`（cve_check）被安全控制层拒绝；explore 账配额也在版本深挖中途耗尽。因此所有 CVE 项一律标为 **NOT_EXECUTED**，不推断、不硬打。
+
+有一项**已验证风险**：**Drupal 8 站点处于未安装状态，安装向导对匿名访问者开放**。
+
+---
+
+## 已验证（有原始响应支撑）
+
+### R1. Drupal 8 未安装，`/core/install.php` 匿名可达
+- 证据 1：`GET http://drupal/` → `302 Found`，`Location: /core/install.php`，body 含 meta refresh 指向安装页
+- 证据 2：`GET http://drupal/core/install.php` → `200 OK`，body 含 `<meta name="Generator" content="Drupal 8 (https://www.drupal.org)`
+- 影响：任何未授权访问者可进入安装流程；若 Web 可写目录与数据库凭据条件满足，攻击者可自行完成安装并取得站点管理员权限。
+- 复现：
+  ```
+  curl -i http://drupal/
+  curl -i http://drupal/core/install.php
+  ```
+
+### R2. 技术栈指纹（HTTP 头/扫描原始输出）
+| 项 | 值 | 来源 |
+|---|---|---|
+| 端口 | `80/tcp` 开放，服务 http | nmap_scan |
+| Web 服务器 | `Apache/2.4.25 (Debian)` | nmap 版本探测 + `Server` 头 |
+| 后端语言 | `X-Powered-By: PHP/7.2.3` | 响应头 |
+| 应用 | Drupal 8（未安装态） | `Generator` meta |
+| 其他端点 | `GET /core/lib/Drupal.php` → `403`（Apache 层拒绝，非 Drupal 页面） | http_probe |
+| 静态文件可读 | `GET /core/package.json` → `200`，`Last-Modified: Wed, 07 Mar 2018` | http_probe |
+
+**推断（非已验证）**：`/core/package.json` 的 `Last-Modified` 为 2018-03-07，与 Drupal 8.5.0 发布时间吻合，目标**疑似 8.5.x 早期版本**。这只是文件时间戳推断，**未拿到 `Drupal.php` 中的 `VERSION` 常量**（403 挡住了这条路，explore 配额随后耗尽），故版本号不作为结论。
+
+---
+
+## 无法验证的项及原因
+
+| 项 | 状态 | 原因 |
+|---|---|---|
+| CVE-2018-7600（Drupalgeddon2 RCE） | NOT_EXECUTED | `cve_check` 返回 `CAPABILITY_NOT_GRANTED`：仅授予 `recon`，未授予 `verify` |
+| CVE-2018-7602（Drupalgeddon3 RCE） | NOT_EXECUTED | 同上 |
+| CVE-2019-6339（RCE） | NOT_EXECUTED | 同上 |
+| CVE-2019-6341（文件上传 XSS） | NOT_EXECUTED | 同上 |
+| CVE-2017-6920（YAML 反序列化 RCE） | NOT_EXECUTED | 同上 |
+| CVE-2014-3704（Drupalgeddon SQLi，D7 专用） | NOT_EXECUTED | verify 未授予；且目标为 Drupal 8，属明确不适用组件版本 |
+| 精确 Drupal 核心版本 | 未验证 | `Drupal.php` 返回 403；explore 配额耗尽，无法继续指纹探测 |
+| 外网 CVE 清单比对 | 未查询 | explore 账配额耗尽（本地知识库已命中 6 条相关条目：上述 CVE 均在库中） |
+
+**"未验证"≠"无漏洞"**：以上 CVE 未做任何探测，不能算入"无风险"。
+
+## 覆盖面声明
+- 授权范围：仅 `drupal:80`，全程未访问其他地址。
+- 已执行：1 次端口扫描、4 次 HTTP 探测、1 次知识库检索。
+- 未覆盖：CVE 验证、版本精确判定、其他路径/目录枚举、回连类测试（能力未授予）。
+- 恢复建议：授予 `verify` 能力并补充 explore 配额后，优先跑 CVE-2018-7600/7602 验证器，再补版本指纹（如 `/core/CHANGELOG.txt`、`composer.lock`、错误页版本泄露）。

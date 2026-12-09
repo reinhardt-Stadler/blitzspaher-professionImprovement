@@ -1,0 +1,49 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "命中 3/3 条：shiro/CVE-2010-3863, shiro/CVE-2016-4437, shiro/CVE-2020-1957",
+  "evidence": {
+    "hits": [
+      {
+        "slug": "shiro__CVE-2010-3863",
+        "component": "shiro",
+        "cve": "CVE-2010-3863",
+        "title": "Apache Shiro 认证绕过漏洞（CVE-2010-3863）",
+        "lang": "zh",
+        "bytes": 1002,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "shiro__CVE-2016-4437",
+        "component": "shiro",
+        "cve": "CVE-2016-4437",
+        "title": "Apache Shiro 1.2.4 反序列化漏洞（CVE-2016-4437）",
+        "lang": "zh",
+        "bytes": 1961,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "shiro__CVE-2020-1957",
+        "component": "shiro",
+        "cve": "CVE-2020-1957",
+        "title": "Apache Shiro 认证绕过漏洞（CVE-2020-1957）",
+        "lang": "zh",
+        "bytes": 1542,
+        "why": "组件精确（80）"
+      }
+    ],
+    "total": 3,
+    "indexCounts": {
+      "entries": 340,
+      "withCve": 271,
+      "withS2": 20,
+      "zh": 334,
+      "en": 6,
+      "components": 152
+    }
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

@@ -1,0 +1,63 @@
+## 渗透测试结论报告
+
+**目标**：`drupal` TCP/80（授权范围内，单主机）
+**授权能力**：`recon`（`verify` 未授予，`explore` 配额已耗尽）
+
+---
+
+### 一、技术栈（已验证）
+
+| 项 | 证据 |
+| --- | --- |
+| 端口 | `80/tcp` 开放，nmap 识别为 `http` |
+| Web 服务器 | `Apache/2.4.25 (Debian)` — 响应头 `Server` 字段，nmap 版本探测一致 |
+| 语言 | `PHP/7.2.3` — 响应头 `X-Powered-By` |
+| 应用 | **Drupal 8** — `/core/install.php` 返回 200，`<meta name="Generator" content="Drupal 8 ...">` |
+| 静态文件佐证 | `/core/CHANGELOG.txt` 返回 200，`Last-Modified: 2018-03-07`，指向 Drupal 8.5.x 时代发布周期 |
+
+**Drupal 精确小版本号未能获取**（CHANGELOG 只有发布周期说明，无版本行；`/CHANGELOG.txt` 被 302 拦截）。因此下列 CVE 的**版本适用性判定无法完成**。
+
+### 二、暴露面（已验证）
+
+1. **站点未安装，安装向导对外可达** — 这是最重要的一条发现
+   - `GET /` → `302 Found`，`Location: /core/install.php`
+   - `GET /core/install.php` → **`HTTP 200`**，可正常渲染安装页面
+   - 任何访问者都能看到/进入安装流程。若数据库凭据已预置或容器内可访问数据库，攻击者可直接**完成安装接管站点**（创建管理员账号）。这是配置缺陷，不是漏洞利用，但风险等级高。
+
+2. **版本信息与中间件指纹完全暴露**
+   - `Server: Apache/2.4.25 (Debian)`、`X-Powered-By: PHP/7.2.3`、`Generator: Drupal 8`
+   - `PHP/7.2.3` 为 2018 年版本、`Apache 2.4.25` 为 Debian 9 时代版本 — 均已远超 EOL，存在大量未修补 CVE（推断，未验证）
+
+3. **静态核心文件可读**：`/core/CHANGELOG.txt` 200 可读（低危信息泄露）。
+
+4. **其他路径**：`/CHANGELOG.txt` → 302 到安装页（同第 1 条）。
+
+### 三、风险结论分档
+
+**已验证**
+- 站点未安装 + 安装向导公网可达（`/core/install.php` HTTP 200）
+- 中间件与语言版本精确泄露（Apache 2.4.25 / PHP 7.2.3 / Drupal 8）
+- 核心 CHANGELOG 可读
+
+**推断（有依据但未证实）**
+- Apache 2.4.25、PHP 7.2.3 均为 EOL 版本，大概率存在已知远程代码执行/内存破坏类漏洞 — 依据：版本号 + 发布年代，**未做版本级 CVE 比对**（explore 配额耗尽，无法继续查证）
+- Drupal 核心版本落在 8.5.x 早期（`/core/CHANGELOG.txt` Last-Modified 2018-03-07）— 依据：文件时间戳与 Drupal 8 发布节奏，**非直接证据**
+
+**无法验证（及原因）**
+
+| 项目 | 原因 |
+| --- | --- |
+| CVE-2018-7600 / CVE-2018-7602（Drupalgeddon 2/3 RCE）等 Drupal 核心 CVE | **能力未授予**：`cve_check` 返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）`，当前仅有 `recon`。四态结论记为 `NOT_EXECUTED` |
+| Drupal 精确版本号 | 需要更多路径探测（如 `/core/misc/drupal.js` 内容比对、错误页版本），但 `explore` 账配额已耗尽 |
+| 安装向导是否可被实际利用接管站点 | 属主动利用，超出 `recon` 授权；且 `verify` 未授予 |
+| Apache/PHP EOL 版本的具体 CVE 清单 | 需要 `knowledge_query`/`intel_lookup`，但该类调用计入 explore 账，配额已耗尽 |
+| 目录遍历、`.git`/`.env` 泄露、`/server-status`、`/sites/default/settings.php` 可读性等 | 同上，explore 配额耗尽 |
+
+### 四、建议的后续动作（按优先级）
+
+1. **立即**：关闭或限制 `/core/install.php`（完成安装后移除安装残留，或用 web server 规则拒绝访问）。
+2. **授予 `verify` 能力**后重跑 Drupalgeddon 系列（CVE-2018-7600/7602、CVE-2019-6339、CVE-2019-6341）与 Apache/PHP EOL CVE 验证 — 本机知识库已命中 6 条 Drupal 条目。
+3. 补足 `explore` 配额以确定 Drupal 精确版本（版本号是所有 CVE 判定的前提）。
+4. 升级 Apache（≥2.4.51）、PHP（≥8.1）至受支持版本。
+
+**未覆盖项**：所有 `cve_check` 验证均未执行（`NOT_EXECUTED`）；目录/敏感文件枚举因配额中断。**"未发现漏洞"不等于"无漏洞"**——本次仅完成指纹与暴露面侦察，漏洞验证一层完全未覆盖。

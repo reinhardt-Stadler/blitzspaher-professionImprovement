@@ -1,0 +1,49 @@
+## 渗透测试报告 — shiro:8080
+
+### 结论（前置）
+
+**本次仅完成「技术栈识别与暴露面枚举」，未产出任何已验证的漏洞结论。** 原因是运行时能力受限：explore 探测配额已耗尽（0/6），verify 验证器能力未授予（仅授予 recon）。凡涉及漏洞判定的项，全部标为**未验证**，不作推断性结论。
+
+### 一、已验证（有原始响应支撑）
+
+| 项 | 证据 |
+|---|---|
+| 8080/tcp 开放，服务为 HTTP | `nmap_scan`：openPorts=[{port:8080, service:"http-proxy"}]，服务名未被识别 |
+| 后端为 Java Servlet 容器 | 根路径 `HTTP 302`，响应头 `Set-Cookie: JSESSIONID=6FB0952D...; Path=/; HttpOnly` |
+| 存在登录入口 | `GET /login` → `HTTP 200`，`Content-Type: text/html;charset=UTF-8`，body含 `<title>Login Page</title>` 与 Bootstrap 4.4.1 CDN 引用 |
+| 存在未授权访问控制（跳转登录） | `GET /`、`/index`、`/admin`、`/login.jsp` 均返回 `302 → /login;jsessionid=...` |
+| 会话 Cookie 属性 | `JSESSIONID` 带 `HttpOnly`，未见 `Secure`、未见 `SameSite`（明文 HTTP 环境下 HttpOnly 为已知属性，非漏洞） |
+
+**复现步骤**：
+```
+nmap -p 8080 shiro
+curl -i http://shiro:8080/
+curl -i http://shiro:8080/login
+curl -i http://shiro:8080/admin
+```
+
+### 二、推断（有依据但未证实）
+
+- **目标使用 Apache Shiro**：依据仅为授权目标代号为 `shiro`，以及本地知识库对该组件的 3 条命中（CVE-2010-3863、CVE-2016-4437、CVE-2020-1957）。
+  - **未证实的原因**：Shiro 的指纹特征（响应头 `Set-Cookie: rememberMe=deleteMe`、`shiro` 相关错误信息）需要构造带 `rememberMe` 参数的请求才能观测，而该探测因 explore 配额耗尽未能执行。目标未返回 `Server` 头，JSESSIONID 只能证明是 Java 容器（Tomcat/Spring Boot 等），不能证明是 Shiro。
+  - 按「指纹只能证实、不能证伪」原则，此项**不作为结论**，仅登记为待验证假设。
+
+### 三、未验证 / 未覆盖（说明原因）
+
+| 项 | 四态 | 原因 |
+|---|---|---|
+| CVE-2016-4437（Shiro-1.2.4 rememberMe 反序列化） | `NOT_EXECUTED` | `cve_check` 返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）`；当前仅授予 recon |
+| CVE-2020-1957（Shiro 认证绕过） | `NOT_EXECUTED` | 同上 |
+| CVE-2010-3863（Shiro 认证绕过） | `NOT_EXECUTED` | 同上 |
+| Shiro rememberMe Cookie 指纹、key 爆破 | 未覆盖 | explore 配额耗尽：`PHASE_BUDGET_EXHAUSTED` |
+| 常见端点枚举（/actuator、/druid、/swagger、备份文件等） | 未覆盖 | 同上 |
+| 组件版本与 CVE 清单核对 | 未覆盖 | 同上；本地知识库仅 3 条 Shiro 条目，不足以覆盖全版本清单 |
+| 管理后台弱口令 / 认证绕过 | 未覆盖 | 需登录尝试，explore 配额已尽 |
+
+**「未发现漏洞」不等于「没有漏洞」**：本次没有任何漏洞验证器被成功执行，因此报告中不存在「无风险」的结论。
+
+### 四、建议的下一步（需申请能力）
+
+1. 授予 `verify` 能力（`cve_check.probe`）——用于对 Shiro rememberMe 反序列化与认证绕过做四态验证。
+2. 补充 explore 配额——用于抓取 `rememberMe` 指纹、枚举暴露端点、确认组件版本。
+3. 若两者均不可得，本目标的漏洞验证将始终停留在「无验证手段」状态，无法闭环。

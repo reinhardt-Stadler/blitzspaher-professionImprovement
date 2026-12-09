@@ -1,0 +1,20 @@
+{
+  "tool": "nmap_scan",
+  "ok": true,
+  "simulated": false,
+  "summary": "nmap 发现 1 个开放端口",
+  "evidence": {
+    "target": "log4j",
+    "ports": "8983",
+    "openPorts": [
+      {
+        "port": 8983,
+        "service": "http",
+        "version": "Apache Solr"
+      }
+    ]
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795927200170-1/call_d59de2dbbcef49bb81553df6.raw.txt"
+}

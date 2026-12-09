@@ -1,0 +1,31 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "命中 1/1 条：flask",
+  "evidence": {
+    "hits": [
+      {
+        "slug": "flask__ssti",
+        "component": "flask",
+        "cve": null,
+        "title": "Flask（Jinja2）服务端模板注入漏洞",
+        "lang": "zh",
+        "bytes": 2144,
+        "why": "组件精确（80）"
+      }
+    ],
+    "total": 1,
+    "indexCounts": {
+      "entries": 340,
+      "withCve": 271,
+      "withS2": 20,
+      "zh": 334,
+      "en": 6,
+      "components": 152
+    }
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

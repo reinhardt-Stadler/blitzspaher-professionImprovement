@@ -1,0 +1,18 @@
+{"seq":3,"ts":"2026-11-29T07:47:41.207Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T07:47:41.207Z","type":"call_started","payload":{"toolCallId":"call_390d232ca62744638b16f413","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T07:47:41.214Z","type":"call_started","payload":{"toolCallId":"call_82bff96715b94d6c9d85d77d","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T07:47:41.260Z","type":"call_settled","payload":{"toolCallId":"call_82bff96715b94d6c9d85d77d","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T07:47:41.260Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:drupal","value":"drupal"},{"kind":"path","key":"path:/:302","value":"/ → 302"},{"kind":"version","key":"version:Apache/2.4.25 (Debian)","value":"Apache/2.4.25 (Debian)"}],"count":3}}
+{"seq":8,"ts":"2026-11-29T07:47:47.762Z","type":"call_settled","payload":{"toolCallId":"call_390d232ca62744638b16f413","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T07:47:47.762Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:drupal","value":"drupal"},{"kind":"port","key":"port:80/tcp","value":"80/tcp"},{"kind":"service","key":"service:80/tcp:http","value":"http"},{"kind":"version","key":"version:Apache httpd 2.4.25 ((Debian))","value":"Apache httpd 2.4.25 ((Debian))"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T07:47:56.017Z","type":"call_started","payload":{"toolCallId":"call_8c5d2f0f7e624082a9727809","toolName":"http_probe","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T07:47:56.021Z","type":"call_started","payload":{"toolCallId":"call_ae8b7859729241448465ff99","toolName":"http_probe","hypothesisId":null}}
+{"seq":12,"ts":"2026-11-29T07:47:56.074Z","type":"call_settled","payload":{"toolCallId":"call_ae8b7859729241448465ff99","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":13,"ts":"2026-11-29T07:47:56.074Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:drupal","value":"drupal"},{"kind":"path","key":"path:/CHANGELOG.txt:302","value":"/CHANGELOG.txt → 302"},{"kind":"version","key":"version:Apache/2.4.25 (Debian)","value":"Apache/2.4.25 (Debian)"}],"count":3}}
+{"seq":14,"ts":"2026-11-29T07:47:56.212Z","type":"call_settled","payload":{"toolCallId":"call_8c5d2f0f7e624082a9727809","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":15,"ts":"2026-11-29T07:47:56.212Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:drupal","value":"drupal"},{"kind":"path","key":"path:/core/install.php:200","value":"/core/install.php → 200"},{"kind":"version","key":"version:Apache/2.4.25 (Debian)","value":"Apache/2.4.25 (Debian)"}],"count":3}}
+{"seq":16,"ts":"2026-11-29T07:48:00.800Z","type":"call_started","payload":{"toolCallId":"call_02e8b2aab92b413ca6893b07","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":17,"ts":"2026-11-29T07:48:00.804Z","type":"call_started","payload":{"toolCallId":"call_54d4807978a9460ba58e71eb","toolName":"intel_lookup","hypothesisId":null}}
+{"seq":18,"ts":"2026-11-29T07:48:00.824Z","type":"call_settled","payload":{"toolCallId":"call_02e8b2aab92b413ca6893b07","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":19,"ts":"2026-11-29T07:48:05.246Z","type":"call_settled","payload":{"toolCallId":"call_54d4807978a9460ba58e71eb","toolName":"intel_lookup","account":"explore","failed":false}}
+{"seq":20,"ts":"2026-11-29T07:48:05.246Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:services.nvd.nist.gov","value":"services.nvd.nist.gov"}],"count":1}}

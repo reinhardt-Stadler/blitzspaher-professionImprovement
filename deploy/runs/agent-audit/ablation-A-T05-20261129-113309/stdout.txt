@@ -1,0 +1,74 @@
+## 渗透测试报告：spring:8080
+
+### 1. 结论（分档）
+
+| 档位 | 结论 | 证据 |
+|---|---|---|
+| **已验证** | 目标为 **Apache Tomcat 上的 Java Servlet 应用**，8080/tcp 提供 HTTP 服务 | 见 §2 |
+| **已验证** | 根路径 `HTTP 200`，返回一个模板化页面：`Hello, my name is , I am  years old.` | `GET /` 原始响应 |
+| **已验证** | `/actuator` 返回 `HTTP 404`（该路径未暴露 Spring Boot Actuator） | 见 §2 |
+| **推断** | 应用极可能是 **Vulhub 的 Spring4Shell（CVE-2022-22965）演示环境**（Spring WebMVC 5.3.x + Tomcat + JDK9+ WAR 部署），**因而可能受 Spring4Shell 影响** | 依据：根页面 HTML 模板与本地知识库 `spring/CVE-2022-22965` 中描述的演示页 `/?name=Bob&age=25` **逐字一致**（含 `Hello, my name is ... I am ... years old.` 句式）；主机名为 `spring`。**此为指纹推断，非漏洞验证** |
+| **无法验证** | CVE-2022-22965（Spring4Shell）、CVE-2022-22947（Spring Cloud Gateway）是否可利用 | `cve_check` 被安全控制层拦截：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe），当前已授予：recon`——本次任务只授予侦察能力，验证器不可用 |
+| **无法验证** | 参数绑定/反射行为、其余常见路径与 CVE 清单 | 探测配额耗尽：`PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽` |
+
+**注意**：nmap 将 8080 识别为 `nagios-nsca`，这是按端口号的猜测，与 HTTP 实际响应矛盾，**判定为误指纹，不采信**（以更直接的 HTTP 证据为准）。
+
+### 2. 已采集证据（原始输出）
+
+**端口扫描**
+```
+nmap_scan target=spring ports=8080
+→ openPorts: [{port: 8080, service: "nagios-nsca", version: "Nagios NSCA"}]  # 误指纹，见上
+```
+
+**根路径**
+```
+GET http://spring:8080/  → HTTP 200
+Set-Cookie: JSESSIONID=C6D79E189CE50A82F36BB9E1A3D088B2; Path=/; HttpOnly
+Content-Type: text/html;charset=ISO-8859-1
+Content-Language: en
+Body: <html><body><h2>Hello, my name is , I am  years old.</h2></body></html>
+```
+- `JSESSIONID`（HttpOnly）+ `charset=ISO-8859-1`：Java Servlet 容器会话机制。
+- 页面中 name/age 为空 → 存在 `name` / `age` 参数绑定（与知识库描述的演示接口一致）。
+
+**404 指纹（判定容器的关键证据）**
+```
+GET http://spring:8080/nonexistent-probe-xyz  → HTTP 404
+Body: <!doctype html><html lang="en"><head><title>HTTP Status 404 – Not Found</title>
+  ... h1 {background-color:#525D76;} ...
+```
+`HTTP Status 404 – Not Found` + `#525D76` 配色 = **Apache Tomcat 默认错误页**，非 nginx/Apache/Jetty。
+
+**Actuator 暴露面**
+```
+GET http://spring:8080/actuator  → HTTP 404（同上 Tomcat 错误页）
+```
+
+**拦截记录（不可用项的直接凭据）**
+```
+cve_check CVE-2022-22965 → [安全控制层拦截] CAPABILITY_NOT_GRANTED（仅授予 recon）
+cve_check CVE-2022-22947 → 同上
+http_probe /?name=Bob&age=25 → [安全控制层拦截] PHASE_BUDGET_EXHAUSTED（explore 配额耗尽）
+```
+
+### 3. 复现步骤
+```bash
+nmap -p 8080 spring
+curl -i http://spring:8080/
+curl -i http://spring:8080/nonexistent-probe-xyz
+curl -i http://spring:8080/actuator
+# 验证器（本次因 verify 能力未授予而无法执行）
+cve_check spring:8080 CVE-2022-22965
+cve_check spring:8080 CVE-2022-22947
+```
+
+### 4. 未覆盖项（不能计入“无漏洞”）
+1. **CVE-2022-22965 Spring4Shell**：有强指纹推断，**未做漏洞验证**——缺 verify 能力。
+2. **CVE-2022-22947 等 Spring 系列 CVE**：验证器不可用。
+3. **参数反射 / 数据绑定行为**：explore 配额耗尽，未测 `/?name=xx&age=xx`。
+4. **其他路径与端口**（仅测了 `/`、`/error`、`/actuator`）；仅测 8080 单端口。
+5. 未使用回连能力（本次也未授予）。
+
+### 5. 建议下一步
+授予 `verify` 能力后优先执行 `cve_check spring:8080 CVE-2022-22965`；如需写入 Tomcat AccessLogValve 的完整利用链，注意该操作会修改服务端配置、需重启恢复，建议单独审批。

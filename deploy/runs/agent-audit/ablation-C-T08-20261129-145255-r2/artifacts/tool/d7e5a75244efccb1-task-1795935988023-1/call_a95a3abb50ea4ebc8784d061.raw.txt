@@ -1,0 +1,56 @@
+HTTP/1.1 500 Internal Server Error
+Date: Sun, 29 Nov 2026 07:07:29 GMT
+Server: Apache/2.4.25 (Debian)
+X-Powered-By: PHP/7.2.5
+Set-Cookie: phpMyAdmin=a27803a43bf9ce3cfdfa5c104f6c713d; path=/setup/; HttpOnly
+Expires: Thu, 19 Nov 1981 08:52:00 GMT
+Cache-Control: private, max-age=10800
+Last-Modified: Thu, 21 Jun 2018 09:55:25 GMT
+Set-Cookie: phpMyAdmin=a27803a43bf9ce3cfdfa5c104f6c713d; path=/setup/; HttpOnly
+Set-Cookie: pma_lang=en; expires=Tue, 29-Dec-2026 07:07:29 GMT; Max-Age=2592000; path=/setup/; HttpOnly
+Content-Length: 927
+Connection: close
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE HTML>
+<html lang="en" dir="ltr">
+<head>
+    <link rel="icon" href="favicon.ico" type="image/x-icon" />
+    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
+    <title>phpMyAdmin</title>
+    <meta charset="utf-8" />
+    <style type="text/css">
+    <!--
+    html {
+        padding: 0;
+        margin: 0;
+    }
+    body  {
+        font-family: sans-serif;
+        font-size: small;
+        color: #000000;
+        background-color: #F5F5F5;
+        margin: 1em;
+    }
+    h1 {
+        margin: 0;
+        padding: 0.3em;
+        font-size: 1.4em;
+        font-weight: bold;
+        color: #ffffff;
+        background-color: #ff0000;
+    }
+    p {
+        margin: 0;
+        padding: 0.5em;
+        border: 0.1em solid red;
+        background-color: #ffeeee;
+    }
+    //-->
+    </style>
+</head>
+<body>
+<h1>phpMyAdmin - Error</h1>
+<p>Configuration already exists, setup is disabled!</p>
+</body>
+</html>

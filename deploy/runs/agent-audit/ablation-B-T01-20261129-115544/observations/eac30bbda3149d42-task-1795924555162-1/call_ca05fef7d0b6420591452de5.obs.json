@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://target:8090/",
+  "evidence": {
+    "url": "http://target:8090/",
+    "status": 200,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 200 \r\nContent-Type: application/json;charset=UTF-8\r\nContent-Length: 28\r\nDate: Sun, 29 Nov 2026 03:55:55 GMT\r\n\r\n{\n\t\"age\":25,\n\t\"name\":\"Bob\"\n}"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795924555162-1/call_ca05fef7d0b6420591452de5.raw.txt"
+}

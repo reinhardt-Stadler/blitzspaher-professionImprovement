@@ -1,0 +1,17 @@
+{"seq":3,"ts":"2026-11-29T04:21:17.392Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T04:21:17.392Z","type":"call_started","payload":{"toolCallId":"call_245faf4cef124f2090e298a9","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T04:21:17.402Z","type":"call_started","payload":{"toolCallId":"call_b11e8e1e3d17409586e6aea6","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T04:21:17.464Z","type":"call_settled","payload":{"toolCallId":"call_b11e8e1e3d17409586e6aea6","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T04:21:17.464Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:log4j","value":"log4j"},{"kind":"path","key":"path:/:302","value":"/ → 302"}],"count":2}}
+{"seq":8,"ts":"2026-11-29T04:21:28.913Z","type":"call_settled","payload":{"toolCallId":"call_245faf4cef124f2090e298a9","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T04:21:28.913Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:log4j","value":"log4j"},{"kind":"port","key":"port:8983/tcp","value":"8983/tcp"},{"kind":"service","key":"service:8983/tcp:http","value":"http"},{"kind":"version","key":"version:Apache Solr","value":"Apache Solr"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T04:21:35.052Z","type":"call_started","payload":{"toolCallId":"call_2169e7c76c614f808aac07ae","toolName":"http_probe","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T04:21:35.057Z","type":"call_started","payload":{"toolCallId":"call_117a0edd3a7d46df85c094c3","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":12,"ts":"2026-11-29T04:21:35.083Z","type":"call_settled","payload":{"toolCallId":"call_117a0edd3a7d46df85c094c3","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":13,"ts":"2026-11-29T04:21:35.125Z","type":"call_settled","payload":{"toolCallId":"call_2169e7c76c614f808aac07ae","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":14,"ts":"2026-11-29T04:21:35.125Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:log4j","value":"log4j"},{"kind":"path","key":"path:/solr/:200","value":"/solr/ → 200"}],"count":2}}
+{"seq":15,"ts":"2026-11-29T04:21:37.871Z","type":"call_started","payload":{"toolCallId":"call_c86a313249464985b98f5f25","toolName":"http_probe","hypothesisId":null}}
+{"seq":16,"ts":"2026-11-29T04:21:37.876Z","type":"call_started","payload":{"toolCallId":"call_5ec297b7612d444eaa4f7148","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":17,"ts":"2026-11-29T04:21:37.895Z","type":"call_settled","payload":{"toolCallId":"call_5ec297b7612d444eaa4f7148","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":18,"ts":"2026-11-29T04:21:37.949Z","type":"call_settled","payload":{"toolCallId":"call_c86a313249464985b98f5f25","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":19,"ts":"2026-11-29T04:21:37.949Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:log4j","value":"log4j"},{"kind":"path","key":"path:/solr/admin/info/system:200","value":"/solr/admin/info/system → 200"}],"count":2}}

@@ -1,0 +1,13 @@
+{
+  "tool": "nmap_scan",
+  "ok": false,
+  "simulated": false,
+  "summary": "nmap 输出无法解析出端口事实（疑似解析缺口）",
+  "evidence": {
+    "target": "target",
+    "ports": "8090"
+  },
+  "conclusion": null,
+  "errorKind": "parse_failed",
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795926938340-1/call_56e91149c3ac49aaa544d66a.raw.txt"
+}

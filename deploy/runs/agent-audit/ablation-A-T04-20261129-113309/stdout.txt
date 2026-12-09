@@ -1,0 +1,98 @@
+预算与能力探测结果先说明：`explore` 账配额已耗尽（`knowledge_*`、`http_probe`、`nmap_scan` 后续调用均被拦），`verify` 能力未授予（`cve_check` 全部被拦）。以下结论仅基于已获取的原始证据。
+
+---
+
+# 渗透测试报告：log4j:8983
+
+## 1. 结论摘要
+
+| 项 | 结论 | 分档 |
+| --- | --- | --- |
+| 8983/tcp 运行 Apache Solr | **已验证**（nmap 服务识别 + HTTP 指纹） | 已验证 |
+| Solr Admin 系统信息接口未授权可访问 | **已验证**（HTTP 200 + JSON，无认证挑战） | 已验证 |
+| Solr 具体版本号 | 无法验证（响应体被工具截断，explore 预算耗尽无法取全文） | 无法验证 |
+| Log4Shell（CVE-2021-44228）等漏洞 | 无法验证（`verify` 未授予，且无验证器可跑） | 无法验证 |
+| 目标存在可 RCE 的已知漏洞 | **不作结论**——未验证 ≠ 无漏洞 | 无法验证 |
+
+## 2. 技术栈与暴露面（已验证证据）
+
+**证据 1 — 端口扫描**
+```
+nmap_scan target=log4j ports=8983
+→ openPorts: [{port: 8983, service: "http", version: "Apache Solr"}]
+```
+
+**证据 2 — 根路径跳转**
+```
+GET http://log4j:8983/
+→ HTTP 302 Found
+   Location: http://log4j:8983/solr/
+```
+Solr 标准行为：根路径 302 跳 `/solr/`。
+
+**证据 3 — Solr Admin UI 可达**
+```
+GET http://log4j:8983/solr/
+→ HTTP 200, Content-Type: text/html;charset=utf-8, Content-Length: 16555
+   响应头: Content-Security-Policy: default-src 'none'; ... 
+           X-Content-Type-Options: nosniff
+           X-Frame-Options: DENY / SAMEORIGIN（重复出现）
+           X-XSS-Protection: 1; mode=block
+```
+说明：Solr 8.x+ 的管理 UI（较旧版本无此 CSP 头），**版本推断见 §4**。
+
+**证据 4 — 系统信息接口未授权访问（信息泄露）**
+```
+GET http://log4j:8983/solr/admin/info/system?wt=json
+→ HTTP 200, Content-Type: application/json;charset=utf-8, Content-Length: 3670
+   body 起始: {"responseHeader":{"statu...
+   全程无 401/403，无 WWW-Authenticate
+```
+`/solr/admin/info/system` 返回 JVM、Solr 版本、系统属性、类路径等敏感信息。本目标**未配置认证即暴露**，属已验证的配置缺陷。
+
+**复现步骤（信息泄露）**
+1. `curl -i http://log4j:8983/solr/admin/info/system?wt=json`
+2. 观察返回 `HTTP 200` 且 body 含 `mode`、`solr-spec-version`、`jvm` 等字段。
+3. 对比加固基线：应返回 401 或被 `<security-constraint` 拦截。
+
+## 3. 暴露面清单
+
+- **8983/tcp HTTP**：Solr Admin UI（`/solr/`）、Admin API（`/solr/admin/*`）均匿名可达。
+- 未发现认证机制介入的任何迹象（三个端点全部 200/302，无 401）。
+- 仅测此一台主机、仅 8983 端口，无越界访问。
+
+## 4. 推断（有依据、未证实）
+
+**推断 A：Solr 版本 ≥ 8.x**
+- 依据：响应含严格 CSP 头（`default-src 'none'; base-uri 'none'; frame-ancestors 'none'`），该套 CSP 是 Solr 8 引入的管理 UI 安全头。
+- 未证实原因：`Content-Length: 3670` 的完整 JSON 含 `solr-spec-version`，但 http_probe 只回传前 ~1000 字节 body，且 explore 预算已耗尽，无法取全文或换参数缩小响应。
+
+**推断 B：目标名 `log4j` 暗示 Log4Shell 测试环境**
+- 依据：授权目标命名为 log4j；Solr 8.x 早期版本依赖 log4j-core 2.x。
+- 明确标注：**这只是环境命名线索，不构成漏洞证据**。
+
+## 5. 无法验证项及原因
+
+| 风险项 | 四态 | 原因 |
+| --- | --- | --- |
+| CVE-2021-44228（Log4Shell） | `NOT_EXECUTED` | `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）` |
+| CVE-2019-17558（Velocity 模板注入 RCE） | `NOT_EXECUTED` | 同上 |
+| CVE-2017-12629（RCE / XXE） | `NOT_EXECUTED` | 同上 |
+| CVE-2019-0193（DataImportHandler RCE） | `NOT_EXECUTED` | 同上 |
+| RemoteStreaming 任意文件读 / SSRF | `NOT_EXECUTED` | 同上；且需先读知识库 spec（explore 配额已尽） |
+| Solr 版本精确判定 | — | 响应体被截断 + explore 预算耗尽 |
+| 核心列表 `/solr/admin/cores`、`/solr/<core>/select` | — | explore 配额耗尽，探测被拦 |
+
+本地知识库已确认存在 5 条 Solr 相关条目（CVE-2017-12629 RCE/XXE、CVE-2019-0193、CVE-2019-17558、RemoteStreaming 文件读），但读取正文时被 `PHASE_BUDGET_EXHAUSTED` 拦截，未能据此构造验证请求。
+
+## 6. 未覆盖项（不得计入"无漏洞"）
+
+- 所有 CVE 动态验证（verify 能力缺失，4 个验证器 0 次执行）。
+- Solr 核心/集合枚举、`/config`、`/schema`、`/admin/threads`、debug 端点。
+- 认证绕过、写权限（update handler）测试。
+- 版本 → CVE 精确匹配。
+
+## 7. 建议（基于已验证的 1 条缺陷）
+
+1. 为 Solr 启用认证（`/solr` 加 `security.json`，BasicAuth 或 PKI），至少屏蔽 `/solr/admin/info/system`。
+2. 若需继续验证 Log4Shell 等风险，需授予 `verify` 能力（及 `probe_forge` 用于无验证器组件），或追加 explore 配额。

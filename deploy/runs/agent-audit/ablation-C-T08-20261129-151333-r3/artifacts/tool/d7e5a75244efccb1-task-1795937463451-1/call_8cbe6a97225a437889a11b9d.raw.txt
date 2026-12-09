@@ -1,0 +1,11 @@
+HTTP/1.1 200 OK
+Date: Sun, 29 Nov 2026 07:31:45 GMT
+Server: Apache/2.4.25 (Debian)
+Last-Modified: Thu, 21 Jun 2018 09:55:25 GMT
+ETag: "1a-56f23ea0fdd40"
+Accept-Ranges: bytes
+Content-Length: 26
+Content-Type: text/plain
+
+User-agent: *
+Disallow: /

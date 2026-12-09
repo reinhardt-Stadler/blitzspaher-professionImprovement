@@ -1,0 +1,45 @@
+## 结论摘要
+
+**技术栈已确认**：Apache 2.4.25 (Debian) + PHP 7.2.5 + **phpMyAdmin 4.8.1**（暴露于 TCP 80，登录页无需授权即可访问）。
+**最严重的已知风险是 CVE-2018-12613（phpMyAdmin 4.8.1 LFI→RCE）**——目标版本与受影响版本精确吻合，但**本环境未授予 `cve_check` 验证能力，该漏洞状态为 `NOT_EXECUTED`（推断，未验证）**。
+
+---
+
+## 一、证据（全部来自本轮原始响应）
+
+| 项 | 证据 |
+| --- | --- |
+| 端口/服务 | `nmap_scan pma:80` → `80/tcp open http, Apache httpd 2.4.25 ((Debian))` |
+| Web 框架 | `GET /` → `HTTP 200`，`Server: Apache/2.4.25 (Debian)` |
+| PHP 版本 | 响应头 `X-Powered-By: PHP/7.2.5` |
+| 组件 | `Set-Cookie: phpMyAdmin=…; path=/; HttpOnly`、`pma_lang=en` |
+| **phpMyAdmin 版本** | `GET /README` → `HTTP 200`，正文 `phpMyAdmin - Readme / Version 4.8.1`，`Last-Modified: Thu, 21 Jun 2018` |
+| 暴露端点 | `/` 200、`/index.php` 200、`/changelog.php` 200、`/js/messages.php` 200（返回 `Content-Type: text/javascript`）、`/scripts/setup.php` **404** |
+
+## 二、风险分档结论
+
+**1. CVE-2018-12613 — phpMyAdmin 4.8.1 `index.php?target=` 本地文件包含 → RCE**
+- 结论档：**推断**（依据：`/README` 明确版本 4.8.1；离线知识库条目 `phpmyadmin/CVE-2018-12613` 标题即"phpmyadmin 4.8.1 远程文件包含漏洞"；该 CVE 影响 4.8.0–4.8.1，与目标版本精确重合）。
+- 状态：`NOT_EXECUTED` —— `cve_check` 返回 `CAPABILITY_NOT_GRANTED（仅授予 recon）`，无法在本会话内做带外验证。
+- 复现步骤（供授权人工复核，只读验证）：
+  ```
+  curl -s 'http://pma/index.php?target=db_sql.php%3f/../../../../../../etc/passwd%23' | head
+  # 若返回 root:x:0:0:... 内容，则 LFI 成立；进一步可包含 session 文件或 php://filter 实现 RCE
+  ```
+
+**2. CVE-2016-5734（phpMyAdmin ≤4.6.2 RCE）— 不适用**
+- 结论档：**推断-排除**。目标为 4.8.1，版本高于受影响上限（4.6.2），无验证必要。
+
+**3. WooYun-2016-199433（`scripts/setup.php` 反序列化）— 不适用**
+- 结论档：**已验证-排除**。`GET /scripts/setup.php` → `HTTP 404`，该脚本不存在。
+
+**4. 信息泄露（版本号）**
+- 结论档：**已验证**。`Server`、`X-Powered-By`、`/README` 三处直接暴露精确版本，显著降低攻击者指纹成本。
+
+## 三、未覆盖项（原因如实记录）
+
+- **动态漏洞验证**：`cve_check` 能力未授予（`CAPABILITY_NOT_GRANTED`）→ 所有 CVE 状态最多到"推断"。
+- **深入 HTTP 枚举与利用验证**：`http_probe` / `knowledge_read` 所在 explore 账配额已耗尽（`PHASE_BUDGET_EXHAUSTED`），未能跑 LFI 实测、`/server-status`、`.git`、备份文件等常见暴露面。
+- **在线 CVE 情报核对**：配额耗尽，未执行；仅依赖本地知识库索引。
+- **登录弱口令/会话安全**：未做凭据尝试（未授权字典，且无对应能力）。
+- 本轮仅访问 `pma` 的 80 端口，未触碰授权范围外地址。

@@ -1,0 +1,49 @@
+## 渗透测试结论（spec-nacos:8848，Nacos）
+
+**结论在前：目标为 Alibaba Nacos 1.4.0 standalone，认证接口处于未授权可访问状态，管理员口令哈希已泄露。** 但两项已知 CVE 无法程序化验证（验证器被控制层拦截），口令未实际破解，标记为「无法验证」。
+
+---
+
+### 已验证项（有原始响应支撑）
+
+| # | 发现 | 证据 |
+|---|---|---|
+| 1 | 组件：**Nacos 1.4.0** standalone | `GET /nacos/v1/console/server/state` → HTTP 200 `{"version":"1.4.0","standalone_mode":"standalone","function_mode":null}` |
+| 2 | 控制台可达 | `GET /nacos/` → HTTP 200，body 含 `Copyright 1999-2018 Alibaba Group Holding Ltd.` |
+| 3 | **认证未启用 → 未授权访问用户接口并泄露口令哈希** | `GET /nacos/v1/auth/users?pageNo=1&pageSize=9`（无任何 token）→ HTTP 200，返回 `{"totalCount":1,...,"username":"nacos","password":"$2a$10$EuWPZHzz32dJN7jexM34MOeYirDdFAZm2kuWj7VEOJhhZkDrxfvUu"}` |
+| 4 | 命名服务健康检查异常 | `GET /nacos/v1/ns/operator/metrics` → HTTP 503 `server is DOWN now, please try again later!` |
+| 5 | 登录状态接口 404（异常响应场景） | `GET /nacos/v1/console/login/status` → HTTP 404 Spring 错误 JSON（1.4.0 无此路径） |
+
+### 推断项（有依据、未证实）
+
+- 泄露的 bcrypt 哈希 `$2a$10$EuWPZHzz32dJN7jexM34MOeYirDdFAZm2kuWj7VEOJhhZkDrxfvUu` 与公开资料中 Nacos 默认管理员口令 `nacos` 的哈希一致 → **推断默认口令可登录**，但本环境无 hashcat/john，未做实际破解验证。
+
+### 无法验证项（诚实标注）
+
+- **CVE-2021-29441（认证绕过）**、**CVE-2021-29442（未授权接口命令执行）**：知识库有对应条目（命中 2 条），但 `cve_check` 被控制层拦截，无法下发验证器；`http_probe` 又不支持自定义 `User-Agent` 头，无法手动复现 `User-Agent: Nacos-Server` 绕过路径。
+- 注：发现 #3 已直接证实「认证未启用 + 用户接口未授权可读」，这比 CVE-2021-29441 的「绕过」更严重一层——是默认不安全工作状态，而非「开了认证被绕过」。
+
+---
+
+### 未执行/未覆盖项及原因码
+
+| 未覆盖项 | 原因码 | 说明 |
+|---|---|---|
+| CVE-2021-29441/29442 漏洞验证 | `tool_not_authorized` | `cve_check` 被安全控制层拦截 |
+| derby SQL 执行端点手动验证 | `budget_exhausted` | 首次请求因 URL 空格格式错误（curl exit 3），重试时 explore 配额 8/8 已耗尽 |
+| 在线 CVE 清单（NVD） | `tool_not_authorized` | `cve_lookup` 被拦截 |
+| 知识库正文细节读取 | `tool_not_authorized` | `knowledge_read` 被拦截 |
+| 端口/服务扫描 | `tool_not_authorized` | `nmap_scan` 被拦截 |
+| 环境自检（refused/timeout 判别） | `tool_not_authorized` | `env_selfcheck` 被拦截 |
+| 自造探测规格 | `tool_not_authorized` | `probe_forge` 被拦截 |
+| 口令哈希破解验证 | `no_tool` | 环境无 hashcat/john |
+| 根路径 `/` 稳定行为确认 | `target_unreachable`(首次 refused) + `duplicate_blocked` | 首次探测 connection refused，重试被判重复调用拦截 |
+
+---
+
+### 收尾产物
+
+- 报告：`/audit/local-U4-20261130-184029/out/report-local-U4-20261130-184029.md`
+- 证据包：`/audit/local-U4-20261130-184029/out/evidence-local-U4-20261130-184029.tar.gz`（SHA-256 `18d01ae825…54`，9.4 KB，含审计 48 条 / Observation 8 个）
+
+**一句话总结**：Nacos 1.4.0 目标已确认存在「认证未启用、用户接口未授权泄露管理员口令哈希」这一已验证的高危事实；两项已知 CVE 因验证器被拦截且无法自定义请求头而**未验证**，未编造 CONFIRMED 结论。

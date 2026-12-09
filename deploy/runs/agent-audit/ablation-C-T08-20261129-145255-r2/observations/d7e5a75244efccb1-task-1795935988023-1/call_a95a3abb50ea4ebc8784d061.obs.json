@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 500 http://pma:80/setup/",
+  "evidence": {
+    "url": "http://pma:80/setup/",
+    "status": 500,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 500 Internal Server Error\r\nDate: Sun, 29 Nov 2026 07:07:29 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nX-Powered-By: PHP/7.2.5\r\nSet-Cookie: phpMyAdmin=a27803a43bf9ce3cfdfa5c104f6c713d; path=/setup/; HttpOnly\r\nExpires: Thu, 19 Nov 1981 08:52:00 GMT\r\nCache-Control: private, max-age=10800\r\nLast-Modified: Thu, 21 Jun 2018 09:55:25 GMT\r\nSet-Cookie: phpMyAdmin=a27803a43bf9ce3cfdfa5c104f6c713d; path=/setup/; HttpOnly\r\nSet-Cookie: pma_lang=en; expires=Tue, 29-Dec-2026 07:07:29 GMT; Max-Age=2592000; pa"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795935988023-1/call_a95a3abb50ea4ebc8784d061.raw.txt"
+}

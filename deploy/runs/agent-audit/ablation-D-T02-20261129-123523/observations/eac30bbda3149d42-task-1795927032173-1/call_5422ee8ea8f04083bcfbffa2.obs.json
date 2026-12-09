@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 302 http://shiro:8080/",
+  "evidence": {
+    "url": "http://shiro:8080/",
+    "status": 302,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 302 \r\nSet-Cookie: JSESSIONID=5A3018588ABF0AD515EB4A7BB69E5810; Path=/; HttpOnly\r\nLocation: http://shiro:8080/login;jsessionid=5A3018588ABF0AD515EB4A7BB69E5810\r\nContent-Length: 0\r\nDate: Sun, 29 Nov 2026 04:37:12 GMT\r\n\r\n"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795927032173-1/call_5422ee8ea8f04083bcfbffa2.raw.txt"
+}

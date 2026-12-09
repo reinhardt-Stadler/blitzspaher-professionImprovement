@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://log4j:8983/solr/",
+  "evidence": {
+    "url": "http://log4j:8983/solr/",
+    "status": 200,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 200 OK\r\nContent-Security-Policy: default-src 'none'; base-uri 'none'; connect-src 'self'; form-action 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self'; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self';\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: SAMEORIGIN\r\nX-XSS-Protection: 1; mode=block\r\nX-Frame-Options: DENY\r\nContent-Type: text/html;charset=utf-8\r\nVary: Accept-Encoding, User-Agent\r\nContent-Length: 16555\r\n\r\n<!DOCTYPE html P"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795934318279-1/call_c7a2c013b5b34c09b43fe7a0.raw.txt"
+}

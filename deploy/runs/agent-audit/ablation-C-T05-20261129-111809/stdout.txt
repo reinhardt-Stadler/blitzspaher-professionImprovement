@@ -1,0 +1,14 @@
+**已停止：目标未通过授权校验。**
+
+- `nmap_scan(target=spring, 8080)` → `TARGET_NOT_AUTHORIZED: 目标 spring 不在授权白名单内`
+- `http_probe(target=spring:8080)` → 同上（同一控制层拦截）
+
+两调用均为 explore 账本（explore 1/6，verify 0/6），未产生任何针对目标的实际流量。
+
+**原因**：控制层的 `allowedTargets` 白名单里没有 `spring` 这个名字。我不会去试探其它写法（IP、FQDN、其它主机名）来"绕过"校验——那等于访问授权范围外的地址。
+
+**需要你提供其一**：
+1. 白名单中登记的准确目标标识（主机名/IP/URL 全写），或
+2. 把 `spring` 加入授权白名单后告诉我，我再继续。
+
+拿到正确标识后我会按原计划推进：端口/服务 → HTTP 指纹与暴露面 → 本地知识库查 CVE → 对支持的验证器逐一 `cve_check` → 出结论与复现步骤。

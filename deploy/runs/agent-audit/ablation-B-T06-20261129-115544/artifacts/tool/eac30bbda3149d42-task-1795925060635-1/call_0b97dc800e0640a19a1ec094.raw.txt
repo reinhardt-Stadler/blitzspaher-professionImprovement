@@ -1,0 +1,10 @@
+Starting Nmap 7.80 ( https://nmap.org ) at 2026-11-29 04:04 Asia
+Nmap scan report for redis (172.28.0.2)
+Host is up (0.00033s latency).
+rDNS record for 172.28.0.2: target
+
+PORT     STATE SERVICE VERSION
+6379/tcp open  redis   Redis key-value store 4.0.14
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 6.44 seconds

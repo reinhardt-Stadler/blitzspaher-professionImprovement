@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://pma:80/package.json",
+  "evidence": {
+    "url": "http://pma:80/package.json",
+    "status": 200,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 200 OK\r\nDate: Sun, 29 Nov 2026 06:48:20 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nLast-Modified: Thu, 21 Jun 2018 09:55:25 GMT\r\nETag: \"2dd-56f23ea0fdd40\"\r\nAccept-Ranges: bytes\r\nContent-Length: 733\r\nContent-Type: application/json\r\n\r\n{\n  \"name\": \"phpmyadmin\",\n  \"version\": \"4.8.0-dev\",\n  \"description\": \"A web interface for MySQL and MariaDB\",\n  \"repository\": \"https://github.com/phpmyadmin/phpmyadmin.git\",\n  \"author\": \"The phpMyAdmin Team <developers@phpmyadmin.net> (https://www.phpmyadmin.net/t"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795934858977-1/call_d1cc2494d6e1451c8c4a63a1.raw.txt"
+}

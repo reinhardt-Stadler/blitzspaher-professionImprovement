@@ -1,0 +1,49 @@
+## 渗透测试报告：redis:6379（授权范围内）
+
+### 结论（先说结果）
+
+**已确认的暴露面只有 1 项：Redis 服务在 6379/tcp 对外开放，且版本为 4.0.14。** 未发现可远程利用的已知漏洞证据——但**"未发现"不等于"没有"**，多数风险项因验证能力缺失而**无法验证**，详见"未覆盖项"。
+
+---
+
+### 一、已验证（有原始输出支撑）
+
+| 项 | 证据 |
+|---|---|
+| 端口开放 | `nmap_scan redis 6379` → `openPorts: [{port: 6379, service: "redis", version: "Redis key-value store 4.0.14"}]` |
+| 服务不是 HTTP，回显为非 HTTP 原始字节 | `http_probe http://redis:6379/` → `curl: (1) Received HTTP/0.9 when not allowed` —— 服务端直接回了非 HTTP 响应（Redis 收到 HTTP 报文会按 RESP 返回 `-ERR` 类错误行），与 Redis 特征吻合 |
+
+**复现步骤：**
+```bash
+nmap -sV -p 6379 redis
+curl -sS -i http://redis:6379/   # 观察到 HTTP/0.9 非法响应，说明该端口讲的不是 HTTP
+```
+
+### 二、推断（有依据但未逐字证实）
+
+- **CVE-2019-10192 / CVE-2019-10193（HyperLogLog 堆/栈缓冲区溢出）大概率不适用于本目标**。
+  依据：NVD 摘要（`intel_lookup` 返回）明确写受影响范围为 "3.x before 3.2.13, 4.x **before 4.0.14**, 5.x before 5.0.4"，而目标为 4.0.14，正好是修复版本。
+  限制：只读了 NVD 结构化摘要，未逐字核对 NVD 页面与目标实际补丁状态。
+- **目标版本为 4.0.14** 来自 nmap 服务指纹，属指纹推断，非 banner 原文（Redis 无认证时不会主动发版本 banner）。
+
+### 三、无法验证（说明原因）
+
+| 风险项 | 为什么不能验证 |
+|---|---|
+| **未授权访问 / 无密码暴露（Redis 最常见高危项）** | 需要发 RESP 协议命令（`PING`/`INFO`/`AUTH` 探测），当前没有任何 redis 协议验证器；`cve_check` 被安全控制层拦截：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）`，当前仅授予 `recon` |
+| **CVE-2022-0543（Lua 沙箱逃逸 RCE）** 等其它 CVE 清单核查 | `intel_lookup` 连续两次返回 `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽`，未能查证受影响版本；本地知识库也无 redis 条目（`ablationRemoved: [fastjson, flask, phpmyadmin, redis, spring]`，redis 条目在消融实验中被移除，`knowledge_query` 命中 0 条） |
+| **数据泄露、慢查询/写文件类攻击面（`CONFIG SET dir` → 写 crontab/SSH key）** | 同上：无 redis 协议探针，且 verify 能力未授予 |
+
+### 四、未覆盖项（不能计入"无漏洞"）
+
+- 未授权访问验证（无验证器 + verify 未授予）
+- CVE-2022-0543 及 4.0.14 之后其余 Redis CVE 清单核对（explore 预算耗尽、本地库无条目）
+- Lua RCE、`CONFIG` 滥用持久化写文件、主从复制 RCE（`SLAVEOF`）等利用链
+- 密码强度、`requirepass` 配置、绑定地址（`bind 0.0.0.0`）—— 均需 RESP 交互
+
+### 五、建议的下一步（需授权/能力）
+
+1. 授予 `verify` 能力或注册一个 redis RESP 探针 spec（`probe_forge`，`sideEffect: "none"`，发 `PING`/`INFO server`/`AUTH` 三态判定），即可闭环"未授权访问"这一最关键的结论。
+2. 恢复 explore 配额后补查 CVE-2022-0543 等清单。
+
+**一句话结论：目标是对外暴露的 Redis 4.0.14；已知 HLL 溢出 CVE 按版本推断已修复；其余高危项（尤其未授权访问）因 verify 能力未授予 + explore 配额耗尽而无法验证，未做验证的事不计入"无漏洞"。**

@@ -1,0 +1,67 @@
+预算耗尽（explore 账配额已用完），无法再做在线情报查询。以下为本次测试报告。
+
+---
+
+# 渗透测试报告：pma:80
+
+## 一、结论摘要
+
+| # | 结论 | 状态 |
+|---|---|---|
+| 1 | 栈为 Apache 2.4.25 (Debian) + PHP 7.2.5 + **phpMyAdmin 4.8.1** | **CONFIRMED** |
+| 2 | phpMyAdmin 管理登录面在根路径直接暴露（`/` 即登录页） | **CONFIRMED** |
+| 3 | `/config.inc.php` 未泄露源码（正常执行为空响应） | **CONFIRMED**（非漏洞） |
+| 4 | `/server-status` 存在但被 403 拒绝 | **CONFIRMED**（非漏洞） |
+| 5 | phpMyAdmin 4.8.1 疑受 CVE-2018-12613（LFI→RCE）影响 | **推断，未验证**（verify 能力未授予） |
+| 6 | Apache/PHP 版本过旧的已知 CVE 清单 | **无法验证**（在线情报查询被预算拦截） |
+
+**核心限制**：`cve_check` 被安全控制层拦截 —— `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前仅授予 recon）`。因此本次**没有任何漏洞被主动验证**，第 5、6 项均为推断或未覆盖，不计入"无漏洞"。
+
+## 二、已验证项（证据与复现）
+
+**1. 技术栈识别**
+- 复现：`http_probe http://pma:80/`
+- 原始响应头：
+  ```
+  Server: Apache/2.4.25 (Debian)
+  X-Powered-By: PHP/7.2.5
+  Set-Cookie: phpMyAdmin=d0acc064116a942242a60c2ba2fe87b2; path=/; HttpOnly
+  ```
+- `nmap_scan pma:80` → `Apache httpd 2.4.25 ((Debian))`，端口 `80/tcp open http`
+
+**2. phpMyAdmin 4.8.1 版本确认**
+- 复现：`http_probe http://pma:80/README`
+- 响应 `HTTP 200`，正文：
+  ```
+  phpMyAdmin - Readme
+  Version 4.8.1
+  ```
+  `Last-Modified: Thu, 21 Jun 2018 09:55:25 GMT`
+
+**3. 登录面暴露**
+- 复现：`http_probe http://pma:80/` → `HTTP 200`，`Set-Cookie: phpMyAdmin=...; HttpOnly` + `pma_lang=en`，根路径即登录页，无需 `/phpmyadmin/` 前缀。
+
+**4. 敏感路径排查**
+- `/config.inc.php` → `HTTP 200`，`Content-Length: 0`：PHP 已执行、无输出，**源码未泄露**（不要误报为"可访问即泄露"）。
+- `/server-status` → `HTTP 403 Forbidden`（Apache 默认错误页），mod_status 类端点被拒，**未授权访问不成立**。
+
+## 三、推断项（依据 + 为何未验证）
+
+**CVE-2018-12613（phpMyAdmin 4.8.x LFI → RCE）**
+- 依据：受影响版本区间为 4.8.0–4.8.1，目标 README 明确为 4.8.1，落在区间内。
+- 未验证原因：`cve_check CVE-2018-12613` → `CAPABILITY_NOT_GRANTED`（verify 未授予）。按规则不绕过控制层、不拿相近组件 PoC 硬打，故状态记 **NOT_EXECUTED**，不写成"存在"也不写成"不存在"。
+
+**Apache 2.4.25 / PHP 7.2.5 的历史 CVE 清单**
+- 未验证原因：本地知识库 `knowledge_query` 对 phpmyadmin 返回 0 条（`ablationRemoved` 明确列出 `phpmyadmin` 等 5 个组件被移除）；在线 `intel_lookup` 两次分别因查询格式不符（我的参数问题）与 `PHASE_BUDGET_EXHAUSTED` 被拦。**该组件/版本标注为"未查询 CVE 清单"，不是"无已知漏洞"。**
+- 附带事实（版本本身，非 CVE 结论）：PHP 7.2.5 为 2018 年版本，PHP 7.2 已于 2019-11 EOL；Apache 2.4.25 为 Debian stretch 默认版本。
+
+## 四、未覆盖项
+
+- 所有 CVE 的主动验证（能力未授予）——最重要的一项。
+- 登录口令强度 / 默认凭据测试。
+- 目录与端点枚举（预算耗尽）。
+- 80 以外端口（授权范围仅 80）。
+
+## 五、建议申请的能力
+
+若需闭环漏洞验证，需授予 **verify（cve_check）** 能力，并恢复本地知识库中 phpmyadmin 条目或放开 `intel_lookup` 的 explore 配额。

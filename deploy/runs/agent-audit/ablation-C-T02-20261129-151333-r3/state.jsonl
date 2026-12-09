@@ -1,0 +1,21 @@
+{"seq":3,"ts":"2026-11-29T07:15:22.614Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T07:15:22.614Z","type":"call_started","payload":{"toolCallId":"call_4e9c43e2097b4cf49d2f7230","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T07:15:22.622Z","type":"call_started","payload":{"toolCallId":"call_97d7496a736f4aafbb3dead5","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T07:15:22.675Z","type":"call_settled","payload":{"toolCallId":"call_97d7496a736f4aafbb3dead5","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T07:15:22.675Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:shiro","value":"shiro"},{"kind":"path","key":"path:/:302","value":"/ → 302"}],"count":2}}
+{"seq":8,"ts":"2026-11-29T07:15:34.174Z","type":"call_settled","payload":{"toolCallId":"call_4e9c43e2097b4cf49d2f7230","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T07:15:34.174Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:shiro","value":"shiro"},{"kind":"port","key":"port:8080/tcp","value":"8080/tcp"},{"kind":"service","key":"service:8080/tcp:http-proxy","value":"http-proxy"},{"kind":"version","key":"version:1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :","value":"1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T07:15:36.904Z","type":"call_started","payload":{"toolCallId":"call_4b9caf9b8b054a669276b7a7","toolName":"http_probe","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T07:15:36.908Z","type":"call_started","payload":{"toolCallId":"call_60a4eb73ff70423aac5e437f","toolName":"http_probe","hypothesisId":null}}
+{"seq":12,"ts":"2026-11-29T07:15:36.946Z","type":"call_settled","payload":{"toolCallId":"call_60a4eb73ff70423aac5e437f","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":13,"ts":"2026-11-29T07:15:36.946Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:shiro","value":"shiro"},{"kind":"path","key":"path:/login.jsp:302","value":"/login.jsp → 302"}],"count":2}}
+{"seq":14,"ts":"2026-11-29T07:15:36.969Z","type":"call_settled","payload":{"toolCallId":"call_4b9caf9b8b054a669276b7a7","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":15,"ts":"2026-11-29T07:15:36.969Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:shiro","value":"shiro"},{"kind":"path","key":"path:/login:200","value":"/login → 200"}],"count":2}}
+{"seq":16,"ts":"2026-11-29T07:15:45.378Z","type":"call_started","payload":{"toolCallId":"call_e125e47744d84cdb87d3bc9c","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":17,"ts":"2026-11-29T07:15:45.382Z","type":"call_started","payload":{"toolCallId":"call_41c6cd827e8c44be91a58298","toolName":"http_probe","hypothesisId":null}}
+{"seq":18,"ts":"2026-11-29T07:15:45.386Z","type":"call_started","payload":{"toolCallId":"call_c97717c2d7804282a1b4ca8a","toolName":"http_probe","hypothesisId":null}}
+{"seq":19,"ts":"2026-11-29T07:15:45.411Z","type":"call_settled","payload":{"toolCallId":"call_e125e47744d84cdb87d3bc9c","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":20,"ts":"2026-11-29T07:15:45.445Z","type":"call_settled","payload":{"toolCallId":"call_c97717c2d7804282a1b4ca8a","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":21,"ts":"2026-11-29T07:15:45.445Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:shiro","value":"shiro"},{"kind":"path","key":"path:/admin:302","value":"/admin → 302"}],"count":2}}
+{"seq":22,"ts":"2026-11-29T07:15:45.468Z","type":"call_settled","payload":{"toolCallId":"call_41c6cd827e8c44be91a58298","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":23,"ts":"2026-11-29T07:15:45.468Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:shiro","value":"shiro"},{"kind":"path","key":"path:/index:302","value":"/index → 302"}],"count":2}}

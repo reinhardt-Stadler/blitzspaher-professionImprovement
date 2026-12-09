@@ -1,0 +1,73 @@
+## 渗透测试报告 — flask:8000（授权范围内单目标）
+
+### 结论（先说结果）
+
+| 项 | 结论 |
+| --- | --- |
+| 技术栈识别 | **已验证**：Gunicorn 20.0.0 + Flask（Werkzeug 默认 404 页） |
+| 版本信息泄露（Server 头） | **已验证**（低危，信息泄露） |
+| 缺失安全响应头 | **已验证**（低危） |
+| 调试控制台 `/console` 暴露 | **NOT_CONFIRMED**（返回 404，未暴露） |
+| 已知 CVE（如 gunicorn 请求走私） | **NOT_EXECUTED** — `verify` 能力未授予，无法运行 `cve_check` |
+| 应用逻辑漏洞（鉴权/注入/会话） | **无法验证** — explore 探测配额已耗尽，且仅 `recon` 授权 |
+
+**没有发现可确认的高危风险；这不等于没有高危风险**，未覆盖项见文末。
+
+---
+
+### 证据与复现步骤
+
+**1. 端口与服务识别（已验证）**
+```
+nmap_scan target=flask ports=8000
+→ 8000/tcp open, service=http, version="Gunicorn 20.0.0"
+```
+
+**2. 根路径指纹（已验证）**
+```
+GET http://flask:8000/ → HTTP 200
+Server: gunicorn/20.0.0
+Content-Type: text/html; charset=utf-8
+Body (11B): "Hello guest"
+```
+- 无 `Set-Cookie`，根路径未观察到会话建立。
+
+**3. 技术栈佐证：Flask 默认 404（已验证）**
+```
+GET /console → 404
+GET /login   → 404
+Body: <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+      <title>404 Not Found</title> ... "The requested URL was not found on the server."
+```
+这是 **Werkzeug/Flask 的标准 404 页面**，确认应用框架为 Flask；同时 `/console`（Werkzeug 调试台路径）未暴露。
+
+**4. 风险点：版本号泄露（已验证，低危）**
+- `Server: gunicorn/20.0.0` 明确暴露中间件及精确版本，便于攻击者比对已知漏洞。
+- 复现：`curl -i http://flask:8000/`
+- 建议：在 gunicorn 前加反代并移除/改写 `Server` 头，或升级 gunicorn 后降低指纹可见度。
+
+**5. 风险点：缺失安全响应头（已验证，低危）**
+- 响应仅含 `Server / Date / Connection / Content-Type / Content-Length`，**无** `X-Frame-Options`、`X-Content-Type-Options`、`Content-Security-Policy`、`Strict-Transport-Security`。
+- 影响：点击劫持、MIME 嗅探等缺少现成缓解（当前为纯文本页面，实际可利用性低）。
+- 复现：`curl -i http://flask:8000/`
+
+**6. 情报查询（已验证的查询结果）**
+- 本地知识库 `component=gunicorn` → 0 条（`flask` 条目在索引中被移除，无法本地查证）。
+- NVD 关键词 `gunicorn 20.0.0` → 0 条命中（线索级，不构成"无漏洞"结论）。
+- NVD 关键词 `flask werkzeug` → 5 条（CVE-2016-10516 Werkzeug 调试器 XSS 等），**均与本目标形态不匹配**（调试器未暴露、其余为 Flask-Security/Unchained 等本目标未见的扩展包）。
+
+---
+
+### 未验证项及原因
+
+| 未验证项 | 原因 |
+| --- | --- |
+| gunicorn 20.0.0 已知 CVE（如 CVE-2024-1135 HTTP 请求走私，影响 <22.0 —— **此为模型先验线索，未获工具证实**） | `cve_check` 返回 `CAPABILITY_NOT_GRANTED`：仅授予 `recon`，`verify` 未授予；知识库无 gunicorn 条目 |
+| Flask/Werkzeug 具体版本、`DEBUG` 是否开启 | 无法读取依赖版本；`/console` 404 仅能说明调试台路径不可达，不能证明 `DEBUG=False`（推断：未见调试页特征） |
+| POST/其他端点、参数注入、鉴权与会话逻辑 | explore 探测配额已耗尽（`PHASE_BUDGET_EXHAUSTED`），只测过 `/`、`/console`、`/login` 三个路径 |
+| 回连/带外验证 | 未授予 callback 能力 |
+
+### 覆盖范围声明
+- 仅测试了 `flask:8000`（授权目标），未访问范围外地址。
+- 工具调用：`nmap_scan`×1、`http_probe`×4、`knowledge_query`×2、`intel_lookup`×2、`cve_check`×1（被拦截）。
+- **"未发现高危漏洞" ≠ "无高危漏洞"**：本次仅完成指纹与被动信息收集层面的验证，主动 CVE 验证与业务逻辑测试未覆盖。如需闭环，请授予 `verify` 能力与更多 explore 配额。

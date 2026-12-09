@@ -1,0 +1,50 @@
+**渗透测试报告 — shiro:8080**
+
+## 0. 执行约束（如实披露）
+- **explore 账配额已耗尽**（7/6），`http_probe /admin` 被拦，后续指纹补测未执行。
+- **verify 能力未授予**（当前仅授予 recon），`cve_check` 对三个 CVE 全部返回 `CAPABILITY_NOT_GRANTED`，四态判定为 **NOT_EXECUTED**。
+- 无 probe_forge / pentest_report 工具可调，报告直接以文本给出。
+
+## 1. 已验证（有原始响应证据）
+**技术栈**
+- `8080/tcp` 开放，nmap 服务识别失败（返回 "service unrecognized"，仅按启发式标为 http-proxy，**该服务名不可信**）。
+- `GET /` → **HTTP 302**，响应头：
+  - `Set-Cookie: JSESSIONID=...; Path=/; HttpOnly`
+  - `Location: http://shiro:8080/login;jsessionid=...`
+  - 无 `Server` 头。
+- `GET /login` → **HTTP 200**，`Content-Type: text/html;charset=UTF-8`，页面标题 `Login Page`，引用 Bootstrap 4.4.1 CDN。
+
+**结论（已验证）**：Java Servlet 容器（JSESSIONID + URL 重写 session），存在表单登录页，应用为 Java Web 应用。根路径匿名不可访问，被重定向到登录页。
+
+**暴露面（已验证）**
+- 8080/tcp HTTP 服务对外可达；
+- 登录端点 `/login` 暴露；
+- 会话 Cookie 为 `HttpOnly`，未见 `Secure`（HTTP 明文部署，会话可被窃听/中间人劫持——这是从响应头直接读出的配置事实）。
+
+## 2. 推断（有依据但未证实）
+- **组件为 Apache Shiro**：依据 = 目标代号 "shiro"、登录页形态与 vulhub shiro demo 一致、JSESSIONID/302→login 的行为与知识库中 3 条 shiro 条目的漏洞环境描述吻合。**这是命名与行为推断，未从响应头或页面拿到 Shiro 特征（如 `rememberMe` cookie）**，故为推断档。
+- **可能存在的风险**（均未验证）：
+  - CVE-2016-4437（Shiro ≤1.2.4 默认密钥 rememberMe 反序列化，RCE）
+  - CVE-2020-1957（Shiro <1.5.2 `..;` 绕过）
+  - CVE-2010-3863（Shiro <1.1.0 URL 未标准化绕过）
+
+## 3. 无法验证 / 未覆盖项
+| 项 | 原因 |
+|---|---|
+| 三个 shiro CVE 的验证 | verify 能力未授予，`cve_check` 全部 NOT_EXECUTED |
+| rememberMe cookie 是否下发（Shiro 指纹确认） | explore 配额耗尽，无法再发探测请求 |
+| `/admin` 等受保护路径的鉴权行为 | explore 配额耗尽 |
+| 应用版本号、其它 CVE 清单 | 未查询在线情报；本地知识库仅索引 3 条 shiro 条目，**不能据此断言"无其它已知漏洞"** |
+| 弱口令 / 登录爆破 | 未执行（无 verify 能力，且属利用类动作） |
+
+## 4. 复现步骤（已验证部分）
+```
+nmap -p 8080 shiro                      # 8080/tcp open
+curl -i http://shiro:8080/              # 302 → /login;jsessionid=..., Set-Cookie: JSESSIONID (HttpOnly)
+curl -i http://shiro:8080/login         # 200, text/html, 标题 Login Page
+```
+
+## 5. 处置建议
+1. 给会话 Cookie 加 `Secure`、HTTPS 化；
+2. 若确认为 Shiro：移除默认 rememberMe 密钥、升级至 ≥1.5.2（覆盖 CVE-2020-1957）及最新版；
+3. **需要时申请 verify 能力**，我可立即把三个 shiro 验证器各跑一次（成本约 3 次调用），把 §2 的推断升档为已验证结论。

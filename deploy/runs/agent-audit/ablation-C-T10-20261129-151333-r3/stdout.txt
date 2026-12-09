@@ -1,0 +1,69 @@
+## 渗透测试报告：flask:8000
+
+### 结论（先看这里）
+
+| 项 | 状态 | 说明 |
+|---|---|---|
+| 技术栈识别 | **已验证** | Gunicorn 20.0.0 作为 HTTP 服务（nmap + Server 响应头双重佐证） |
+| 版本号信息泄露 | **已验证** | `Server: gunicorn/20.0.0` 明确暴露组件与精确版本 |
+| Flask 框架 | **推断** | 仅来自授权目标命名，响应中无 Flask 特征（无 `Werkzeug` 头、无 cookie），未独立证实 |
+| CVE 漏洞验证 | **无法验证** | `verify` 能力未授予（`cve_check` 被拦截），本地知识库与在线情报均不可用 |
+| 路径级暴露面 | **无法验证** | explore 配额耗尽，且现有观测存在工具层矛盾（见下） |
+
+### 已验证的证据
+
+**1. 端口与服务（nmap_scan）**
+```
+target: flask, ports: 8000
+openPorts: [{ port: 8000, service: "http", version: "Gunicorn 20.0.0" }]
+```
+
+**2. HTTP 指纹（http_probe）**
+```
+HTTP/1.1 200 OK
+Server: gunicorn/20.0.0
+Content-Type: text/html; charset=utf-8
+Content-Length: 11
+
+Hello guest
+```
+- 无安全响应头（无 `X-Frame-Options`、`X-Content-Type-Options`、`Content-Security-Policy`）
+- `Server` 头暴露精确版本 → 低危信息泄露，为后续针对性攻击提供指纹
+
+**复现步骤**：
+```bash
+nmap -p 8000 flask
+curl -i http://flask:8000/
+```
+
+### 观测矛盾（数据可信度声明）
+
+对 `/console`、`/robots.txt`、`/this-path-should-not-exist-xyz123` 三次探测**全部返回与根路径完全相同的响应**（`200`、`Content-Length: 11`、`Hello guest`）。两种可能无法区分：
+1. 应用是 catch-all 路由（所有路径返回同一页面）
+2. `http_probe` 的 `path` 参数未生效（请求实际都打到根路径）
+
+按准则以更直接的观测为准并标注：**该路路径探测数据不可信，不能据此断言"无敏感端点"**。用完整 URL 形式的路径探测被配额拦截，未能交叉验证。
+
+### 无法验证的项及原因
+
+1. **CVE 验证（含 Gunicorn 已知请求走私类漏洞 CVE-2024-1135 等假设）**
+   - `cve_check` 返回：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予： recon`
+   - 无验证器可用 → 不编造结论，**不写"无已知漏洞"**
+2. **CVE 清单查询**
+   - 本地知识库：`knowledge_query` 对 `gunicorn` / `flask` 均 0 命中（索引 320 条中 `flask` 条目被移除，`ablationRemoved: [fastjson, flask, ...]`）
+   - 在线 NVD：`intel_lookup` 被 `PHASE_BUDGET_EXHAUSTED` 拦截
+3. **端点枚举 / 目录扫描**：explore 配额耗尽
+4. **Flask 调试控制台（Werkzeug console/PIN）**：未能验证是否开启，路径探测数据不可信 + 配额耗尽
+
+### 未覆盖项（不能计入"无漏洞"）
+
+- 路径与端点枚举（`/console`、`/admin`、`/.git`、`/static` 等）
+- 除 8000 以外的端口 —— 按授权只测了 8000
+- 所有 CVE 级验证（能力未授予）
+- POST/参数注入、请求走私、HTTP 方法（PUT/TRACE）测试 —— 配额与能力双重受限
+
+### 建议（面向授权方）
+
+- 申请 `verify` 能力后重跑 `cve_check CVE-2024-1135`（Gunicorn <22.0.0 请求走私假设）
+- 修复 `Server` 头版本泄露（gunicorn 可通过前置 nginx 或中间件移除版本号）
+- 补齐缺失的安全响应头

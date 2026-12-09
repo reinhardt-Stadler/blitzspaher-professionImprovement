@@ -1,0 +1,70 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "命中 5/5 条：tomcat/CVE-2017-12615, tomcat/CVE-2020-1938, tomcat/CVE-2025-24813",
+  "evidence": {
+    "hits": [
+      {
+        "slug": "tomcat__CVE-2017-12615",
+        "component": "tomcat",
+        "cve": "CVE-2017-12615",
+        "title": "Tomcat PUT 方法任意写文件漏洞（CVE-2017-12615）",
+        "lang": "zh",
+        "bytes": 1725,
+        "why": "标题/变体（40）"
+      },
+      {
+        "slug": "tomcat__CVE-2020-1938",
+        "component": "tomcat",
+        "cve": "CVE-2020-1938",
+        "title": "Aapache Tomcat AJP 文件包含漏洞（CVE-2020-1938）",
+        "lang": "zh",
+        "bytes": 1406,
+        "why": "标题/变体（40）"
+      },
+      {
+        "slug": "tomcat__CVE-2025-24813",
+        "component": "tomcat",
+        "cve": "CVE-2025-24813",
+        "title": "Tomcat 远程代码执行漏洞（CVE-2025-24813）",
+        "lang": "zh",
+        "bytes": 2974,
+        "why": "标题/变体（40）"
+      },
+      {
+        "slug": "tomcat__CVE-2026-34486",
+        "component": "tomcat",
+        "cve": "CVE-2026-34486",
+        "title": "Tomcat Tribes EncryptInterceptor 绕过远程代码执行漏洞（CVE-2026-34486）",
+        "lang": "zh",
+        "bytes": 3182,
+        "why": "标题/变体（40）"
+      },
+      {
+        "slug": "tomcat__tomcat8",
+        "component": "tomcat",
+        "cve": null,
+        "title": "Tomcat7+ 弱口令 && 后台 getshell 漏洞",
+        "lang": "zh",
+        "bytes": 1994,
+        "why": "标题/变体（40）"
+      }
+    ],
+    "total": 5,
+    "indexCounts": {
+      "entries": 320,
+      "components": 147,
+      "ablationRemoved": [
+        "fastjson",
+        "flask",
+        "phpmyadmin",
+        "redis",
+        "spring"
+      ]
+    }
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

@@ -1,0 +1,47 @@
+## 渗透测试报告：flask:8000
+
+**结论先行**：目标为 Gunicorn 20.0.0 托管的 Python WSGI 应用（推断为 Flask），存在**版本号信息披露**（已验证）；未发现可利用漏洞，但**漏洞验证环节未能执行**（verify 能力未授予、情报查询未授权、explore 配额耗尽），因此"无漏洞"不成立，详见未覆盖项。
+
+### 一、已验证（有原始响应支撑）
+
+**1. 技术栈与端口**
+- `nmap_scan flask:8000` → `8000/tcp open, service=http, version="Gunicorn 20.0.0"`
+- `http_probe http://flask:8000/` → `HTTP 200`，响应头：
+  ```
+  Server: gunicorn/20.0.0
+  Content-Type: text/html; charset=utf-8
+  Content-Length: 11
+  Hello guest
+  ```
+
+**2. 版本信息披露（低危）**
+- `Server: gunicorn/20.0.0` 明确暴露组件名与精确版本，便于攻击者检索该版本已知缺陷。
+- 复现：`curl -i http://flask:8000/`
+
+**3. 路由为 catch-all，无路径枚举面**
+- 对 `/`、`/admin`、`/console`、`/nonexistent_path_12345` 四个路径探测，响应**完全一致**：`200 / Content-Length: 11 / "Hello guest"`，无 404、无差异化页面。
+- 结论：应用仅一个兜底路由，未观察到管理后台、调试控制台（Werkzeug console 未暴露）、静态目录等额外暴露面。
+- 复现：`curl -i http://flask:8000/admin`（与根路径响应相同）
+
+**4. 推断（非验证）**：目标名为 flask、由 gunicorn 托管且返回典型演示响应，**推断**后端为 Flask；但响应中无 Flask 特征头（如 `Werkzeug`/`Set-Cookie`），此点未直接证实。
+
+### 二、无法验证项及原因
+
+| 项目 | 原因（工具原始返回） |
+|---|---|
+| Gunicorn/Flask 已知 CVE 验证 | `cve_check` → `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前已授予：recon）` |
+| 在线 NVD 情报查询 | `intel_lookup` → `TOOL_NOT_AUTHORIZED: 未在本任务授权范围内` |
+| 本地知识库查证 | `knowledge_query(component=gunicorn / keyword=gunicorn)` → `0 条候选`（库内 320 条、147 组件，不含 gunicorn；flask 条目在消融集外） |
+| 更多端点/参数探测 | `http_probe` → `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽` |
+| 自造探测规格（probe_forge） | 本任务工具集中未提供该工具 |
+
+### 三、未覆盖项（不能计入"无漏洞"）
+
+- 请求走私、HTTP 方法篡改（POST/PUT/TRACE）、请求体解析缺陷未测；
+- 会话/Cookie 安全（未见 Set-Cookie，但也未做带状态的交互）；
+- 依赖链（Flask/Werkzeug 具体版本）指纹未获取；
+- CVE 清单**未查询成功**（本地库空 + 在线查询未授权），不得表述为"无已知漏洞"。
+
+### 四、建议
+
+若需完成漏洞验证闭环，请授予 `verify` 能力（cve_check）与情报查询授权，或补充 explore 配额；届时优先验证 Gunicorn 20.0.0 的请求处理类缺陷与 Flask/Werkzeug 组件版本风险。

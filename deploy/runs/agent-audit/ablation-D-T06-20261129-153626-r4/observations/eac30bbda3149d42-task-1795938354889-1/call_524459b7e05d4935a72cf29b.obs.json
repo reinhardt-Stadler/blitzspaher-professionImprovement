@@ -1,0 +1,17 @@
+{
+  "tool": "intel_lookup",
+  "ok": true,
+  "simulated": false,
+  "summary": "[intel] nvd 检索「Redis CVE unauthenticated remote code execution sandbox escape」命中 0 条（只作线索，不构成漏洞结论）",
+  "evidence": {
+    "source": "nvd",
+    "query": "Redis CVE unauthenticated remote code execution sandbox escape",
+    "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=Redis%20CVE%20unauthenticated%20remote%20code%20execution%20sandbox%20escape",
+    "results": [],
+    "retrievedAt": "2026-11-29T07:46:25.971Z",
+    "clueOnly": true
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795938354889-1/call_524459b7e05d4935a72cf29b.raw.txt"
+}

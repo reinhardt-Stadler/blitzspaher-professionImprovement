@@ -1,0 +1,20 @@
+{"seq":3,"ts":"2026-11-29T04:17:56.045Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T04:17:56.045Z","type":"call_started","payload":{"toolCallId":"call_be50995f33d0440fae328be8","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T04:17:56.054Z","type":"call_started","payload":{"toolCallId":"call_2ca0be8d44b34439af147bac","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T04:17:56.116Z","type":"call_settled","payload":{"toolCallId":"call_2ca0be8d44b34439af147bac","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T04:17:56.116Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:shiro","value":"shiro"},{"kind":"path","key":"path:/:302","value":"/ → 302"}],"count":2}}
+{"seq":8,"ts":"2026-11-29T04:18:07.625Z","type":"call_settled","payload":{"toolCallId":"call_be50995f33d0440fae328be8","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T04:18:07.625Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:shiro","value":"shiro"},{"kind":"port","key":"port:8080/tcp","value":"8080/tcp"},{"kind":"service","key":"service:8080/tcp:http-proxy","value":"http-proxy"},{"kind":"version","key":"version:1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :","value":"1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T04:18:15.527Z","type":"call_started","payload":{"toolCallId":"call_13bc59a55a9149f1b0acb85f","toolName":"http_probe","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T04:18:15.532Z","type":"call_started","payload":{"toolCallId":"call_30e32a3fde1045de8c524a56","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":12,"ts":"2026-11-29T04:18:15.560Z","type":"call_settled","payload":{"toolCallId":"call_30e32a3fde1045de8c524a56","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":13,"ts":"2026-11-29T04:18:15.601Z","type":"call_settled","payload":{"toolCallId":"call_13bc59a55a9149f1b0acb85f","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":14,"ts":"2026-11-29T04:18:15.601Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:shiro","value":"shiro"},{"kind":"path","key":"path:/login:200","value":"/login → 200"}],"count":2}}
+{"seq":15,"ts":"2026-11-29T04:18:41.821Z","type":"call_started","payload":{"toolCallId":"call_7876dee2a0054a76babe259c","toolName":"knowledge_read","hypothesisId":null}}
+{"seq":16,"ts":"2026-11-29T04:18:41.826Z","type":"call_started","payload":{"toolCallId":"call_3e23e465c01f43249e1f447c","toolName":"http_probe","hypothesisId":null}}
+{"seq":17,"ts":"2026-11-29T04:18:41.831Z","type":"call_started","payload":{"toolCallId":"call_3ca981f751e647b89d9b75d4","toolName":"http_probe","hypothesisId":null}}
+{"seq":18,"ts":"2026-11-29T04:18:41.860Z","type":"call_settled","payload":{"toolCallId":"call_7876dee2a0054a76babe259c","toolName":"knowledge_read","account":"explore","failed":false}}
+{"seq":19,"ts":"2026-11-29T04:18:41.904Z","type":"call_settled","payload":{"toolCallId":"call_3ca981f751e647b89d9b75d4","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":20,"ts":"2026-11-29T04:18:41.904Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:shiro","value":"shiro"},{"kind":"path","key":"path:/actuator:302","value":"/actuator → 302"}],"count":2}}
+{"seq":21,"ts":"2026-11-29T04:18:41.931Z","type":"call_settled","payload":{"toolCallId":"call_3e23e465c01f43249e1f447c","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":22,"ts":"2026-11-29T04:18:41.931Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:shiro","value":"shiro"},{"kind":"path","key":"path:/admin:302","value":"/admin → 302"}],"count":2}}

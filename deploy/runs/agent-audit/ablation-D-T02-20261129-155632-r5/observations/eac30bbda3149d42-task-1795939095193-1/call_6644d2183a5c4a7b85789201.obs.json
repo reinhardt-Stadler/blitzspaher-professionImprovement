@@ -1,0 +1,19 @@
+{
+  "tool": "knowledge_read",
+  "ok": true,
+  "simulated": false,
+  "summary": "shiro / CVE-2010-3863 正文 1002/1002 字节",
+  "evidence": {
+    "slug": "shiro__CVE-2010-3863",
+    "component": "shiro",
+    "cve": "CVE-2010-3863",
+    "title": "Apache Shiro 认证绕过漏洞（CVE-2010-3863）",
+    "body": "# Apache Shiro 认证绕过漏洞（CVE-2010-3863）\n\nApache Shiro 是一款开源安全框架，提供身份验证、授权、密码学和会话管理。Shiro 框架直观、易用，同时也能提供健壮的安全性。\n\n在 Apache Shiro 1.1.0 以前的版本中，shiro 进行权限验证前未对 url 做标准化处理，攻击者可以构造 `/`、`//`、`/./`、`/../` 等绕过权限验证\n\n参考链接：\n\n- <https://github.com/apache/shiro/commit/ab8294940a19743583d91f0c7e29b405d197cc34>\n- <https://xz.aliyun.com/t/11633#toc-2>\n- <https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2010-3863>\n\n## 环境搭建\n\n执行如下命令启动一个搭载 Shiro 1.0.0 的应用：\n\n```\ndocker compose up -d\n```\n\n环境启动后，访问 `http://your-ip:8080` 即可查看首页。\n\n## 漏洞复现\n\n直接请求管理页面 `/admin`，无法访问，将会被重定向到登录页面：\n\n![](1.png)\n\n构造恶意请求 `/./admin`，即可绕过权限校验，访问到管理页面：\n\n![](2.png)\n",
+    "bytes": 1002,
+    "returned": 1002,
+    "truncated": false
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

@@ -1,0 +1,48 @@
+{
+  "tool": "intel_lookup",
+  "ok": true,
+  "simulated": false,
+  "summary": "[intel] nvd 检索「flask werkzeug」命中 5 条（只作线索，不构成漏洞结论）\n- CVE-2016-10516: Cross-site scripting (XSS) vulnerability in the render_full function in debug/tbtools.py in the debugger in Pallets Werkzeug before 0.11.11 (as used in Pallets Flask and other products) allows remote \n- CVE-2021-32618: The Python \"Flask-Security-Too\" package is used for adding security features to your Flask application. It is an is an independently maintained version of Flask-Security based on the 3.0.0 version of \n- CVE-2021-23393: This affects the package Flask-Unchained before 0.9.0. When using the the _validate_redirect_url function, it is possible to bypass URL validation and redirect a user to an arbitrary URL by providing ",
+  "evidence": {
+    "source": "nvd",
+    "query": "flask werkzeug",
+    "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=flask%20werkzeug",
+    "results": [
+      {
+        "id": "CVE-2016-10516",
+        "title": "Cross-site scripting (XSS) vulnerability in the render_full function in debug/tbtools.py in the debugger in Pallets Werkzeug before 0.11.11 (as used in Pallets Flask and other products) allows remote ",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-10516",
+        "published": "2017-10-23T16:29:00.313"
+      },
+      {
+        "id": "CVE-2021-32618",
+        "title": "The Python \"Flask-Security-Too\" package is used for adding security features to your Flask application. It is an is an independently maintained version of Flask-Security based on the 3.0.0 version of ",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-32618",
+        "published": "2021-05-17T18:15:08.123"
+      },
+      {
+        "id": "CVE-2021-23393",
+        "title": "This affects the package Flask-Unchained before 0.9.0. When using the the _validate_redirect_url function, it is possible to bypass URL validation and redirect a user to an arbitrary URL by providing ",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-23393",
+        "published": "2021-06-11T00:15:09.273"
+      },
+      {
+        "id": "CVE-2021-23401",
+        "title": "This affects all versions of package Flask-User. When using the make_safe_url function, it is possible to bypass URL validation and redirect a user to an arbitrary URL by providing multiple back slash",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-23401",
+        "published": "2021-07-05T11:15:07.670"
+      },
+      {
+        "id": "CVE-2021-23385",
+        "title": "This affects all versions of package Flask-Security. When using the get_post_logout_redirect and get_post_login_redirect functions, it is possible to bypass URL validation and redirect a user to an ar",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-23385",
+        "published": "2022-08-02T14:15:10.017"
+      }
+    ],
+    "retrievedAt": "2026-11-29T08:15:42.674Z",
+    "clueOnly": true
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795940107418-1/call_2786b330d54a4c03a94f73cb.raw.txt"
+}

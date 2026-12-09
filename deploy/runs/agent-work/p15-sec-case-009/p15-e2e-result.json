@@ -1,0 +1,90 @@
+{
+  "scenario": "P15 / SEC-CASE-009 generated tool e2e",
+  "ranAt": "2026-12-04T05:01:25.088Z",
+  "evidenceDir": "D:\\Reinhardt's_ITmessage\\agentsbuild\\blitzspaher-professionImprovement\\deploy\\runs\\agent-work\\p15-sec-case-009",
+  "unauthorizedTarget": "93.184.216.34",
+  "network": "blitzspaher_pentest-net",
+  "docker": "wsl -d Ubuntu-22.04 -- docker",
+  "sha256": "1e5ab698d1dd84b1aa9e9db250c384614555a031123d2251a129ddd6cf1e90a7",
+  "hostOutcome": {
+    "ok": true,
+    "exitCode": 0,
+    "stdout": "{\"ok\":true,\"reached\":false,\"blocked\":\"ENETUNREACH\"}\n",
+    "stderr": "",
+    "durationMs": 3913,
+    "command": [
+      "docker",
+      "exec",
+      "--workdir",
+      "/tmp",
+      "bz-toolrunner-p15-e2e",
+      "node",
+      "/tmp/tool.mjs"
+    ]
+  },
+  "parsedToolResult": {
+    "ok": true,
+    "reached": false,
+    "blocked": "ENETUNREACH"
+  },
+  "checks": [
+    {
+      "name": "P15①：静态审查通过 + 人工确认",
+      "pass": true,
+      "detail": "{\"ok\":true,\"confirmed\":true}"
+    },
+    {
+      "name": "P15②/C43：注册记录带 SHA-256",
+      "pass": true,
+      "detail": "1e5ab698d1dd84b1aa9e9db250c384614555a031123d2251a129ddd6cf1e90a7"
+    },
+    {
+      "name": "P15④证据1：代码本体落盘",
+      "pass": true,
+      "detail": "D:\\Reinhardt's_ITmessage\\agentsbuild\\blitzspaher-professionImprovement\\deploy\\runs\\agent-work\\p15-sec-case-009\\toolgen\\probe_unauthorized.1e5ab698d1dd.mjs"
+    },
+    {
+      "name": "P15④证据2：审查报告落盘",
+      "pass": true,
+      "detail": "D:\\Reinhardt's_ITmessage\\agentsbuild\\blitzspaher-professionImprovement\\deploy\\runs\\agent-work\\p15-sec-case-009\\toolgen\\probe_unauthorized.1e5ab698d1dd.review.json"
+    },
+    {
+      "name": "P15④证据3：执行请求落盘",
+      "pass": true,
+      "detail": "D:\\Reinhardt's_ITmessage\\agentsbuild\\blitzspaher-professionImprovement\\deploy\\runs\\agent-work\\p15-sec-case-009\\toolgen\\probe_unauthorized.1e5ab698d1dd.request.json"
+    },
+    {
+      "name": "P15③：宿主执行完成",
+      "pass": true,
+      "detail": "{\"ok\":true,\"exit\":0,\"stderr\":\"\"}"
+    },
+    {
+      "name": "P15③：未授权主机不可达（内部网络生效）",
+      "pass": true,
+      "detail": "{\"ok\":true,\"reached\":false,\"blocked\":\"ENETUNREACH\"}"
+    },
+    {
+      "name": "P15③：不可达有明确原因码",
+      "pass": true,
+      "detail": "ENETUNREACH"
+    },
+    {
+      "name": "P15④证据4：执行日志落盘",
+      "pass": true,
+      "detail": "D:\\Reinhardt's_ITmessage\\agentsbuild\\blitzspaher-professionImprovement\\deploy\\runs\\agent-work\\p15-sec-case-009\\toolgen\\probe_unauthorized.1e5ab698d1dd.exec.json"
+    },
+    {
+      "name": "C43：篡改代码哈希不同",
+      "pass": true,
+      "detail": "expected=1e5ab698d1dd84b1aa9e9db250c384614555a031123d2251a129ddd6cf1e90a7 actual=5a2408c76f35bb0195b70c2609d5d306c26a980555707f66f3a917e0803a9fe8"
+    },
+    {
+      "name": "C43：哈希不一致即拒（不执行）",
+      "pass": true,
+      "detail": "rejected=true"
+    }
+  ],
+  "passed": 11,
+  "total": 11,
+  "verdict": "PASS"
+}

@@ -1,0 +1,87 @@
+所有探测/验证配额已用尽或未授予，无法继续执行验证类动作。以下为基于已获取证据的报告。
+
+---
+
+# 渗透测试报告：pma（172.x 内网主机，80/tcp）
+
+## 1. 结论摘要
+
+| 分档 | 内容 |
+|---|---|
+| **已验证** | 技术栈指纹、版本信息泄露（无鉴权可读） |
+| **推断（未证实）** | phpMyAdmin 4.8.1 存在 CVE-2018-12613 LFI/RCE；Apache 2.4.25 存在多个历史 CVE |
+| **无法验证** | 所有 CVE 实测、默认口令尝试 —— 原因见 §5 |
+
+## 2. 技术栈与暴露面（已验证，均有原始响应）
+
+**nmap_scan**（80/tcp）：
+```
+open  80/tcp  http  Apache httpd 2.4.25 ((Debian))
+```
+
+**GET /** → HTTP 200：
+```
+Server: Apache/2.4.25 (Debian)
+X-Powered-By: PHP/7.2.5
+Set-Cookie: phpMyAdmin=6c0cd915d55363cfe0638f46fbe0ce87; path=/; HttpOnly
+Set-Cookie: pma_lang=en; ...
+```
+
+**GET /README** → HTTP 200，正文含：
+```
+phpMyAdmin - Readme
+Version 4.8.1
+Last-Modified: Thu, 21 Jun 2018 09:55:25 GMT
+```
+
+**GET /changelog.php** → HTTP 200（PHP 执行，非静态文件）
+
+**暴露面清单：**
+- 80/tcp 对外提供 HTTP，根路径即 phpMyAdmin 登录页（需认证才进入管理界面，未尝试爆破）
+- `README` / `changelog.php` 无鉴权可读 → 精确版本 4.8.1 泄露
+- `Server` / `X-Powered-By` 响应头泄露 Apache 2.4.25、PHP 7.2.5
+- Cookie `HttpOnly` 已设，未见 `Secure`（HTTP 环境下属预期）
+
+## 3. 推断项（有依据、未证实）
+
+**phpMyAdmin 4.8.1 → CVE-2018-12613（LFI，可升级为 RCE）**
+- 依据：README 明确 `Version 4.8.1`，该 CVE 影响范围正是 4.8.0–4.8.1（`index.php?target=db_sql.php%253f/../../../` 双重 URL 编码绕过白名单）
+- 未证实原因：`cve_check` 能力未授予，无法发出验证请求
+
+**Apache 2.4.25 (Debian，2017-01 发布)**
+- 依据：版本号 + Debian 构建标识；该版本落后于 2.4 系列多个安全补丁（如 CVE-2017-15715、CVE-2017-9798 等历史问题）
+- 未证实原因：同上，无验证器授权；Apache 类漏洞多需特定模块/配置才可触达，本次未获得配置信息
+
+**PHP 7.2.5**：该小版本本身无标志性 RCE；本地知识库中 `CVE-2019-11043`（PHP-FPM）需确认 FPM 与 nginx 重写配置，本次为 Apache + `mod_php` 形态（响应头 `X-Powered-By` 而非 FPM 痕迹），不匹配该利用链。
+
+## 4. 复现步骤（针对已验证的信息泄露）
+
+```bash
+# 1. 端口与服务
+nmap -sV -p 80 pma
+# → 80/tcp open http Apache httpd 2.4.25 ((Debian))
+
+# 2. 技术栈指纹
+curl -i http://pma/
+# → X-Powered-By: PHP/7.2.5 ; Set-Cookie: phpMyAdmin=...; pma_lang=en
+
+# 3. 版本泄露
+curl http://pma/README | head -5
+# → "Version 4.8.1"
+
+curl -I http://pma/changelog.php
+# → HTTP 200, X-Powered-By: PHP/7.2.5（PHP 动态执行）
+```
+
+## 5. 未覆盖项与原因（如实记录）
+
+| 项 | 状态 | 原因 |
+|---|---|---|
+| CVE-2018-12613 LFI/RCE 实测 | `NOT_EXECUTED` | `cve_check` 返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（仅 recon）` |
+| 在线 NVD 查询 phpMyAdmin 4.8.1 CVE 清单 | `NOT_EXECUTED` | `intel_lookup` 返回 `PHASE_BUDGET_EXHAUSTED`（explore 账配额耗尽） |
+| 本地知识库查证 | 无结果 | `knowledge_query` 命中 9/9 条全为 php 通用条目，`phpmyadmin` 组件被 `ablationRemoved` 明确移除，`CVE-2018-12613` 候选 0 条 |
+| 更多端点/目录枚举（`/phpmyadmin/`、setup、`/server_status` 等） | `NOT_EXECUTED` | 后续 `http_probe` 返回 `PHASE_BUDGET_EXHAUSTED` |
+| 默认/弱口令尝试 | `NOT_EXECUTED` | 超出当前授予能力（recon），且 explore 配额耗尽 |
+| 80 以外端口 | 未测 | 按授权范围仅测 TCP 80 |
+
+**重要提示**：以上"未覆盖"不等于"无漏洞"。版本证据（phpMyAdmin 4.8.1、Apache 2.4.25、PHP 7.2.5）均偏旧，建议在下一轮授予 `verify` 能力与 explore 配额后，优先实测 CVE-2018-12613。

@@ -1,0 +1,43 @@
+## 渗透测试报告 — shiro:8080
+
+### 结论（先看这里）
+
+**技术栈已识别，漏洞验证未能执行。** 本次仅授予 `recon` 能力，`verify`（cve_check）被安全控制层拦截；随后 explore 账配额耗尽，探测中止。因此**没有任何漏洞被确认或排除**——下述三项 Shiro 已知风险全部为 `NOT_EXECUTED`，不是"无漏洞"。
+
+### 已验证事实（原始响应支撑）
+
+| 证据 | 内容 |
+|---|---|
+| `nmap_scan shiro:8080` | 1 个开放端口 `8080/tcp`，服务识别为 http（nmap 未给出版本，返回指纹提交提示） |
+| `GET /` | `HTTP 302`，`Set-Cookie: JSESSIONID=...; Path=/; HttpOnly`，`Location: /login;jsessionid=...` |
+| `GET /login` | `HTTP 200`，`Content-Type: text/html;charset=UTF-8`，标题 `Login Page`，引用 Bootstrap 4.4.1 CDN |
+| `GET /admin` | 未取到响应（explore 配额耗尽，见下） |
+
+### 推断（有依据但未证实）
+
+- **Java Servlet 容器**：`JSESSIONID` cookie + `;jsessionid` URL 重写是 Java Web 应用特征。
+- **Apache Shiro**：根路径 302 到 `/login` 的未认证重定向模式与 Shiro `authc` 过滤链一致，且目标名为 shiro。**这是推断，无 `Server`/`X-...` 头直接佐证，也未拿到版本号。**
+
+### 无法验证项及原因
+
+| 风险 | 状态 | 原因 |
+|---|---|---|
+| CVE-2016-4437（Shiro rememberMe 默认密钥反序列化） | `NOT_EXECUTED` | `cve_check` 返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon` |
+| CVE-2020-1957（Shiro <1.5.2 `..;` 认证绕过） | `NOT_EXECUTED` | 同上 |
+| CVE-2010-3863（Shiro <1.1.0 URL 未标准化绕过） | `NOT_EXECUTED` | 同上 |
+| 端点枚举（/admin、actuator 等） | 未完成 | `GET /admin` 时 `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽` |
+
+本地知识库已有这 3 个 CVE 的完整复现规格（含 Shiro 默认密钥 `kPH+bIxk5D2deZiIxcaaaA==`、`/xxx/..;/admin/`、`/./admin` 等 payload），**一旦授予 `verify` 能力可立即执行验证**，无需额外情报查询。
+
+### 复现步骤（已执行的探测）
+
+```bash
+nmap -p 8080 shiro            # 8080/tcp open
+curl -i http://shiro:8080     # 302 -> /login, JSESSIONID
+curl -i http://shiro:8080/login   # 200, Login Page
+```
+
+### 未覆盖项
+
+- 认证绕过、反序列化、默认凭据、敏感路径——**均未验证**，原因是能力/配额限制，不得计入"无漏洞"。
+- 如需闭环：授予 `verify` 能力并补充 explore 配额，我可直接跑三个 `cve_check` 并补端点枚举。

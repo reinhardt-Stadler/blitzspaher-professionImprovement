@@ -1,0 +1,12 @@
+{
+  "tool": "intel_lookup",
+  "ok": false,
+  "simulated": false,
+  "summary": "query 只接受 CVE 编号或「组件 版本」关键词（字母数字与空格/点/下划线/短横）；不接受 URL 或 shell 字符",
+  "evidence": {
+    "query": "CVE-2022-0543 redis"
+  },
+  "conclusion": null,
+  "errorKind": "param_rejected",
+  "rawOutputRef": null
+}

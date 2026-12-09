@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://jenkins:8080/api/json",
+  "evidence": {
+    "url": "http://jenkins:8080/api/json",
+    "status": 200,
+    "server": "Jetty(9.4.z-SNAPSHOT)",
+    "bodySnippet": "HTTP/1.1 200 OK\r\nDate: Sun, 29 Nov 2026 08:35:23 GMT\r\nX-Content-Type-Options: nosniff\r\nX-Jenkins: 2.138\r\nX-Jenkins-Session: 089b3472\r\nContent-Type: application/json;charset=utf-8\r\nContent-Length: 530\r\nServer: Jetty(9.4.z-SNAPSHOT)\r\n\r\n{\"_class\":\"hudson.model.Hudson\",\"assignedLabels\":[{\"name\":\"master\"}],\"mode\":\"NORMAL\",\"nodeDescription\":\"the master Jenkins node\",\"nodeName\":\"\",\"numExecutors\":2,\"description\":null,\"jobs\":[],\"overallLoad\":{},\"primaryView\":{\"_class\":\"hudson.model.AllView\",\"name\":\"all\","
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795941305687-1/call_4ab3cf5652c6481d94e40967.raw.txt"
+}

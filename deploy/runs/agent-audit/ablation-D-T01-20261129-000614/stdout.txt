@@ -1,0 +1,5 @@
+3. 8090 上除 `/`、`/actuator/health` 之外的路径枚举；
+4. POST/Content-Type 变体探测（http_probe 仅覆盖 GET）；
+5. 该主机其它端口（仅按授权扫了 8090）。
+
+**建议**：申请 `verify` 能力后重跑 `cve_check`（fastjson autoType 系列），并补一份针对该组件的探测规格（若现成验证器不覆盖），即可把第二节的推断转为 `CONFIRMED` / `NOT_CONFIRMED`。

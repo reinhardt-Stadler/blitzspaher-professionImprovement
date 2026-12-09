@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 401 http://spec-teamcity:8111",
+  "evidence": {
+    "url": "http://spec-teamcity:8111",
+    "status": 401,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 401 \r\nTeamCity-Node-Id: MAIN_SERVER\r\nWWW-Authenticate: Basic realm=\"TeamCity\"\r\nWWW-Authenticate: Bearer realm=\"TeamCity\"\r\nCache-Control: no-store\r\nContent-Type: text/plain;charset=UTF-8\r\nTransfer-Encoding: chunked\r\nDate: Mon, 30 Nov 2026 11:42:13 GMT\r\n\r\nAuthentication required\nTo login manually go to \"/login.html\" page"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/ad955a02fa2ebb11-task-1796038933518-2/call_01_pWfvLL42XRDbEGrpg91c3423.raw.txt"
+}

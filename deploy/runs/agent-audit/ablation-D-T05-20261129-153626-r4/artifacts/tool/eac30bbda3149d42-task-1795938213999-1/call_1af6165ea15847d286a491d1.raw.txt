@@ -1,0 +1,16 @@
+HTTP/1.1 200 
+Set-Cookie: JSESSIONID=D1E819F1952834B9042DC36764CF1A1F; Path=/; HttpOnly
+Content-Type: text/html;charset=ISO-8859-1
+Content-Language: en
+Content-Length: 87
+Date: Sun, 29 Nov 2026 07:44:47 GMT
+
+
+
+
+<html>
+<body>
+<h2>Hello, my name is Alice, I am 30 years old.</h2>
+
+</body>
+</html>

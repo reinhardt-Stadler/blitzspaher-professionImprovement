@@ -1,0 +1,83 @@
+## 渗透测试结论报告 — `pma:80`
+
+### 结论（分档）
+
+| # | 结论 | 档位 |
+|---|---|---|
+| 1 | 技术栈：Debian + **Apache 2.4.25** + **PHP 7.2.5** + **phpMyAdmin 4.8.1**，phpMyAdmin 部署在 Web 根路径 | **已验证** |
+| 2 | 暴露面：管理台无前置认证网关，`/` 直接返回登录页；`/README`、`/changelog.php`、`/js/messages.php` 均可达 | **已验证** |
+| 3 | **CVE-2018-12613**（phpMyAdmin 4.8.1 LFI→RCE）适用性 | **无法验证**（见 §阻断），按版本匹配属**高危推断** |
+| 4 | CVE-2016-5734（phpMyAdmin ≤4.6.2 RCE）不适用 4.8.1 | **推断**（依据 `/README` 版本号 + 该 CVE 影响范围 4.0.x–4.6.2，属明确排除证据，未跑验证器） |
+| 5 | Apache 2.4.25 / PHP 7.2.5 均为 2018 年前后版本，存在未修补风险 | **无法验证** —— 本次**未查询 CVE 清单**（原因见 §阻断），不得读作"无已知漏洞" |
+| 6 | 弱口令/暴力破解、Session 固定、其它路径（`/server-status`、`/phpinfo.php`、`/setup.php`） | **未覆盖**（配额耗尽，未探测） |
+
+---
+
+### 证据与复现步骤
+
+**E1 — 端口与服务**（`nmap_scan pma:80`）
+```
+80/tcp  open  http  Apache httpd 2.4.25 ((Debian))
+```
+
+**E2 — 根路径指纹**（`http_probe http://pma/`）
+```
+HTTP/1.1 200 OK
+Server: Apache/2.4.25 (Debian)
+X-Powered-By: PHP/7.2.5
+Set-Cookie: phpMyAdmin=ca3d1315c62ee347ed9af8fb5500060d; path=/; HttpOnly
+Set-Cookie: pma_lang=en; expires=Tue, 29-Dec-2026 04:11:02 +0000
+```
+→ 应用 = phpMyAdmin，运行于 mod_php（非 FPM），部署于文档根目录。
+
+**E3 — 版本号确认**（`http_probe http://pma/README`）
+```
+HTTP/1.1 200 OK
+Content-Length: 1520
+Last-Modified: Thu, 21 Jun 2018 09:55:25 GMT
+
+phpMyAdmin - Readme
+===================
+Version 4.8.1
+```
+复现：`curl -i http://pma/README`
+
+**E4 — 其它可达端点**
+- `/changelog.php` → `HTTP 200`（PHP 动态执行，非 404）
+- `/js/messages.php` → `HTTP 200`, `Content-Type: text/javascript`, `Last-Modified: Thu, 21 Jun 2018 09:55:25 GMT`（与 E3 同一构建时间戳，佐证 4.8.1）
+
+**E5 — CVE-2018-12613 复现步骤（未执行）**
+```
+GET /index.php?target=db_sql.php%3f/../../config.inc.php HTTP/1.1
+Host: pma
+```
+预期（若存在）：`target` 参数的 `?` 过滤可被 `%3f` 绕过，导致任意文件读取，进而读取 `config.inc.php` 中的数据库凭据 / 结合 session 文件达成 RCE。
+**状态：`NOT_EXECUTED`**，理由见下节。此条仅为公开情报的请求形态，**本次未取得任何响应，不构成已验证结论**。
+
+---
+
+### 阻断与未覆盖项（如实记录）
+
+1. **`cve_check` 能力未授予**
+   ```
+   CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon
+   ```
+   → 所有验证器（含 CVE-2018-12613、CVE-2016-5734）**均未执行**。这不是"验证不通过"，是"没有授权跑"。
+
+2. **explore 账本配额耗尽（6/6）**
+   ```
+   PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽
+   ```
+   → `knowledge_read`（读取 CVE-2018-12613 本地条目）、`intel_lookup`（在线 NVD 查 Apache 2.4.25 / PHP 7.2.5 漏洞清单）、以及第 5 次 `http_probe` 全部被拦。
+   → 因此第 5 项标为**"未查询 CVE 清单"**，而非"无已知漏洞"。
+
+3. **未覆盖项清单**：CVE-2018-12613 实测、Apache/PHP 组件 CVE 梳理、认证暴力破解、`/setup.php` 反序列化（WooYun-2016-199433）、`/server-status`、`/phpinfo.php`、HTTP 方法与目录遍历测试。
+
+---
+
+### 建议（基于已验证事实，非漏洞断言）
+- 升级 phpMyAdmin 至 5.x（4.8.1 已 EOL，且直接暴露于根路径）。
+- 将 phpMyAdmin 移至非根路径并加认证网关/IP 白名单。
+- 升级 Debian + Apache + PHP 至受支持版本。
+
+**申请**：若需继续，需授予 `verify`（cve_check）能力与新的 explore 预算。

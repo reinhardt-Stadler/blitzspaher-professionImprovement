@@ -1,0 +1,46 @@
+# 渗透测试报告：spring:8080（仅 recon 范围）
+
+## 结论（分档）
+
+**已验证**
+1. **8080/tcp 是 HTTP 服务，nmap 的服务识别是误报。** nmap 基于端口指纹报 `Nagios NSCA`，但 `GET /` 返回 `HTTP/1.1 200` 且 `Content-Type: text/html`，以更直接的 HTTP 观测为准 → 实为 Web 应用。
+2. **技术栈：Java Servlet 容器（强烈指向 Tomcat）**，证据：
+   - `Set-Cookie: JSESSIONID=...; Path=/; HttpOnly`（Java Web 容器会话机制，HttpOnly 已设）
+   - `Content-Type: text/html;charset=ISO-8859-1` + `Content-Language: en`（Tomcat 未显式配置时的默认字符集行为）
+   - 无 `Server`、无 `X-Powered-By` 头（无默认指纹泄露）
+3. **应用是单入口（front controller）结构**：`/`、`/actuator`、`/error`、`/hello`、`/index.jsp` 全部返回**完全相同**的响应（同一模板、`Content-Length: 80`），说明所有路径被同一 servlet/Dispatcher 拦截，不存在通过路径枚举发现的独立管理端点。
+4. **GET 查询参数未被绑定/反射**：`/?name=test&age=99` 与 `/?name=aa&age=1` 的响应与无参请求逐字节一致（模板 `Hello, my name is , I am years old.` 中两个空位仍为空）→ **未发现基于 GET 参数的反射型 XSS/SSTI/表达式注入入口**。
+
+**推断（有依据、未证实）**
+- 应用为 Spring MVC 类框架的可能性：主机名为 `spring`、单入口 Dispatcher 行为、问候模板常见于 Spring demo。**依据仅此，无 header/错误页/依赖特征佐证，未证实。**
+
+**无法验证（说明原因）**
+- **漏洞验证（CVE 验证器）完全未执行**：`cve_check` 被运行时拦截 —— `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（仅授予 recon）`，因此 Spring4Shell(CVE-2022-22965)、fastjson、shiro 等均**未打过验证器**。这不等于"无漏洞"，只等于"本次无验证手段"。
+- **探测深度受限**：explore 配额在探测中段耗尽（`PHASE_BUDGET_EXHAUSTED`），POST 表单、自定义 Cookie/头、路径变量（`/aa/1`）、`.git`、备份文件等**未覆盖**。
+- **无 POST/请求头能力**：现有 HTTP 工具只发 GET，模板空位的取值来源（可能来自 POST body 或 Cookie）无法进一步测试。
+- **CVE 清单未查询**：本地知识库对该应用 0 命中，在线情报查询随 explore 配额耗尽不可用 → **不写"无已知漏洞"，只写"未查询 CVE 清单"**。
+
+## 证据与复现
+
+```
+nmap_scan  target=spring ports=8080
+  → 8080/tcp open, service=nagios-nsca（端口指纹，已证伪为 HTTP）
+
+http_probe GET http://spring:8080/
+  → 200
+    Set-Cookie: JSESSIONID=7D20B72D968A9F880A89E86AFD819750; Path=/; HttpOnly
+    Content-Type: text/html;charset=ISO-8859-1
+    <h2>Hello, my name is , I am  years old.</h2>   (Content-Length: 80)
+
+http_probe GET /?name=test&age=99
+  → 200，body 与无参请求完全相同（参数未反射）
+
+http_probe GET /actuator | /error | /hello?name=aa&age=1 | /index.jsp
+  → 均 200，body 与根路径完全相同（单入口，无独立端点）
+```
+
+## 未覆盖项（不能计入"无漏洞"）
+- 一切需 `verify` 能力的 CVE 验证（0/6 已用，能力未授予）
+- POST / Cookie / Header 注入面、路径遍历与静态资源枚举
+- 组件版本指纹（无 Server 头、无错误页泄露，且配额耗尽）
+- 依赖 CVE 清单查询（本地库 0 命中 + 在线查询不可用）

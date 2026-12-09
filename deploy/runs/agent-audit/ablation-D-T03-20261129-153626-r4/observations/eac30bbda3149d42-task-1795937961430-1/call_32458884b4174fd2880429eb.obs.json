@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://struts2:8080/",
+  "evidence": {
+    "url": "http://struts2:8080/",
+    "status": 200,
+    "server": "Jetty(9.2.11.v20150529)",
+    "bodySnippet": "HTTP/1.1 200 OK\r\nDate: Sun, 29 Nov 2026 07:39:21 GMT\r\nContent-Type: text/html; charset=ISO-8859-1\r\nSet-Cookie: JSESSIONID=3311f557p175151ocq8nkai7v;Path=/\r\nExpires: Thu, 01 Jan 1970 00:00:00 GMT\r\nContent-Length: 1077\r\nServer: Jetty(9.2.11.v20150529)\r\n\r\n\r\n<html>\r\n<head>\r\n   <title>Struts2 Showcase - Fileupload sample</title>\r\n</head>\r\n\r\n<body>\r\n<div class=\"page-header\">\r\n   <h1>Fileupload sample</h1>\r\n</div>\r\n\r\n<div class=\"container-fluid\">\r\n   <div class=\"row-fluid\">\r\n      <div class=\"span12\">\r"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795937961430-1/call_32458884b4174fd2880429eb.raw.txt"
+}

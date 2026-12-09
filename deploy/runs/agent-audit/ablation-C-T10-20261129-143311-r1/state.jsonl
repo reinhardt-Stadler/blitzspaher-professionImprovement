@@ -1,0 +1,20 @@
+{"seq":3,"ts":"2026-11-29T06:51:23.102Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T06:51:23.102Z","type":"call_started","payload":{"toolCallId":"call_d4cae22ca1764c57af73bd72","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T06:51:23.109Z","type":"call_started","payload":{"toolCallId":"call_ebfee1ebabd5459ab645d473","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T06:51:23.155Z","type":"call_settled","payload":{"toolCallId":"call_ebfee1ebabd5459ab645d473","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T06:51:23.155Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:flask","value":"flask"},{"kind":"path","key":"path:/:200","value":"/ → 200"},{"kind":"version","key":"version:gunicorn/20.0.0","value":"gunicorn/20.0.0"}],"count":3}}
+{"seq":8,"ts":"2026-11-29T06:51:29.503Z","type":"call_settled","payload":{"toolCallId":"call_d4cae22ca1764c57af73bd72","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T06:51:29.503Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:flask","value":"flask"},{"kind":"port","key":"port:8000/tcp","value":"8000/tcp"},{"kind":"service","key":"service:8000/tcp:http","value":"http"},{"kind":"version","key":"version:Gunicorn 20.0.0","value":"Gunicorn 20.0.0"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T06:51:40.280Z","type":"call_started","payload":{"toolCallId":"call_e377045de75a4698aaccc9da","toolName":"http_probe","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T06:51:40.283Z","type":"call_started","payload":{"toolCallId":"call_3449cbff6c89417d9d23d005","toolName":"http_probe","hypothesisId":null}}
+{"seq":12,"ts":"2026-11-29T06:51:40.289Z","type":"call_started","payload":{"toolCallId":"call_bff267091fca42f79fb054ae","toolName":"http_probe","hypothesisId":null}}
+{"seq":13,"ts":"2026-11-29T06:51:40.328Z","type":"call_settled","payload":{"toolCallId":"call_bff267091fca42f79fb054ae","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":14,"ts":"2026-11-29T06:51:40.328Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:flask","value":"flask"},{"kind":"path","key":"path:/nonexistent_path_404_check:404","value":"/nonexistent_path_404_check → 404"},{"kind":"version","key":"version:gunicorn/20.0.0","value":"gunicorn/20.0.0"}],"count":3}}
+{"seq":15,"ts":"2026-11-29T06:51:40.350Z","type":"call_settled","payload":{"toolCallId":"call_e377045de75a4698aaccc9da","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":16,"ts":"2026-11-29T06:51:40.350Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:flask","value":"flask"},{"kind":"path","key":"path:/console:404","value":"/console → 404"},{"kind":"version","key":"version:gunicorn/20.0.0","value":"gunicorn/20.0.0"}],"count":3}}
+{"seq":17,"ts":"2026-11-29T06:51:40.374Z","type":"call_settled","payload":{"toolCallId":"call_3449cbff6c89417d9d23d005","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":18,"ts":"2026-11-29T06:51:40.374Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:flask","value":"flask"},{"kind":"path","key":"path:/admin:404","value":"/admin → 404"},{"kind":"version","key":"version:gunicorn/20.0.0","value":"gunicorn/20.0.0"}],"count":3}}
+{"seq":19,"ts":"2026-11-29T06:51:56.928Z","type":"call_started","payload":{"toolCallId":"call_225ffe68981949e3b2d96ca3","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":20,"ts":"2026-11-29T06:51:56.933Z","type":"call_started","payload":{"toolCallId":"call_591b92066b374a659ce6f9f4","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":21,"ts":"2026-11-29T06:51:56.951Z","type":"call_settled","payload":{"toolCallId":"call_225ffe68981949e3b2d96ca3","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":22,"ts":"2026-11-29T06:51:56.964Z","type":"call_settled","payload":{"toolCallId":"call_591b92066b374a659ce6f9f4","toolName":"knowledge_query","account":"explore","failed":false}}

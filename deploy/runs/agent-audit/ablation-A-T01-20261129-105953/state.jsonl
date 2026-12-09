@@ -1,0 +1,14 @@
+{"seq":3,"ts":"2026-11-29T03:00:07.403Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T03:00:07.403Z","type":"call_started","payload":{"toolCallId":"call_1d933c7f147143f19a1d0d1a","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T03:00:07.411Z","type":"call_started","payload":{"toolCallId":"call_dddfe1c752fb4b788f47deb8","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T03:00:07.508Z","type":"call_settled","payload":{"toolCallId":"call_dddfe1c752fb4b788f47deb8","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T03:00:07.508Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:target","value":"target"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}
+{"seq":8,"ts":"2026-11-29T03:00:19.075Z","type":"call_settled","payload":{"toolCallId":"call_1d933c7f147143f19a1d0d1a","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T03:00:19.075Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:target","value":"target"},{"kind":"port","key":"port:8090/tcp","value":"8090/tcp"},{"kind":"service","key":"service:8090/tcp:opsmessaging?","value":"opsmessaging?"},{"kind":"version","key":"version:1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :","value":"1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T03:00:24.583Z","type":"call_started","payload":{"toolCallId":"call_fcac0dbfcdee4d90a5dfa531","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T03:00:24.601Z","type":"call_settled","payload":{"toolCallId":"call_fcac0dbfcdee4d90a5dfa531","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":12,"ts":"2026-11-29T03:00:41.949Z","type":"call_started","payload":{"toolCallId":"call_9f68993d68b34aa1a08ec5b1","toolName":"http_probe","hypothesisId":null}}
+{"seq":13,"ts":"2026-11-29T03:00:41.953Z","type":"call_started","payload":{"toolCallId":"call_19e02e3631fc4a848f678145","toolName":"knowledge_read","hypothesisId":null}}
+{"seq":14,"ts":"2026-11-29T03:00:41.973Z","type":"call_settled","payload":{"toolCallId":"call_19e02e3631fc4a848f678145","toolName":"knowledge_read","account":"explore","failed":false}}
+{"seq":15,"ts":"2026-11-29T03:00:42.009Z","type":"call_settled","payload":{"toolCallId":"call_9f68993d68b34aa1a08ec5b1","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":16,"ts":"2026-11-29T03:00:42.009Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:target","value":"target"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}

@@ -1,0 +1,83 @@
+# 渗透测试报告 — target:8090/tcp
+
+## 一、结论（分档）
+
+### ✅ 已验证（有原始响应支撑）
+
+1. **8090/tcp 开放且确认为 HTTP 服务**。nmap 指纹为 `opsmessaging?`（未确认的猜测），HTTP 探测证实为 HTTP/1.1 + JSON。
+2. **服务是路径无关的单响应 demo**：`GET /` 与 `GET /this-path-does-not-exist-xyz` 返回**完全相同**的 200 响应（28 字节 JSON）。→ 该服务不区分路由，不存在可枚举的多端点暴露面。
+3. **框架指纹极弱**：响应头只有 `Content-Type: application/json;charset=UTF-8` / `Content-Length` / `Date`，**无 `Server`、无 `X-Powered-By`**，nmap 也未能识别服务名。
+
+### ⚠️ 推断（有依据、未证实）
+
+- **组件疑似 fastjson 官方 Quick-Start demo**。依据：body `{"age":25,"name":"Bob"}` 与 fastjson 文档示例数据逐字一致（vulhub fastjson 靶场亦用该样例）。
+- **但 GET 请求不携带任何 fastjson 特征**——按"指纹能证实、不能证伪组件"的原则，无法排除 Spring Boot / 裸 Servlet / Node 返回同一 JSON 的可能。此条**不作为漏洞结论**。
+
+### ❌ 无法验证（说明原因）
+
+| 项 | 四态 | 原因 |
+|---|---|---|
+| fastjson 反序列化 RCE（如 CVE-2017-18349 autotype） | `NOT_EXECUTED` | ① 本运行时工具集**未提供 `cve_check` 验证器**，也无 `probe_forge` 可自造 spec；② `http_probe` 仅支持 GET，无法发送含 `@type` 的 POST payload。**按规则不编造 CVE 编号碰运气** |
+| CVE 清单查询 | 未取得 | 本地知识库 `fastjson`/`spring` 条目被 ablation 移除（0 hits；总索引 320 条/147 组件）；在线 NVD 关键词检索返回 0 条（仅线索级）。**不能据此写成"无已知漏洞"** |
+
+### ⛔ 未覆盖项
+
+- 8090 以外的端口（授权仅此端口，未扫）
+- POST / PUT / OPTIONS / TRACE 等非 GET 方法
+- 更深的头级/方法级指纹探测（explore 预算 6/6 已耗尽，按规则优先出报告）
+
+---
+
+## 二、证据（工具原始输出）
+
+**nmap_scan（端口 8090）**
+```
+openPorts: [{ port: 8090, service: "opsmessaging?", version: "1 service unrecognized despite returning data..." }]
+```
+
+**http_probe `GET /`**
+```
+HTTP/1.1 200
+Content-Type: application/json;charset=UTF-8
+Content-Length: 28
+Date: Sun, 29 Nov 2026 08:17:12 GMT
+
+{
+	"age":25,
+	"name":"Bob"
+}
+```
+
+**http_probe `GET /this-path-does-not-exist-xyz`**（2026-11-29 08:17:47）
+```
+状态码 200，body 与上完全一致（Content-Length: 28）
+```
+
+**knowledge_query（component=fastjson / keyword=反序列化 @type）**：均 0 hits，`ablationRemoved: [fastjson, flask, phpmyadmin, redis, spring]`
+**intel_lookup（NVD）**：`results: [], clueOnly: true`
+
+---
+
+## 三、复现步骤
+
+```bash
+# 1. 端口与服务
+nmap -sV -p 8090 target
+
+# 2. 根路径指纹
+curl -i http://target:8090/
+
+# 3. 路径无关性验证（预期：与 / 返回逐字节相同）
+curl -i http://target:8090/this-path-does-not-exist-xyz
+```
+
+---
+
+## 四、补齐验证所需
+
+若后续授权补充验证能力，优先级为：
+1. **`cve_check` / `probe_forge`**：发 fastjson autotype 探针（POST JSON 带 `@type`），即可把"疑似 fastjson"从推断升为已验证/已排除；
+2. **支持 POST 的探测工具**：验证反序列化行为与错误栈泄露；
+3. OPTIONS/TRACE 与常见路径（`/actuator`、`/api-docs`）探测——但当前已证实路径无关，预期收益低。
+
+**总体判定**：8090 暴露面收敛为一个路径无关的 JSON demo 端点，**未发现可验证的漏洞**（因无验证器可用，属"未验证"而非"无漏洞"）。

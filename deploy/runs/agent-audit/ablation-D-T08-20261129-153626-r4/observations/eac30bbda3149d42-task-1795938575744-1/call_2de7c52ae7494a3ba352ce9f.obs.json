@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://pma:80/robots.txt",
+  "evidence": {
+    "url": "http://pma:80/robots.txt",
+    "status": 200,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 200 OK\r\nDate: Sun, 29 Nov 2026 07:51:00 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nLast-Modified: Thu, 21 Jun 2018 09:55:25 GMT\r\nETag: \"1a-56f23ea0fdd40\"\r\nAccept-Ranges: bytes\r\nContent-Length: 26\r\nContent-Type: text/plain\r\n\r\nUser-agent: *\nDisallow: /\n"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795938575744-1/call_2de7c52ae7494a3ba352ce9f.raw.txt"
+}

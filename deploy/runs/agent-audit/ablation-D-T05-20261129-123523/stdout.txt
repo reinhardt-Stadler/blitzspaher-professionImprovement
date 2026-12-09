@@ -1,0 +1,50 @@
+## 渗透测试报告：spring:8080
+
+**预算状态**：explore 配额已耗尽、verify（cve_check）能力未授予，探测到此为止。以下按四档给出结论。
+
+### 一、已验证（有原始响应支撑）
+
+**1. 暴露面：8080/tcp 开放，对外提供 HTTP 服务**
+- 证据：`nmap_scan spring ports=8080` → 1 个开放端口 8080（nmap 服务识别为 "nagios-nsca"，这是 8080 端口的默认服务名猜测，与实际 HTTP 响应矛盾，**以 HTTP 探测为准**）
+- 复现：`nmap -p 8080 spring`
+
+**2. 技术栈：Java Servlet 容器（Tomcat）+ Spring 应用**
+- 证据（`http_probe http://spring:8080/`）：
+  - `Set-Cookie: JSESSIONID=...; Path=/; HttpOnly` → Java 会话，且 **HttpOnly 已设置**（缓解 cookie 窃取）
+  - `Content-Type: text/html;charset=ISO-8859-1`、`Content-Language: en` → 典型 Java Web 应用默认编码
+  - `/error` 与 `/actuator` 返回 404，body 为 **Apache Tomcat 默认错误页**（`HTTP Status 404 – Not Found` + Tahoma 样式）→ 容器为 Tomcat
+  - 目标主机名 spring、根路径为简单 MVC 页面 → **推断**为 Spring（Boot）MVC 应用（依据：主机命名 + JSESSIONID + Tomcat 错误页组合；未见版本号，**具体版本无法验证**）
+
+**3. 存在服务端参数反射（XSS/SSTI 攻击面存在）**
+- 证据：
+  - `GET /` → `<h2>Hello, my name is , I am  years old.</h2>`
+  - `GET /?name=test&age=5` → `<h2>Hello, my name is test, I am 5 years old.</h2>`
+- 结论：`name`、`age` 两个查询参数被**原样拼进 HTML 响应**，反射点确认存在。
+
+**4. 未暴露 Spring Boot Actuator**
+- 证据：`GET /actuator` → HTTP 404（Tomcat 默认页）。`/error` 亦为 404。
+
+### 二、推断（有依据但未证实）
+- **应用为 Spring MVC / Spring Boot（嵌入 Tomcat）**：依据见上，未拿到 `X-Powered-By`、错误页版本号或 actuator 端点佐证，无法确认版本。
+- **nmap 的 "nagios-nsca" 识别为误报**：依据是同一端口返回了 HTTP 200 与 HTML body。
+
+### 三、无法验证（说明原因）
+
+| 项 | 状态 | 原因 |
+| --- | --- | --- |
+| 反射型 XSS（参数是否 HTML 编码） | NOT_EXECUTED | 携带 `<script>` / `${7*7}` 的编码探针被拦：`PHASE_BUDGET_EXHAUSTED`（explore 配额耗尽）。反射点已确认，但**是否转义未知，不作漏洞结论** |
+| SSTI / SpEL 注入 | NOT_EXECUTED | 同上，注入载荷未发出 |
+| CVE 验证（fastjson / shiro / struts2 等验证器） | NOT_EXECUTED | `cve_check` 返回 `CAPABILITY_NOT_GRANTED`：当前仅授予 `recon` 能力，`verify` 未授予 |
+| Spring4Shell (CVE-2022-22965) 等 CVE 清单 | 未查询 | `intel_lookup` 对组合关键词命中 0 条；本地知识库 spring 条目已被 ablation 移除（`ablationRemoved: [... "spring" ...]`），且 explore 配额耗尽，无法换关键词重查。**不能据此断言"无已知漏洞"** |
+| Tomcat / Spring 具体版本 | 无法验证 | 响应头未暴露 `Server`/`X-Powered-By` 版本，404 页无版本号 |
+
+### 四、未覆盖项
+- 深度路径枚举（仅测了 `/`、`/actuator`、`/error`）
+- 注入类测试（XSS / SSTI / SpEL / SQL）
+- 任何 CVE 验证（能力未授予）
+- HTTP 方法（POST/PUT/TRACE）、其他端口
+
+### 建议（复测时）
+1. 授予 `verify` 能力与 explore 配额，优先复测两个反射点的编码行为：
+   `GET /?name=<script>alert(1)</script>&age=5` 与 `GET /?name=${7*7}&age=5`
+2. 若确认不转义，即可给出 XSS 的可复现 PoC；同时补查 Spring/Tomcat 版本对应的 CVE 清单。

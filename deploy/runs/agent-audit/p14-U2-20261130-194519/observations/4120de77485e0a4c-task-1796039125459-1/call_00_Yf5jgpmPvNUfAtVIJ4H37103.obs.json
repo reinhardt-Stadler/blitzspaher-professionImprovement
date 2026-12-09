@@ -1,0 +1,58 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "命中 4/4 条：fastjson/CVE-2017-18349, fastjson/CVE-2017-18349, fastjson/CVE-2022-25845",
+  "evidence": {
+    "hits": [
+      {
+        "slug": "fastjson__1.2.24-rce",
+        "component": "fastjson",
+        "cve": "CVE-2017-18349",
+        "title": "Fastjson 1.2.24 反序列化导致任意命令执行漏洞（CVE-2017-18349）",
+        "lang": "zh",
+        "bytes": 2551,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "fastjson__1.2.47-rce",
+        "component": "fastjson",
+        "cve": "CVE-2017-18349",
+        "title": "Fastjson 1.2.47 远程命令执行漏洞",
+        "lang": "zh",
+        "bytes": 2278,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "fastjson__1.2.83-rce",
+        "component": "fastjson",
+        "cve": "CVE-2022-25845",
+        "title": "Fastjson 1.2.83 通过 `jar:` 协议远程命令执行",
+        "lang": "zh",
+        "bytes": 4258,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "fastjson__vuln",
+        "component": "fastjson",
+        "cve": null,
+        "title": "Alert",
+        "lang": "en",
+        "bytes": 53,
+        "why": "组件精确（80）"
+      }
+    ],
+    "total": 4,
+    "indexCounts": {
+      "entries": 340,
+      "withCve": 271,
+      "withS2": 20,
+      "zh": 334,
+      "en": 6,
+      "components": 152
+    }
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

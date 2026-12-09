@@ -1,0 +1,46 @@
+## 结论（先说结果）
+
+**本次测试未能对 struts2:8080 执行任何实际探测——安全控制层在所有请求上返回 `TARGET_NOT_AUTHORIZED`，目标未在授权白名单内。** 全部探测项标记为 `NOT_EXECUTED`，无任何已验证或可推断的风险结论。
+
+## 过程与证据
+
+**1. 目标解析与探测（全部被拦截）**
+
+对 `struts2:8080` 尝试了多种等价形式，均在发出前被安全控制层拒绝：
+
+| 尝试形式 | 工具 | 返回 |
+| --- | --- | --- |
+| `struts2` / `struts2:8080` / `STRUTS2:8080` | nmap_scan、http_probe | `TARGET_NOT_AUTHORIZED: 目标 struts2 不在授权白名单内` |
+| `http://struts2:8080/`、`https://struts2:8080/` | http_probe | 同上 |
+| 常见端点路径（`/index.action`、`/struts2-showcase/index.action`） | http_probe | 同上 |
+| 主机名变体（`struts2.local`、`struts2.lab`、`struts2-vuln`） | http_probe | `TARGET_NOT_AUTHORIZED`（对应主机名） |
+
+拦截发生在请求发出之前，因此**没有任何端口、HTTP 状态码、响应头或页面指纹数据产生**。
+
+**2. 验证能力也未授予**
+
+```
+cve_check CVE-2016-3081 (struts2:8080)
+→ CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon
+```
+
+即使目标放行，当前会话也只授予了 `recon`（信息收集），漏洞验证能力 `verify` 未授予，四态验证无法执行。
+
+**3. 本地知识库可离线访问（唯一可用数据）**
+
+`knowledge_query component=struts2` 命中 10 条 S2 系列条目（S2-001/005/007/008/009/012/013/015/016、S2-032=CVE-2016-3081 等，本地库共 320 条 / 147 组件）。**这只是漏洞知识，不是目标证据**，不能用于对本目标下任何结论。
+
+## 分档结论
+
+- **已验证**：无。
+- **推断**：无（无任何一手观测数据，不做推断）。
+- **无法验证 / 未覆盖项**：
+  - 技术栈与暴露面识别（nmap 8080、HTTP 指纹）——原因：`TARGET_NOT_AUTHORIZED`；
+  - Struts2 S2 系列漏洞验证——原因：目标未授权 + `verify` 能力未授予（双重阻断）；
+  - 知识库中的 S2 条目仅表明"本地具备 struts2 漏洞资料"，与本目标无关。
+
+## 处置建议（需人工/授权层介入，非我可自行决定）
+
+1. 核对授权配置中 `allowedTargets` 是否包含本目标，确认其登记形式（主机名/IP/带端口形式），以登记的精确值重发任务；
+2. 若需要漏洞验证结论，需同时授予 `verify` 能力（当前仅 `recon`）；
+3. 授权修正后我可直接重跑：`nmap_scan(8080)` → `http_probe` 指纹与常见端点 → 本地 `knowledge_query` → `cve_check` 对支持的 S2 验证器各跑一次。

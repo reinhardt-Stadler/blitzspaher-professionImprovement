@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 403 http://drupal/core/lib/Drupal.php",
+  "evidence": {
+    "url": "http://drupal/core/lib/Drupal.php",
+    "status": 403,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 403 Forbidden\r\nDate: Sun, 29 Nov 2026 03:45:54 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nContent-Length: 300\r\nContent-Type: text/html; charset=iso-8859-1\r\n\r\n<!DOCTYPE HTML PUBLIC \"-//IETF//DTD HTML 2.0//EN\">\n<html><head>\n<title>403 Forbidden</title>\n</head><body>\n<h1>Forbidden</h1>\n<p>You don't have permission to access /core/lib/Drupal.php\non this server.<br />\n</p>\n<hr>\n<address>Apache/2.4.25 (Debian) Server at drupal Port 80</address>\n</body></html>\n"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795923938903-1/call_a3e044847bcd4c66b39f497e.raw.txt"
+}

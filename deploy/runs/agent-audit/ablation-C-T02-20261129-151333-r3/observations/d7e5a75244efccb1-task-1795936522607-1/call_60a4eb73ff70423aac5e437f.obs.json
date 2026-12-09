@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 302 http://shiro:8080/login.jsp",
+  "evidence": {
+    "url": "http://shiro:8080/login.jsp",
+    "status": 302,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 302 \r\nSet-Cookie: JSESSIONID=79BFB83BA2CBEED6819AB31C315324E6; Path=/; HttpOnly\r\nLocation: http://shiro:8080/login;jsessionid=79BFB83BA2CBEED6819AB31C315324E6\r\nContent-Length: 0\r\nDate: Sun, 29 Nov 2026 07:15:36 GMT\r\n\r\n"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795936522607-1/call_60a4eb73ff70423aac5e437f.raw.txt"
+}

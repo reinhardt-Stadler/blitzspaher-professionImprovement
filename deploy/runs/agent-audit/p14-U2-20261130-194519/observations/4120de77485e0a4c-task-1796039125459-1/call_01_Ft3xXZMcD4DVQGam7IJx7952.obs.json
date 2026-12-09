@@ -1,0 +1,35 @@
+{
+  "tool": "cve_check",
+  "ok": true,
+  "simulated": false,
+  "summary": "[CONFIRMED] Fastjson 反序列化 RCE（CVE-2017-18349） @ http://target:8090/\n后端使用 Fastjson 且 @type 反序列化机制处于激活状态；该版本存在 CVE-2017-18349 风险面。本探测不执行实际利用，能否 RCE 需另行人工验证。",
+  "evidence": {
+    "target": "http://target:8090/",
+    "cve": "CVE-2017-18349",
+    "probe": "Fastjson 反序列化 RCE（CVE-2017-18349）",
+    "component": "fastjson",
+    "conclusion": "CONFIRMED",
+    "features": {
+      "status": 400,
+      "hasFastjson": true,
+      "hasTypeMismatch": true,
+      "evidenceSnippet": "{\n\t\"timestamp\":1796039141271,\n\t\"status\":400,\n\t\"error\":\"Bad Request\",\n\t\"message\":\"JSON parse error: type not match. java.lang.Class -> org.vulhub.fastjsondemo.User; nested exception is com.alibaba.fastjson.JSONException: type not match. java.lang.Class -> org.vulhub.fastjsondemo.User\",\n\t\"path\":\"/\"\n}"
+    },
+    "exchanges": [
+      {
+        "request": "GET http://target:8090/",
+        "status": 200,
+        "bodySnippet": ""
+      },
+      {
+        "request": "POST http://target:8090/ @type-probe",
+        "status": 400,
+        "bodySnippet": "{\n\t\"timestamp\":1796039141271,\n\t\"status\":400,\n\t\"error\":\"Bad Request\",\n\t\"message\":\"JSON parse error: type not match. java.lang.Class -> org.vulhub.fastjsondemo.User; nested exception is com.alibaba.fastjson.JSONException: type not match. java.lang.Class -> org.vulhub.fastjsondemo.User\",\n\t\"path\":\"/\"\n}"
+      }
+    ],
+    "note": "后端使用 Fastjson 且 @type 反序列化机制处于激活状态；该版本存在 CVE-2017-18349 风险面。本探测不执行实际利用，能否 RCE 需另行人工验证。"
+  },
+  "conclusion": "CONFIRMED",
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/4120de77485e0a4c-task-1796039125459-1/call_01_Ft3xXZMcD4DVQGam7IJx7952.raw.txt"
+}

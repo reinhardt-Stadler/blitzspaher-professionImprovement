@@ -1,0 +1,5 @@
+curl -i http://target:8090/         # → 200, application/json, {"age":25,"name":"Bob"}
+curl -i http://target:8090/actuator # → 同根路径响应
+```
+
+**要完成漏洞验证，需要授予 `verify` 能力**（`cve_check`）；授予后我可立即对 fastjson 假设跑验证器。

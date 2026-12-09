@@ -1,0 +1,39 @@
+## 渗透测试结论报告：redis:6379
+
+### 一、已验证（有原始证据）
+
+| 项 | 结论 | 证据 |
+|---|---|---|
+| 端口/服务 | `6379/tcp` 开放，服务为 **Redis key-value store 4.0.14** | `nmap_scan redis 6379` → `openPorts: [{port: 6379, service: "redis", version: "Redis key-value store 4.0.14"}]` |
+| 协议确认 | 该端口按 RESP（Redis 序列化协议）应答，不是 HTTP | `http_probe redis:6379` → curl 报 `Received HTTP/0.9 when not allowed`——对端对 HTTP 请求返回了非 HTTP 的原始应答，与 Redis 错误应答（`-ERR ...`）的特征一致 |
+
+**复现步骤**：
+```bash
+nmap -sV -p 6379 redis        # → Redis 4.0.14
+curl -sS -i http://redis:6379/ # → curl: (1) Received HTTP/0.9 when not allowed
+```
+
+### 二、推断（有依据但未证实）
+
+- **版本过期风险**：Redis 4.0.14 属 4.0 老旧分支（2018 年后基本停更），存在后续公开修复的安全缺陷（如 CVE-2022-0543 Lua 沙箱逃逸——该 CVE 实际依赖 Debian/Ubuntu 的 `lua-posix` 打包方式，是否适用此目标取决于其发行包构建方式）。依据：nmap 版本指纹。**未证实**，原因见第四节。
+- **可能存在未授权访问**：4.x 部署常未设 `requirepass`，一旦未认证即可 `SLAVEOF` 主从复制写文件、`CONFIG SET dir/dbfilename` 落 cron/SSH key、`EVAL` 执行 Lua。依据：版本 + 端口直接暴露。**未证实**，无法在本任务内发起 RESP 命令验证。
+
+### 三、无法验证项及原因
+
+| 项 | 原因 |
+|---|---|
+| 未授权访问验证（`PING`/`INFO`/`CONFIG GET`） | `http_probe` 只会发 HTTP 请求，无法构造 RESP 内联命令；且 explore 账配额已耗尽（`PHASE_BUDGET_EXHAUSTED`），后续探测被拦截 |
+| CVE 验证（含 CVE-2022-0543） | `cve_check` 被安全控制层拦截：`CAPABILITY_NOT_GRANTED — 能力 verify 未授予（当前仅授予 recon）` |
+| 在线 CVE 情报 | `intel_lookup` 被拦截：`TOOL_NOT_AUTHORIZED — 未在本任务授权范围内` |
+| 本地知识库查证 | 知识库索引中 `redis` 组件条目已被移除（`ablationRemoved: [..., "redis", ...]`），`knowledge_query` 命中 0 条；仅命中一条 celery 相关条目（`celery__celery3_redis_unauth`，讲的是「Redis 未授权时配合 Celery<4.0 Pickle 反序列化 RCE」，属利用链参考，非本目标证据） |
+
+### 四、未覆盖项（不计入"无漏洞"）
+
+1. **Redis 认证状态**（是否 `requirepass`）——缺 RESP 客户端能力 + explore 配额耗尽。
+2. **已知 CVE 逐项验证**——verify 能力未授予，无验证手段，按规矩不拿相近组件的 PoC 硬打。
+3. **数据泄露/写文件影响面**——需认证状态结论作前提。
+4. **主机其他端口**——授权范围仅 TCP 6379，未扫。
+
+### 五、处置建议（基于已验证事实）
+
+- 4.0.14 升级至当前稳定分支；6379 仅对内网/白名单开放，配置 `requirepass` 或 ACL，禁用 `SLAVEOF`/`CONFIG` 对非管理面可用。

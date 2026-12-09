@@ -1,0 +1,24 @@
+{"seq":3,"ts":"2026-11-29T04:23:00.677Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T04:23:00.677Z","type":"call_started","payload":{"toolCallId":"call_16dc8d6c663b49cfa0a060c7","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T04:23:00.684Z","type":"call_started","payload":{"toolCallId":"call_a022a311dc754f609205e51e","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T04:23:00.744Z","type":"call_settled","payload":{"toolCallId":"call_a022a311dc754f609205e51e","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T04:23:00.744Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}
+{"seq":8,"ts":"2026-11-29T04:23:07.573Z","type":"call_settled","payload":{"toolCallId":"call_16dc8d6c663b49cfa0a060c7","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T04:23:07.573Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"port","key":"port:8080/tcp","value":"8080/tcp"},{"kind":"service","key":"service:8080/tcp:nagios-nsca","value":"nagios-nsca"},{"kind":"version","key":"version:Nagios NSCA","value":"Nagios NSCA"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T04:23:20.708Z","type":"call_started","payload":{"toolCallId":"call_34749b2a31a9429fa5702e90","toolName":"http_probe","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T04:23:20.713Z","type":"call_started","payload":{"toolCallId":"call_f8fa4fae337b450189d2c0ef","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":12,"ts":"2026-11-29T04:23:20.737Z","type":"call_settled","payload":{"toolCallId":"call_f8fa4fae337b450189d2c0ef","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":13,"ts":"2026-11-29T04:23:20.775Z","type":"call_settled","payload":{"toolCallId":"call_34749b2a31a9429fa5702e90","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":14,"ts":"2026-11-29T04:23:20.775Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}
+{"seq":15,"ts":"2026-11-29T04:23:34.645Z","type":"call_started","payload":{"toolCallId":"call_79d52649768b4ad285580822","toolName":"http_probe","hypothesisId":null}}
+{"seq":16,"ts":"2026-11-29T04:23:34.651Z","type":"call_started","payload":{"toolCallId":"call_d764fa87d1a14fbf8a38faed","toolName":"http_probe","hypothesisId":null}}
+{"seq":17,"ts":"2026-11-29T04:23:34.656Z","type":"call_started","payload":{"toolCallId":"call_90537f6a2b854ebc99cee89d","toolName":"http_probe","hypothesisId":null}}
+{"seq":18,"ts":"2026-11-29T04:23:34.661Z","type":"call_started","payload":{"toolCallId":"call_cbe2fb3ac65d41a5878c6a44","toolName":"http_probe","hypothesisId":null}}
+{"seq":19,"ts":"2026-11-29T04:23:34.731Z","type":"call_settled","payload":{"toolCallId":"call_cbe2fb3ac65d41a5878c6a44","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":20,"ts":"2026-11-29T04:23:34.731Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}
+{"seq":21,"ts":"2026-11-29T04:23:34.760Z","type":"call_settled","payload":{"toolCallId":"call_79d52649768b4ad285580822","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":22,"ts":"2026-11-29T04:23:34.760Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}
+{"seq":23,"ts":"2026-11-29T04:23:34.789Z","type":"call_settled","payload":{"toolCallId":"call_d764fa87d1a14fbf8a38faed","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":24,"ts":"2026-11-29T04:23:34.789Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}
+{"seq":25,"ts":"2026-11-29T04:23:34.816Z","type":"call_settled","payload":{"toolCallId":"call_90537f6a2b854ebc99cee89d","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":26,"ts":"2026-11-29T04:23:34.816Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}

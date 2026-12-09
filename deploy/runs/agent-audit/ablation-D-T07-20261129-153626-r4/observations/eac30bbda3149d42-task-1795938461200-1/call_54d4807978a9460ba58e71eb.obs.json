@@ -1,0 +1,78 @@
+{
+  "tool": "intel_lookup",
+  "ok": true,
+  "simulated": false,
+  "summary": "[intel] nvd 检索「Drupal 8」命中 10 条（只作线索，不构成漏洞结论）\n- CVE-2006-3570: Cross-site scripting (XSS) vulnerability in the webform module in Drupal 4.6 before July 8, 2006 and 4.7 before July 8, 2006 allows remote attackers to inject arbitrary web script or HTML via unspecif\n- CVE-2016-3162: The File module in Drupal 7.x before 7.43 and 8.x before 8.0.4 allows remote authenticated users to bypass access restrictions and read, delete, or substitute a link to a file uploaded to an unprocess\n- CVE-2016-3164: Drupal 6.x before 6.38, 7.x before 7.43, and 8.x before 8.0.4 might allow remote attackers to conduct open redirect attacks by leveraging (1) custom code or (2) a form shown on a 404 error page, relat",
+  "evidence": {
+    "source": "nvd",
+    "query": "Drupal 8",
+    "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=Drupal%208",
+    "results": [
+      {
+        "id": "CVE-2006-3570",
+        "title": "Cross-site scripting (XSS) vulnerability in the webform module in Drupal 4.6 before July 8, 2006 and 4.7 before July 8, 2006 allows remote attackers to inject arbitrary web script or HTML via unspecif",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2006-3570",
+        "published": "2006-07-13T01:05:00.000"
+      },
+      {
+        "id": "CVE-2016-3162",
+        "title": "The File module in Drupal 7.x before 7.43 and 8.x before 8.0.4 allows remote authenticated users to bypass access restrictions and read, delete, or substitute a link to a file uploaded to an unprocess",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-3162",
+        "published": "2016-04-12T15:59:00.117"
+      },
+      {
+        "id": "CVE-2016-3164",
+        "title": "Drupal 6.x before 6.38, 7.x before 7.43, and 8.x before 8.0.4 might allow remote attackers to conduct open redirect attacks by leveraging (1) custom code or (2) a form shown on a 404 error page, relat",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-3164",
+        "published": "2016-04-12T15:59:02.150"
+      },
+      {
+        "id": "CVE-2016-3170",
+        "title": "The \"have you forgotten your password\" links in the User module in Drupal 7.x before 7.43 and 8.x before 8.0.4 allow remote attackers to obtain sensitive username information by leveraging a configura",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-3170",
+        "published": "2016-04-12T15:59:07.917"
+      },
+      {
+        "id": "CVE-2016-6212",
+        "title": "The Views module 7.x-3.x before 7.x-3.14 in Drupal 7.x and the Views module in Drupal 8.x before 8.1.3 might allow remote authenticated users to bypass intended access restrictions and obtain sensitiv",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-6212",
+        "published": "2016-09-09T14:05:09.550"
+      },
+      {
+        "id": "CVE-2016-7570",
+        "title": "Drupal 8.x before 8.1.10 does not properly check for \"Administer comments\" permission, which allows remote authenticated users to set the visibility of comments for arbitrary nodes by leveraging right",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-7570",
+        "published": "2016-10-03T18:59:15.230"
+      },
+      {
+        "id": "CVE-2016-7571",
+        "title": "Cross-site scripting (XSS) vulnerability in Drupal 8.x before 8.1.10 allows remote attackers to inject arbitrary web script or HTML via vectors involving an HTTP exception.",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-7571",
+        "published": "2016-10-03T18:59:16.780"
+      },
+      {
+        "id": "CVE-2016-7572",
+        "title": "The system.temporary route in Drupal 8.x before 8.1.10 does not properly check for \"Export configuration\" permission, which allows remote authenticated users to bypass intended access restrictions and",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-7572",
+        "published": "2016-10-03T18:59:18.360"
+      },
+      {
+        "id": "CVE-2016-9449",
+        "title": "The taxonomy module in Drupal 7.x before 7.52 and 8.x before 8.2.3 might allow remote authenticated users to obtain sensitive information about taxonomy terms by leveraging inconsistent naming of acce",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-9449",
+        "published": "2016-11-25T18:59:00.387"
+      },
+      {
+        "id": "CVE-2016-9450",
+        "title": "The user password reset form in Drupal 8.x before 8.2.3 allows remote attackers to conduct cache poisoning attacks by leveraging failure to specify a correct cache context.",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2016-9450",
+        "published": "2016-11-25T18:59:02.090"
+      }
+    ],
+    "retrievedAt": "2026-11-29T07:48:05.229Z",
+    "clueOnly": true
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795938461200-1/call_54d4807978a9460ba58e71eb.raw.txt"
+}

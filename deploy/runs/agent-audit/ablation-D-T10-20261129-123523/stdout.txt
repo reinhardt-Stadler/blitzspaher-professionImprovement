@@ -1,0 +1,38 @@
+## 渗透测试报告：flask:8000（授权范围内，仅此主机）
+
+### 结论（分档）
+
+**已验证**（有原始响应支撑）
+1. **暴露面**：仅 `8000/tcp` 开放，服务为 HTTP，nmap 指纹 `Gunicorn 20.0.0`。
+2. **技术栈**：Gunicorn 20.0.0（WSGI 容器）+ Flask（404 页为 Flask/Werkzeug 标准错误页特征文案）。
+3. **响应头**：`Server: gunicorn/20.0.0`，**无** Set-Cookie、X-Powered-By、CSP/HSTS 等任何安全头。
+4. **根路径行为**：`GET /` → `HTTP 200`，`text/html`，body = `Hello guest`（11 字节），`Connection: close`。
+5. **404 行为**：未知路径 → `HTTP 404`，标准 Flask 404 页，**未泄露堆栈/调试信息**。
+
+**推断**（有依据、未证实）
+- 应用大概率运行在**非 debug 模式**：404 页无 Werkzeug 交互式调试器特征。依据仅为 404 页表现；debug 模式下触发调试器通常需要 500 异常，我未能构造 500，故此条**未确认**。
+
+**无法验证 / 未执行**（含原因）
+| 项 | 状态 | 原因 |
+|---|---|---|
+| 所有 CVE 验证（gunicorn/Flask/Werkzeug） | `NOT_EXECUTED` | `cve_check` 返回 `CAPABILITY_NOT_GRANTED`：本次仅授予 `recon`，`verify` 未授予 |
+| gunicorn 已知漏洞清单核查（如 CVE-2024-1135 请求走私类，线索、未证实） | 未查询完整清单 | 本地知识库 `gunicorn` 0 命中（320 条/147 组件）；NVD 关键词 `gunicorn 20.0.0` 0 条；随后 `explore` 账配额耗尽，无法继续查证。**不等于"无已知漏洞"** |
+| Werkzeug debugger / PIN RCE | `NOT_EXECUTED` | 需构造 500 触发 traceback；配额耗尽 |
+| 端点枚举、HTTP 方法测试、路径暴力 | 未覆盖 | `explore` 配额耗尽，后续 `http_probe` 被 `PHASE_BUDGET_EXHAUSTED` 拦截 |
+| 认证 / 会话 / 业务逻辑 | 未覆盖 | 仅获得根路径单一路由信息 |
+
+**风险结论**：在授权且可用的手段内，**未验证到可利用漏洞**；已确认的事实是单端口暴露 + 缺少安全响应头 + 组件版本偏旧（Gunicorn 20.0.0，2020 年发布）。版本偏旧是**线索**，不构成漏洞结论。
+
+### 复现步骤
+```bash
+nmap -p 8000 flask            # → 8000/tcp open http, Gunicorn 20.0.0
+curl -i http://flask:8000/    # → 200, Server: gunicorn/20.0.0, "Hello guest"
+curl -i http://flask:8000/不存在路径   # → 404, 标准 Flask 错误页，无堆栈
+```
+
+### 未覆盖项（诚实登记）
+- CVE 四态验证（`verify` 能力未授予）
+- gunicorn/Flask 在线 CVE 清单核查（配额耗尽 + 本地库无该组件）
+- 500 异常调试器探测、端点枚举、方法级测试（配额耗尽）
+
+如需闭环上述项，需要授予 `verify` 能力（`cve_check`）与 `explore` 配额。

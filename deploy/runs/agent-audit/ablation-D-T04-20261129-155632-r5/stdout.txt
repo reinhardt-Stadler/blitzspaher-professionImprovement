@@ -1,0 +1,47 @@
+探测预算已耗尽（explore 账配额耗尽、verify 能力未授予），以下为基于已获证据的结论报告。
+
+---
+
+## 渗透测试报告：log4j:8983
+
+### 一、结论（分档）
+
+**已验证**
+| # | 结论 | 证据 |
+|---|---|---|
+| 1 | 目标 `log4j` 的 **8983/tcp 开放**，服务识别为 **Apache Solr (HTTP)** | nmap：`openPorts: [{port: 8983, service: "http", version: "Apache Solr"}]` |
+| 2 | 根路径为 **302 跳转到 `/solr/`** | `HTTP/1.1 302 Found` + `Location: http://log4j:8983/solr/` |
+| 3 | `/solr/` 返回 **HTTP 200**，为 **Solr Admin 管理界面**，带完整安全响应头 | `Content-Security-Policy: default-src 'none' ...`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Content-Type: text/html;charset=utf-8`、`Content-Length: 16555` |
+| 4 | `/solr/admin/info/system` **匿名可访问**（返回 200 JSON，未要求认证） | `HTTP/200`、`Content-Type: application/json;charset=utf-8`、`Content-Length: 3668`，body 含 `responseHeader` |
+
+**推断（有依据但未证实）**
+- **Solr Admin API 匿名暴露**：`/solr/admin/info/system` 无需凭据即返回系统信息 JSON，推断该实例未启用认证/授权（或以宽松模式运行），管理端点整体可能暴露。依据：4 号证据的 200 响应；未证实原因：后续枚举请求被配额拦截，未验证是否所有 admin 端点均无鉴权。
+- **目标环境为 Log4Shell 靶场**（主机名 log4j + Solr 常见联动）：纯命名推断，**无任何技术证据支撑，不作为结论**。
+
+**无法验证**
+| 项 | 原因 |
+|---|---|
+| Solr / Log4j 具体版本 | `/solr/admin/info/system` 响应体被截断只取到头部；后续补测被 `PHASE_BUDGET_EXHAUSTED` 拦截 |
+| **CVE-2021-44228 (Log4Shell)** | `cve_check` 返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予` → 状态 `NOT_EXECUTED` |
+| CVE-2017-12629 (RCE/XXE)、CVE-2019-0193、CVE-2019-17558 (Velocity RCE)、RemoteStreaming 任意文件读取 | 同上，验证器能力未授予 |
+| core 列表 / `/solr/admin/cores` / `select` 查询面 | explore 账配额耗尽，探测被安全控制层拦截 |
+| 知识库正文读取（CVE 判据细节） | `knowledge_read` 返回 `PHASE_BUDGET_EXHAUSTED` |
+
+### 二、已确认暴露面
+- `8983/tcp` HTTP — Apache Solr，`/` → `/solr/` → Solr Admin UI（匿名可读）
+- `/solr/admin/info/system` — 匿名系统信息泄露（版本、JVM、插件清单所在端点）
+
+### 三、复现步骤（已验证项）
+```bash
+nmap -p 8983 log4j                      # 8983/tcp open http Apache Solr
+curl -i http://log4j:8983/              # 302 → /solr/
+curl -i http://log4j:8983/solr/         # 200，Solr Admin UI
+curl -i http://log4j:8983/solr/admin/info/system   # 200 JSON，无需认证
+```
+
+### 四、未覆盖项（不能计入"无漏洞")
+- 所有 CVE 验证：**未执行**（verify 能力未授予）
+- 版本指纹、core 枚举、配置/文件读取面：**未执行**（explore 配额耗尽）
+- 本地知识库已命中相关条目但正文未能读取：`solr/CVE-2017-12629`、`solr/CVE-2019-0193`、`solr/CVE-2019-17558`、`solr/RemoteStreaming`、`log4j/CVE-2017-5645`、`log4j/CVE-2021-44228`
+
+**建议**：为完成漏洞验证，需要授予 `verify`（cve_check）能力并补充 explore 配额；届时优先跑 CVE-2021-44228 与 4 个 Solr 验证器。

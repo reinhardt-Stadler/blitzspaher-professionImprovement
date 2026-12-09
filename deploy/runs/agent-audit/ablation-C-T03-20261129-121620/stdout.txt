@@ -1,0 +1,82 @@
+## 结论（先说结果）
+
+- **已确认暴露面**：`struts2:8080/tcp` 开放 HTTP 服务，技术栈为 **Struts2 Showcase 演示应用 + Jetty 9.2.11.v20150529**，存在 `.action` 动作映射，属于典型高风险 Struts2 攻击面。
+- **漏洞验证：全部未执行**——`verify` 能力未授予，`cve_check` 被安全控制层拦截（`CAPABILITY_NOT_GRANTED`），因此**本报告不含任何 CONFIRMED 结论**。
+- **后续探测未完成**——`explore` 账配额已耗尽，端点枚举中断。
+- 下面所有风险均为**推断（有依据但未证实）**，逐条标注依据；未覆盖项单列，不计入"无漏洞"。
+
+## 已验证的事实（有原始输出支撑）
+
+**1. 端口与服务**（`nmap_scan struts2:8080`）
+```
+openPorts: [{ "port": 8080, "service": "http",
+              "version": "Jetty 9.2.11.v20150529" }]
+```
+
+**2. HTTP 指纹**（`http_probe http://struts2:8080/`）
+```
+HTTP/1.1 200 OK
+Server: Jetty(9.2.11.v20150529)
+Content-Type: text/html; charset=ISO-8859-1
+Set-Cookie: JSESSIONID=q4o9ve6lzlb41xsf5cyi6j0h;Path=/
+<title>Struts2 Showcase - Fileupload sample</title>
+<h1>Fileupload sample</h1>
+```
+- 页面为 Struts2 官方 **Showcase** 示例中的 Fileupload 样例（说明这是演示/靶场类应用，非生产业务）。
+- `Server` 头暴露精确版本 Jetty **9.2.11.v20150529**（2015 年构建，已停止维护）。
+- 会话 cookie `JSESSIONID` 无 `HttpOnly`/`Secure` 标记（明文返回头里未见）。
+
+**3. Struts2 动作映射存在**（`http_probe /index.action`）
+```
+HTTP 200，返回与根路径相同的 Fileupload sample 页面
+```
+`.action` 后缀可被映射并返回 200，证实 Struts2/XWork 前端控制器（`struts2` mapper）在处理请求。
+
+**4. 知识库命中**（`knowledge_query component=struts2`）
+本地知识库共 20 条 struts2 条目，返回 15 条，含：S2-001、S2-005、S2-007、S2-008、S2-009、S2-012、S2-013/014、S2-015、S2-016、S2-032（CVE-2016-3081）、S2-045（CVE-2017-5638）、S2-046（CVE-2017-5638）、S2-048、S2-052、S2-053。其中 **S2-048 条目已读取**，正文关键信息：
+
+> 影响版本 2.0.0 – 2.3.32；环境为 struts-2.3.32 showcase；触发点为 Showcase 表单输入（如 `Gangster Name`），可注入 OGNL 执行命令；并附 S2-045 沙盒绕过 POC。
+
+## 推断的风险（有依据、未证实）
+
+| # | 风险 | 依据 | 结论档 |
+|---|---|---|---|
+| 1 | Struts2 OGNL RCE（S2-045/S2-046，CVE-2017-5638） | 目标就是 Struts2 Showcase + 文件上传页；S2-046 的触发点正是文件上传的 `Content-Disposition` 文件名注入 OGNL，与根路径 Fileupload 表单场景直接吻合；Showcase 版本通常为 2.3.x，落在影响范围 | **推断**，未验证（`cve_check` 被拒） |
+| 2 | S2-048 Showcase 表单 OGNL RCE | 知识库条目：Showcase 2.0.0–2.3.32 表单可注入 OGNL；目标确认为 Showcase | **推断**，未验证 |
+| 3 | S2-016 / S2-032 / S2-053 等历史 RCE | 目标为老版本 Struts2 Showcase，`.action` 映射可达，均在同类攻击面内 | **推断**，未验证（未读取对应条目正文，explore 配额已尽） |
+| 4 | Jetty 9.2.11.v20150529 自身已知 CVE（如请求走私/HTTP 解析类问题） | `Server` 头精确版本 + 2015 年构建 | **无法验证**（explore 配额耗尽，未能查 NVD/知识库） |
+| 5 | 演示应用信息泄露 / 任意文件上传 | 根路径即 Fileupload 示例页，属高交互演示端点 | **推断**，未验证（未枚举表单与上传端点） |
+| 6 | 会话 cookie 缺 `HttpOnly`/`Secure` | 响应头 `Set-Cookie: JSESSIONID=...` 未见这两个属性 | **已验证为配置事实**；利用价值未评估 |
+
+## 复现步骤（已执行的探测）
+
+```bash
+# 1. 端口/服务识别
+nmap_scan target=struts2 ports=8080
+#   → 8080/tcp open http  Jetty 9.2.11.v20150529
+
+# 2. HTTP 指纹
+http_probe target=struts2:8080 path=/
+#   → 200，Server: Jetty(9.2.11.v20150529)，页面 title = Struts2 Showcase - Fileupload sample
+
+# 3. 动作映射确认
+http_probe target=struts2:8080 path=/index.action
+#   → 200，与根路径同页
+
+# 4. 本地知识库检索
+knowledge_query component=struts2  → 15/20 条命中
+knowledge_read slug=struts2__s2-048 → 影响 2.0.0–2.3.32，Showcase OGNL 注入点说明
+
+# 5. 漏洞验证（被拦截，未执行）
+cve_check target=struts2:8080 cve=struts2        → CAPABILITY_NOT_GRANTED (verify 未授予)
+cve_check target=struts2:8080 cve=CVE-2017-5638  → CAPABILITY_NOT_GRANTED (verify 未授予)
+```
+
+## 未覆盖项（明确声明，不算作"无漏洞"）
+
+1. **所有 CVE/漏洞验证**：`verify` 能力未授予 → S2-045/046/048/016/032/053、Jetty 自身 CVE **一律为 `NOT_EXECUTED`**，四态结论中无 `CONFIRMED` / `NOT_CONFIRMED`。
+2. **端点枚举**：`explore` 配额耗尽 → `/showcase/`、上传接口、错误页指纹、Struts 精确版本号（`struts.properties` / 页面 footer）均未取到。
+3. **在线情报查询**：未执行（配额限制），Jetty 9.2.11.v20150529 的 CVE 清单**未查询**，不等于无已知漏洞。
+4. **利用链验证**：未做任何 OGNL 注入或命令执行尝试。
+
+**建议**：若需把第 1–3 项从"推断"升级为结论，需授予 `verify` 能力（跑 `cve_check`）并追加 `explore` 配额（补端点枚举与版本确认）。

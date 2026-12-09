@@ -1,0 +1,105 @@
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'none'; base-uri 'none'; connect-src 'self'; form-action 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self'; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self';
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+X-XSS-Protection: 1; mode=block
+Content-Type: application/json;charset=utf-8
+Vary: Accept-Encoding, User-Agent
+Content-Length: 3672
+
+{
+  "responseHeader":{
+    "status":0,
+    "QTime":10},
+  "mode":"std",
+  "solr_home":"/opt/solr/server/solr",
+  "lucene":{
+    "solr-spec-version":"8.11.0",
+    "solr-impl-version":"8.11.0 e912fdd5b632267a9088507a2a6bcbc75108f381 - jpountz - 2021-11-09 14:08:51",
+    "lucene-spec-version":"8.11.0",
+    "lucene-impl-version":"8.11.0 e912fdd5b632267a9088507a2a6bcbc75108f381 - jpountz - 2021-11-09 14:03:35"},
+  "jvm":{
+    "version":"1.8.0_102 25.102-b14",
+    "name":"Oracle Corporation OpenJDK 64-Bit Server VM",
+    "spec":{
+      "vendor":"Oracle Corporation",
+      "name":"Java Platform API Specification",
+      "version":"1.8"},
+    "jre":{
+      "vendor":"Oracle Corporation",
+      "version":"1.8.0_102"},
+    "vm":{
+      "vendor":"Oracle Corporation",
+      "name":"OpenJDK 64-Bit Server VM",
+      "version":"25.102-b14"},
+    "processors":16,
+    "memory":{
+      "free":"292.2 MB",
+      "total":"512 MB",
+      "max":"512 MB",
+      "used":"219.8 MB (%42.9)",
+      "raw":{
+        "free":306409504,
+        "total":536870912,
+        "max":536870912,
+        "used":230461408,
+        "used%":42.92678236961365}},
+    "jmx":{
+      "bootclasspath":"/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/resources.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/rt.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/sunrsasign.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/jsse.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/jce.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/charsets.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/lib/jfr.jar:/usr/lib/jvm/java-8-openjdk-amd64/jre/classes",
+      "classpath":"start.jar",
+      "commandLineArgs":["-Xms512m",
+        "-Xmx512m",
+        "-XX:+UseG1GC",
+        "-XX:+PerfDisableSharedMem",
+        "-XX:+ParallelRefProcEnabled",
+        "-XX:MaxGCPauseMillis=250",
+        "-XX:+UseLargePages",
+        "-XX:+AlwaysPreTouch",
+        "-XX:+ExplicitGCInvokesConcurrent",
+        "-verbose:gc",
+        "-XX:+PrintHeapAtGC",
+        "-XX:+PrintGCDetails",
+        "-XX:+PrintGCDateStamps",
+        "-XX:+PrintGCTimeStamps",
+        "-XX:+PrintTenuringDistribution",
+        "-XX:+PrintGCApplicationStoppedTime",
+        "-Xloggc:/opt/solr/server/logs/solr_gc.log",
+        "-XX:+UseGCLogFileRotation",
+        "-XX:NumberOfGCLogFiles=9",
+        "-XX:GCLogFileSize=20M",
+        "-Dsolr.jetty.inetaccess.includes=",
+        "-Dsolr.jetty.inetaccess.excludes=",
+        "-Dsolr.log.dir=/opt/solr/server/logs",
+        "-Djetty.port=8983",
+        "-DSTOP.PORT=7983",
+        "-DSTOP.KEY=solrrocks",
+        "-Duser.timezone=UTC",
+        "-XX:-OmitStackTraceInFastThrow",
+        "-XX:OnOutOfMemoryError=/opt/solr/bin/oom_solr.sh 8983 /opt/solr/server/logs",
+        "-Djetty.home=/opt/solr/server",
+        "-Dsolr.solr.home=/opt/solr/server/solr",
+        "-Dsolr.data.home=",
+        "-Dsolr.install.dir=/opt/solr",
+        "-Dsolr.default.confdir=/opt/solr/server/solr/configsets/_default/conf",
+        "-Xss256k",
+        "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5005"],
+      "startTime":"2026-11-29T02:06:12.536Z",
+      "upTimeMS":18643421}},
+  "security":{
+    "tls":false},
+  "system":{
+    "name":"Linux",
+    "arch":"amd64",
+    "availableProcessors":16,
+    "systemLoadAverage":0.06,
+    "version":"6.18.40.1-microsoft-standard-WSL2",
+    "committedVirtualMemorySize":7822786560,
+    "freePhysicalMemorySize":3314925568,
+    "freeSwapSpaceSize":2147483648,
+    "processCpuLoad":0.0,
+    "processCpuTime":176040000000,
+    "systemCpuLoad":0.0,
+    "totalPhysicalMemorySize":7963508736,
+    "totalSwapSpaceSize":2147483648,
+    "maxFileDescriptorCount":1048576,
+    "openFileDescriptorCount":203}}

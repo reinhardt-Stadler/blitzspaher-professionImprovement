@@ -1,0 +1,57 @@
+## 结论
+
+**drupal:80 是一台处于「未安装状态」的 Drupal 8 站点**（Apache 2.4.25/Debian + PHP 7.2.3）。已验证的暴露面有 3 项；核心漏洞验证**未能执行**——`verify` 能力未授予，且 `explore` 配额已耗尽，因此下面的风险只能给「推断」档，不能给 `CONFIRMED`。
+
+---
+
+## 已验证（有原始响应）
+
+| # | 发现 | 证据 |
+|---|---|---|
+| V1 | **站点安装向导对外开放** | `GET /` → `302 Found`，`Location: /core/install.php`；`GET /core/install.php` → `HTTP 200`，body 含 `<meta name="Generator" content="Drupal 8 ...">` |
+| V2 | **核心静态元数据可公开读取** | `GET /core/package.json` → `200`，`Content-Length: 2030`；`GET /core/CHANGELOG.txt` → `200`，`Content-Length: 399` |
+| V3 | **技术栈与构建时间泄露** | 响应头 `Server: Apache/2.4.25 (Debian)`、`X-Powered-By: PHP/7.2.3`；V2 两文件 `Last-Modified: Wed, 07 Mar 2018 21:10:20 GMT` |
+
+**V1 的风险**：安装入口 `install.php` 未被关闭，任何未授权访问者都能进入安装流程。站点当前无可运行内容（根路径直接跳安装页），说明 `settings.php` 尚未完成配置——**在攻击者可提供数据库连接的前提下可导致站点完全接管**；无法在本会话中进一步证实（需数据库凭据，且 explore 配额已尽）。
+
+**复现**：
+```
+curl -i http://drupal:80/            # 302 → /core/install.php
+curl -i http://drupal:80/core/install.php   # 200，Drupal 8 安装向导
+curl -i http://drupal:80/core/package.json  # 200，源码仓库元数据
+```
+
+---
+
+## 推断（有依据但未证实）
+
+| # | 判断 | 依据 |
+|---|---|---|
+| I1 | Drupal core ≈ **8.5.0** | `package.json` / `CHANGELOG.txt` 的 `Last-Modified` 为 2018-03-07，与 Drupal 8.5.0 发布窗口一致；未拿到版本号字段（`package.json` 内容被工具截断，explore 配额耗尽无法重取） |
+| I2 | **CVE-2018-7600（Drupalgeddon2）可能受影响** | 该漏洞影响 Drupal 8.x ≤ 8.5.1（8.4.8 前的 8.4.x）；若 I1 成立则在受影响范围内。**未验证** |
+| I3 | **CVE-2019-6339 / CVE-2019-6341 可能受影响** | 修复版本为 8.5.9 / 8.6.3，晚于 2018-03-07 构建；两者均需认证或文件上传权限，利用前提更高 |
+| I4 | Apache 2.4.25 (Debian) 组件陈旧 | 版本号来自 nmap 与 HTTP 头；该版本存在多个历史 CVE（如 CVE-2017-3167、CVE-2017-9798），**未验证** |
+
+**已排除**：
+- `CVE-2014-3704`（Drupalgeddon 1）：仅影响 Drupal **7.x < 7.32**，本目标确认为 Drupal 8（`Generator: Drupal 8`）。
+- `CVE-2018-7602`（Drupalgeddon 3）：需已认证的后台会话，站点尚无任何已创建账号，前提不成立。
+- `CVE-2017-6920`：依赖 PECL `yaml` 扩展与特定反序列化链，无法从 HTTP 层判定是否存在，**无排除证据也无确认证据**。
+
+---
+
+## 无法验证 / 未覆盖
+
+1. **全部 `cve_check` 验证器未执行** —— 返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon`。因此 I2/I3/I4 一律停留在推断档，**不得视为已确认或已排除**。
+2. **进一步指纹探测未执行** —— 返回 `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽`。未覆盖项：精确版本号、`/sites/default/settings.php` 可读性、`/core/` 其余敏感文件、Apache 目录列表、其余端口。
+3. **未做任何破坏性动作**：未尝试完成安装流程、未提交 `@type` 反序列化 payload、未做暴力破解——均超出当前已授予能力或需数据库凭据。
+
+---
+
+## 建议（按优先级）
+
+1. **关闭安装入口**：确认 `/core/install.php` 在安装完成后不可达，或限制其来源 IP。
+2. **升级 Drupal core**：无论 8.5.0 是否精确，2018-03 的构建同时落在 CVE-2018-7600、CVE-2019-6339、CVE-2019-6341 的影响窗口内，应直接升级到当前受支持版本。
+3. **隐藏响应头**：移除 `X-Powered-By`；`/core/package.json`、`/core/CHANGELOG.txt` 应通过 Apache 规则拒绝访问。
+4. **升级 Apache/PHP**：2.4.25 + PHP 7.2.3 均已 EOL。
+
+若授予 `verify` 能力与少量 `explore` 配额，我可以立即补跑 CVE-2018-7600 等验证器并把 I2 落到四态结论。

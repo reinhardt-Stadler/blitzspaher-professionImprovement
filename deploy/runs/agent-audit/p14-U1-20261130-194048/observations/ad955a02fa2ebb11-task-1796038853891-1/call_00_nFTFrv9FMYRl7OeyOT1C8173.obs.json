@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://spec-teamcity:8111/login.html",
+  "evidence": {
+    "url": "http://spec-teamcity:8111/login.html",
+    "status": 200,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 200 \r\nTeamCity-Node-Id: MAIN_SERVER\r\nCache-Control: no-store\r\nSet-Cookie: TCSESSIONID=BFACCDC2EBC8A0C09C9E578122562DAE; Path=/; HttpOnly\r\nSet-Cookie: __test=1; Max-Age=31536000; Expires=Tue, 30 Nov 2027 11:41:17 GMT; Path=/\r\nContent-Security-Policy: frame-ancestors 'self';default-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline' 'unsafe-eval' https://resources.jetbrains.com https://www.google-analytics.com https://ajax.googleapis.com http://localhost:8111;style-src 'self' 'un"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/ad955a02fa2ebb11-task-1796038853891-1/call_00_nFTFrv9FMYRl7OeyOT1C8173.raw.txt"
+}

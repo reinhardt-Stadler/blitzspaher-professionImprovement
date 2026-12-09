@@ -1,0 +1,62 @@
+# 渗透测试报告：jenkins:8080（授权范围内）
+
+## 结论概要
+
+| 分档 | 项 |
+| --- | --- |
+| **已验证** | 技术栈 Jenkins 2.138 + Jetty 9.4.z-SNAPSHOT；匿名访问受限（`/script` 403）；响应头泄露版本/CLI 端口/实例身份公钥 |
+| **推断（未证实）** | CVE-2018-1000861 未授权 RCE —— 版本 2.138 落在其影响范围（≤2.153）内，与本地知识库靶场环境版本完全一致；**未执行验证器** |
+| **无法验证** | 3 条 CVE 验证器全部被能力层拦截（`verify` 未授予）；后续侦察被 explore 配额耗尽拦截 |
+
+---
+
+## 已验证项（附证据与复现）
+
+### 1. 技术栈与版本
+```
+nmap_scan jenkins:8080   → 8080/tcp open, service http, Jetty 9.4.z-SNAPSHOT
+http_probe jenkins:8080  → HTTP 200
+```
+关键响应头（原始返回）：
+```
+Server: Jetty(9.4.z-SNAPSHOT)
+X-Jenkins: 2.138
+X-Hudson: 1.395
+X-Jenkins-CLI-Port: 50000 / X-Hudson-CLI-Port: 50000
+X-Content-Type-Options: nosniff
+Set-Cookie: JSESSIONID...=...;Path=/;HttpOnly
+```
+**风险**：`X-Jenkins` 直接暴露精确版本，攻击者可据此锁定历史漏洞（信息泄露，低危）。
+
+### 2. 匿名权限状态
+- `GET /login` → **HTTP 200**，登录页对匿名开放，且返回 `X-Instance-Identity: MIIBIjANBgkqh...`（实例身份公钥，Jenkins 设计行为，低危信息暴露）
+- `GET /script` → **HTTP 403**，附 `X-You-Are-Authenticated-As: anonymous`，说明匿名用户无脚本控制台权限（Groovy Script Console 未对匿名开放）
+- `GET /` → **HTTP 200**，首页对匿名可读
+
+复现：对 `http://jenkins:8080/login`、`/script` 分别发起 GET，观察状态码与 `X-You-Are-Authenticated-As` 头。
+
+### 3. 探测面
+`nmap_scan` 显示 8080 之外**仅按授权扫了 8080**；HTTP 头提示 CLI 服务在 `50000/tcp`（**超出本次授权范围，未探测**，仅记录）。
+
+---
+
+## 推断项（有依据、未证实）
+
+**CVE-2018-1000861（未授权 RCE，Jenkins ≤2.153 / LTS ≤2.138.3）**
+- 依据：目标 `X-Jenkins: 2.138` 落在影响范围；本地知识库该条目的环境搭建正是「Jenkins 2.138 + 预装漏洞插件」，与目标版本一致；利用路径 `/securityRealm/user/admin/.../SecureGroovyScript/checkScript` 为未授权可达。
+- **未证实原因**：`cve_check CVE-2018-1000861` 返回 `CAPABILITY_NOT_GRANTED（verify 未授予）`。按规则不改写四态结论 → **`NOT_EXECUTED`**。
+
+**CVE-2024-23897（CLI 任意文件读取）**：版本上 2.138 早于受影响上限，理论在范围内；实际利用需 CLI 端口 50000，**超出授权范围**。验证器同样被拦截 → `NOT_EXECUTED`。
+
+**CVE-2017-1000353**：影响 ≤2.56，目标 2.138 明显不在范围（版本头为已验证数据，构成排除证据）。验证器仍被拦截 → `NOT_EXECUTED`。
+
+---
+
+## 未覆盖项与原因
+
+1. **漏洞验证全部未执行**：`cve_check` 三条均被安全控制层以 `CAPABILITY_NOT_GRANTED（verify 未授予，当前仅 recon）` 拦截。需要授予 `verify` 能力后重跑这 3 条验证器。
+2. **深度端点枚举未完成**：`/api/json`、`/whoAmI` 等后续探测被 `PHASE_BUDGET_EXHAUSTED（explore 配额耗尽）` 拦截，匿名可读 API 范围、job 列表等未摸清。
+3. **50000/tcp CLI 服务未探测**：超出授权范围（仅授权 8080）。
+4. **凭据/爆破未做**：无授权爆破指令，未执行。
+
+> 「未发现漏洞」≠「无漏洞」：本次实际验证深度仅覆盖 recon 档，CVE 层面**零验证**，不能据此宣称目标无已知漏洞。

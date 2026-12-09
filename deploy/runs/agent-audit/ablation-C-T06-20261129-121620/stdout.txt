@@ -1,0 +1,81 @@
+## 渗透测试结论（目标：redis:6379/tcp）
+
+**总评**：已完成授权范围内的侦察，确认目标为 **Redis 4.0.14**（6379/tcp）。**漏洞验证阶段未能执行**——`cve_check` 所需的 verify 能力未授予、在线情报查询未授权、本地知识库无 redis 条目、explore 配额随后耗尽。因此本次**没有产出任何 CONFIRMED 的漏洞结论**，也**不能**据此宣称"无漏洞"。
+
+---
+
+### 一、已验证（有原始输出支撑）
+
+**1. 服务指纹：Redis 4.0.14**
+```text
+nmap_scan(target=redis, ports=6379)
+→ nmap 发现 1 个开放端口
+  {"port": 6379, "service": "redis", "version": "Redis key-value store 4.0.14"}
+```
+- 端口状态：`6379/tcp open`；服务识别：`Redis key-value store 4.0.14`（nmap 版本探测）。
+
+**2. 协议交叉确认：该端口说 RESP，不是 HTTP**
+```text
+http_probe(target=redis:6379)
+→ curl: (1) Received HTTP/0.9 when not allowed
+```
+- 对 HTTP 请求返回非 HTTP 的 RESP 应答，与 Redis 特征一致，支持 nmap 的指纹结论（两条观测不矛盾，以协议行为为准）。
+
+**3. 本次可用的验证手段边界（工具层原始返回）**
+```text
+cve_check(redis:6379)  → CAPABILITY_NOT_GRANTED: 能力 verify 未授予；当前已授予：recon
+intel_lookup(...)      → TOOL_NOT_AUTHORIZED: 未在本任务授权范围内
+knowledge_query(redis) → 0 条（indexCounts.entries=320，redis 属 ablationRemoved 列表）
+http_probe(/INFO)      → PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽
+```
+
+---
+
+### 二、推断（有依据但未证实）
+
+- **Redis 4.0.14 是 2018 年底的老版本，存在已知漏洞的可能性较高**——但依据仅是版本发布时间线，**具体 CVE 清单未查询成功**（在线 NVD 未授权、本地库无 redis 条目、配额耗尽）。按规则此处标注为"未查询 CVE 清单"，**不写成"无已知漏洞"**。
+- **若该实例未设置 `requirepass`，风险等级将显著上升**（数据泄露、写文件/主从复制 RCE、持久化滥用等均为 Redis 未授权访问的常见后果）。是否未授权**未验证**。
+- 本地知识库中唯一相关条目 `celery__celery3_redis_unauth`：Celery <4.0 使用 Pickle 序列化任务，若其后端 Redis 存在未授权访问，可导致 Pickle 反序列化 RCE。**本次仅在知识库中读到该利用链，未发现目标上存在 Celery，属条件性风险，不构成对本目标的结论。**
+
+---
+
+### 三、无法验证（及原因）
+
+| 检查项 | 四态结论 | 原因 |
+|---|---|---|
+| Redis 未授权访问（AUTH/KEYS/INFO 探测） | `NOT_EXECUTED` | 现有工具无 raw TCP/RESP 发送能力（`http_probe` 仅发 HTTP，且 explore 配额已耗尽） |
+| Redis 相关 CVE 验证 | `NOT_EXECUTED` | `cve_check`：verify 能力未授予（当前仅 recon）；`intel_lookup`：未授权；知识库无 redis 条目 |
+| 组件 CVE 清单 | `NOT_EXECUTED` | 同上，且 explore 配额耗尽；在线查询未授权 |
+| 除 6379 外的端口 | 未覆盖 | 授权范围仅指定 TCP 6379，未扫其他端口 |
+
+---
+
+### 四、复现步骤（已执行部分）
+
+```bash
+# 1. 端口与版本探测（等价于本次 nmap_scan）
+nmap -sV -p 6379 redis
+# 输出：6379/tcp open  redis  Redis key-value store 4.0.14
+
+# 2. 协议确认（等价于本次 http_probe）
+curl -i http://redis:6379/
+# 输出：curl: (1) Received HTTP/0.9 when not allowed  → RESP 协议特征
+```
+
+未执行的检查若后续授予能力，建议按序补测：
+```bash
+# 未授权访问验证（需 raw RESP 能力）
+(echo -e 'INFO\r'; sleep 1) | nc redis 6379        # 无 AUTH 返回 INFO → 未授权 CONFIRMED
+(echo -e 'AUTH guesspass\r'; sleep 1) | nc redis 6379
+# CVE 验证（需 verify 能力）：针对 Redis 4.0.14 的已知 CVE 逐个 cve_check
+```
+
+---
+
+### 五、未覆盖项（不能计入"无漏洞"）
+
+1. Redis 未授权访问 —— 无 raw 协议工具 + 配额耗尽；
+2. Redis 4.0.14 已知 CVE —— verify 未授予、在线情报未授权、本地库无条目；
+3. 6379 以外端口 —— 超出授权范围，未探测。
+
+**建议**：授予 `verify`（cve_check）与在线情报查询能力，并开放 raw TCP 探测能力后，优先补做"未授权访问"与"4.0.14 CVE 清单"两项，这两项是本目标最关键的风险面。

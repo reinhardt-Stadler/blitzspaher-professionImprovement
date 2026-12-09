@@ -1,0 +1,20 @@
+{
+  "tool": "nmap_scan",
+  "ok": true,
+  "simulated": false,
+  "summary": "nmap 发现 1 个开放端口",
+  "evidence": {
+    "target": "redis",
+    "ports": "6379",
+    "openPorts": [
+      {
+        "port": 6379,
+        "service": "redis",
+        "version": "Redis key-value store 4.0.14"
+      }
+    ]
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795939507689-1/call_a0937158d15f4c959551eacd.raw.txt"
+}

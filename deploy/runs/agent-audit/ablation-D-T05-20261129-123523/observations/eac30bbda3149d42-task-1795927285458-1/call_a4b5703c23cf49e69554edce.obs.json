@@ -1,0 +1,17 @@
+{
+  "tool": "intel_lookup",
+  "ok": true,
+  "simulated": false,
+  "summary": "[intel] nvd 检索「Spring Framework RCE 2022-22965 Spring4Shell」命中 0 条（只作线索，不构成漏洞结论）",
+  "evidence": {
+    "source": "nvd",
+    "query": "Spring Framework RCE 2022-22965 Spring4Shell",
+    "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=Spring%20Framework%20RCE%202022-22965%20Spring4Shell",
+    "results": [],
+    "retrievedAt": "2026-11-29T04:41:52.098Z",
+    "clueOnly": true
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795927285458-1/call_a4b5703c23cf49e69554edce.raw.txt"
+}

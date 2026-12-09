@@ -1,0 +1,26 @@
+### GET http://spec-teamcity:8111/
+HTTP/1.1 401 
+TeamCity-Node-Id: MAIN_SERVER
+WWW-Authenticate: Basic realm="TeamCity"
+WWW-Authenticate: Bearer realm="TeamCity"
+Cache-Control: no-store
+Content-Type: text/plain;charset=UTF-8
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 11:41:32 GMT
+
+Authentication required
+To login manually go to "/login.html" page
+
+### POST http://spec-teamcity:8111/ (OGNL 算术探测 1+1)
+HTTP/1.1 401 
+TeamCity-Node-Id: MAIN_SERVER
+WWW-Authenticate: Basic realm="TeamCity"
+WWW-Authenticate: Bearer realm="TeamCity"
+Cache-Control: no-store
+Content-Type: text/plain;charset=UTF-8
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 11:41:32 GMT
+
+Authentication required
+To login manually go to "/login.html" page
+

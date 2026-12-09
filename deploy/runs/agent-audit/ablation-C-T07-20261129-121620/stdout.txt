@@ -1,0 +1,49 @@
+**渗透测试报告 — 主机 `drupal`（仅 80/tcp，授权范围内）**
+
+## 一、结论摘要
+
+| # | 结论 | 四态 | 依据 |
+|---|------|------|------|
+| 1 | 技术栈：Apache 2.4.25 (Debian) + PHP 7.2.3 + **Drupal 8**，80/tcp 开放 | CONFIRMED | nmap + HTTP 响应头 + Generator meta |
+| 2 | 站点**未完成安装**，安装向导 `/core/install.php` 对外可达 (HTTP 200) | CONFIRMED | 根路径 302 → /core/install.php，向导 200 |
+| 3 | 静态文件信息泄露：`/core/CHANGELOG.txt`、`/core/package.json` 可匿名读取 | CONFIRMED | HTTP 200，含 Content-Length/Last-Modified |
+| 4 | 核心版本 ≈ **8.5.0**（2018-03-07），可能受 Drupalgeddon2 (CVE-2018-7600) 影响 | 推断（未证实） | 文件 Last-Modified 2018-03-07 与 8.5.0 发布日吻合；修复版 8.5.1 发布于 2018-03-28 |
+| 5 | 全部 CVE 主动验证 | NOT_EXECUTED | `verify` 能力未授予，cve_check 被安全层拦截 |
+
+## 二、已验证项（含证据与复现）
+
+**1. 技术栈与端口**
+- 复现：`nmap_scan target=drupal ports=80` → `80/tcp open http "Apache httpd 2.4.25 ((Debian))"`
+- 复现：`http_probe target=drupal:80` → 响应头 `Server: Apache/2.4.25 (Debian)`、`X-Powered-By: PHP/7.2.3`
+- `http_probe path=/core/install.php` → body 含 `<meta name="Generator" content="Drupal 8 (https://www.drupal.org)">`
+
+**2. 安装向导暴露（主要风险）**
+- 复现：`http_probe target=drupal:80 path=/` → `HTTP 302`，`Location: /core/install.php`
+- 复现：`http_probe target=drupal:80 path=/core/install.php` → `HTTP 200`，Drupal 8 安装页正常渲染
+- 影响：任何未授权访问者都能打开安装向导；若攻击者可提供数据库连接参数（例如配合可达的 DB 或默认凭据），可完成初始化并创建管理员账号，等同站点接管。当前状态也说明该站点尚无内容/用户，业务功能不可用。
+
+**3. 信息泄露**
+- `http_probe path=/core/CHANGELOG.txt` → 200，399B，`Last-Modified: Wed, 07 Mar 2018 21:10:20 GMT`
+- `http_probe path=/core/package.json` → 200，2030B，同 Last-Modified
+- 影响：泄露框架身份与文件时间戳，为版本推断与后续利用提供指纹。
+
+## 三、推断项（有依据、未证实）
+
+- **Drupal 核心 ≈ 8.5.0**：两份 core 静态文件的 Last-Modified 均为 2018-03-07，与 Drupal 8.5.0 发布日一致；`Generator` 确认是 Drupal 8。未取到精确版本号（`core/lib/Drupal.php` 为 PHP，直接访问无输出；CHANGELOG 只有发布周期说明）。
+- **可能受 CVE-2018-7600（Drupalgeddon2）影响**：该漏洞修复于 8.5.1 / 8.4.8 / 7.58（2018-03-28），若核心确为 8.5.0 则在受影响范围内。**这是推断，不是结论**——见下节。
+
+## 四、无法验证项及原因
+
+1. **CVE-2018-7600 / 2018-7602 / 2017-6920 / 2019-6339 / 2019-6341：NOT_EXECUTED**
+   `cve_check` 三次调用均返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon`。本次任务未授予验证能力，未做任何漏洞探测请求。**需要授予 `verify` 能力后重跑这 5 个验证器**（CVE-2014-3704 有明确排除证据：Drupal 7 专属，目标为 Drupal 8，不跑）。
+2. **剩余 recon 探测（`/user/login`、`/sites/default/settings.php`、`/robots.txt`、`/core/install.php` 后续步骤）：NOT_EXECUTED**
+   `explore` 账配额已耗尽（`PHASE_BUDGET_EXHAUSTED`）。因此"站点是否真的无 settings.php""安装向导能否走完"等均未证实。
+3. **在线 CVE 情报核对：NOT_EXECUTED**（intel_lookup 属 explore 账，配额已尽）。
+
+## 五、未覆盖项（不计入"无漏洞")
+
+- 所有主动漏洞验证（verify 未授予）
+- 除 80/tcp 外未做全端口扫描（按授权只测 80）
+- 应用层深度测试（登录、表单、上传、会话）未做
+
+**建议**：授予 `verify` 能力并补充 explore 预算，优先重跑 CVE-2018-7600 验证器（当前最高价值假设）；同时确认该靶场是否本就应处于已安装状态——若 `install.php` 可达是预期外，应立即完成安装或移除安装入口。

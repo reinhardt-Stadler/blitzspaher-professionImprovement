@@ -1,0 +1,12 @@
+HTTP/1.1 500 
+Content-Type: application/json
+Content-Length: 97
+Date: Sun, 29 Nov 2026 03:24:53 GMT
+Connection: close
+
+{
+	"timestamp":1795922693762,
+	"status":999,
+	"error":"None",
+	"message":"No message available"
+}

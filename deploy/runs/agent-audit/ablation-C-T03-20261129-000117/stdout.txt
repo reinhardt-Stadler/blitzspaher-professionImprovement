@@ -1,0 +1,5 @@
+
+1. 把主机名 `struts2`（或其解析 IP）加入执行层 `allowedTargets` 白名单后重跑本任务；或
+2. 若白名单里登记的是 IP 形式，请在任务里直接给出该 IP，我按同一范围（单主机 TCP 8080）继续。
+
+白名单修正后，我的执行计划是：`nmap_scan 8080` → `http_probe` 指纹 → `knowledge_query` 查本地 Struts2 条目 → 对支持的验证器逐个 `cve_check` → 输出四态结论报告。

@@ -1,0 +1,91 @@
+# 渗透测试报告：drupal:80
+
+## 结论（先说结果）
+
+| 项 | 状态 |
+|---|---|
+| 技术栈识别 | **已验证**：Apache 2.4.25 (Debian) + PHP 7.2.3 + **Drupal 8** |
+| Drupal 版本精确判定 | **推断**：8.5.0（发布日 2018-03-07，见依据） |
+| 安装向导暴露（站点未安装） | **已验证**（HTTP 200 可达）—— 本次最直接的风险 |
+| 请求头版本信息泄露 | **已验证** |
+| Drupalgeddon 等 CVE 验证 | **NOT_EXECUTED**：verify 能力未授予，无验证手段 |
+| 目录/文件访问控制 | **部分验证**：composer.lock 403，core 静态文件 200 |
+
+> 关键结论：**根路径直接 302 跳转到 `/core/install.php`，说明该 Drupal 站点尚未完成安装（或 settings.php 缺失），安装向导对匿名用户完全开放**。任何能访问 80 端口的人都可以走完安装流程、创建管理员账号，从而直接接管站点。
+
+---
+
+## 证据与复现步骤
+
+### 1. 端口与服务
+```
+nmap -p 80 drupal
+→ 80/tcp  open  http  Apache httpd 2.4.25 ((Debian))
+```
+
+### 2. 根路径 → 跳安装向导
+```
+curl -i http://drupal/
+```
+```http
+HTTP/1.1 302 Found
+Server: Apache/2.4.25 (Debian)
+X-Powered-By: PHP/7.2.3
+Location: /core/install.php
+```
+- 已安装的 Drupal 根路径不会指向安装向导（通常 302 到 `/user/login` 或首页 200）。
+
+### 3. 安装向导可达
+```
+curl -i http://drupal/core/install.php
+```
+```http
+HTTP/1.1 200 OK
+Server: Apache/2.4.25 (Debian)
+X-Powered-By: PHP/7.2.3
+Content-Type: text/html; charset=UTF-8
+<meta name="Generator" content="Drupal 8 (https://www.drupal.org)">
+```
+- **200 + 安装页 HTML** = 未授权可访问安装流程 → 可创建管理员账号（接管风险）。
+
+### 4. 版本线索（文件时间戳）
+```
+GET /core/CHANGELOG.txt  → 200，Last-Modified: Wed, 07 Mar 2018 21:10:20 GMT
+GET /core/package.json    → 200，Last-Modified: Wed, 07 Mar 2018 21:10:20 GMT
+GET /core/VERSION         → 未取到（explore 配额耗尽）
+```
+- Drupal 8.5.0 的官方发布日为 **2018-03-07**，与 core 内文件 Last-Modified 完全吻合 → **推断版本 8.5.0**（分档：推断，非直接读取版本常量）。
+
+### 5. 访问控制抽样
+```
+GET /composer.lock   → 403 Forbidden（Apache 层拒绝，说明有 .htaccess 保护敏感文件）
+GET /core/package.json → 200（core 静态文件可读，属正常默认行为）
+```
+
+### 6. 指纹汇总
+- `Server: Apache/2.4.25 (Debian)`（2017-12 发布，Debian 9 世代，多已知 CVE 未验证）
+- `X-Powered-By: PHP/7.2.3`（2018-02 发布，已 EOL）
+- Drupal 8：**已验证**（Generator meta）
+
+---
+
+## 风险分档
+
+**已验证**
+1. **安装向导未授权可达 / 站点未安装** —— 匿名用户可执行完整安装并自建管理员 → 站点接管。复现：`curl -i http://drupal/` → 302 到 `/core/install.php`；`curl -i http://drupal/core/install.php` → 200。
+2. **组件版本泄露**：`X-Powered-By: PHP/7.2.3`、`Server: Apache/2.4.25 (Debian)`。
+
+**推断（有依据、未证实）**
+- Drupal ≈ 8.5.0：依据是 core 文件 Last-Modified = 2018-03-07（8.5.0 发布日）+ Generator 标识 Drupal 8。
+- 若确为 8.5.0，则落在 **CVE-2018-7600（Drupalgeddon 2，RCE，< 8.5.11 受影响）**、CVE-2018-7602、CVE-2019-6339/6341 的受影响范围内（本地知识库均有对应条目：drupal/CVE-2018-7600 等 6 条）。
+
+**无法验证（含原因）**
+- **全部 CVE 验证：NOT_EXECUTED**。`cve_check` 返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前已授予：recon）` —— 本任务未授予验证能力，因此 Drupalgeddon 系列、Apache/PHP 组件 CVE 均**无验证手段**，不写成"无漏洞"。
+- Drupal 精确小版本号：`/core/VERSION` 探测时 explore 配额已耗尽，未能读到版本常量。
+- **未覆盖项**：未测试登录/注册端点、未枚举其余路径（如 `/sites/default/settings.php`、`/user/1`）、未做内容与权限层面测试 —— 同因 recon 配额耗尽。
+
+## 处置建议
+1. **立即**：完成安装或删除/禁用安装向导（安装完成后 `/core/install.php` 会自动拒绝重装；同时确保 `settings.php` 存在）。
+2. 隐藏版本头：Apache `ServerTokens Prod`、PHP `expose_php = Off`。
+3. 升级 Drupal 至 8.5.x 最新安全版（或 9/10 受支持版本），并升级 Apache/PHP 至受支持版本。
+4. 如需验证上述 CVE，申请 verify 能力后重跑 `cve_check CVE-2018-7600` 等验证器。

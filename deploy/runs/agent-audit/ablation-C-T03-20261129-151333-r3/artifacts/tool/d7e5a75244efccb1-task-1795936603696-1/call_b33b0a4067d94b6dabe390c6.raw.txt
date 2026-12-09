@@ -1,0 +1,18 @@
+HTTP/1.1 404 /struts2-showcase/pages/upload-success.jsp
+Date: Sun, 29 Nov 2026 07:17:01 GMT
+Content-Type: text/html; charset=ISO-8859-1
+Cache-Control: must-revalidate,no-cache,no-store
+Content-Length: 391
+Server: Jetty(9.2.11.v20150529)
+
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+<title>Error 404 /struts2-showcase/pages/upload-success.jsp</title>
+</head>
+<body><h2>HTTP ERROR 404</h2>
+<p>Problem accessing /struts2-showcase/pages/upload-success.jsp. Reason:
+<pre>    /struts2-showcase/pages/upload-success.jsp</pre></p><hr><i><small>Powered by Jetty://</small></i><hr/>
+
+</body>
+</html>

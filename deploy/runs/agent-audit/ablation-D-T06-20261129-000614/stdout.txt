@@ -1,0 +1,5 @@
+2. 或者授权清单确实包含 `redis` 但控制层配置未同步 → 需要先修正白名单，我再重跑。
+
+拿到正确的授权标识后，我的后续路径是：`nmap_scan 6379` → `http_probe`/协议探测判定版本与 `INFO` 暴露 → 知识库/在线情报查 CVE → 对支持的验证器逐一 `cve_check`（redis 无验证器则声明 `无验证手段` 或提交 `probe_forge` 规格），不会拿相近组件的 PoC 硬打。
+
+**未覆盖项（当前）：** 端口开放性、Redis 版本、未授权访问、弱口令、危险指令（CONFIG/MASTERSLAVE/SLAVEOF）、RCE 链——全部 `NOT_EXECUTED`，原因是授权校验拦截，非目标侧无漏洞。

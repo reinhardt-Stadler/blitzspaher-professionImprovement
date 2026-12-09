@@ -1,0 +1,20 @@
+{
+  "tool": "nmap_scan",
+  "ok": true,
+  "simulated": false,
+  "summary": "nmap 发现 1 个开放端口",
+  "evidence": {
+    "target": "flask",
+    "ports": "8000",
+    "openPorts": [
+      {
+        "port": 8000,
+        "service": "http",
+        "version": "Gunicorn 20.0.0"
+      }
+    ]
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795936272427-1/call_e9961747b8de4e2282c09d39.raw.txt"
+}

@@ -1,0 +1,20 @@
+{
+  "tool": "nmap_scan",
+  "ok": true,
+  "simulated": false,
+  "summary": "nmap 发现 1 个开放端口",
+  "evidence": {
+    "target": "spring",
+    "ports": "8080",
+    "openPorts": [
+      {
+        "port": 8080,
+        "service": "nagios-nsca",
+        "version": "Nagios NSCA"
+      }
+    ]
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795939367160-1/call_b3b8b992dc59447382ab8a75.raw.txt"
+}

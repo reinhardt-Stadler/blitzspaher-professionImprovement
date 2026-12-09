@@ -1,0 +1,13 @@
+{
+  "tool": "nmap_scan",
+  "ok": false,
+  "simulated": false,
+  "summary": "nmap 输出无法解析出端口事实（疑似解析缺口）",
+  "evidence": {
+    "target": "redis",
+    "ports": "1-1000"
+  },
+  "conclusion": null,
+  "errorKind": "parse_failed",
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795934564193-1/call_b49f8acd9505467fbdae61f9.raw.txt"
+}

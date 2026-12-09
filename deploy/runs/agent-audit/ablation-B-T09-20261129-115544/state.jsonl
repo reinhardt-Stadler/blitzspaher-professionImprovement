@@ -1,0 +1,19 @@
+{"seq":3,"ts":"2026-11-29T04:12:44.355Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T04:12:44.355Z","type":"call_started","payload":{"toolCallId":"call_0dfb14ea911048159b5fccfb","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T04:12:44.364Z","type":"call_started","payload":{"toolCallId":"call_d6171d8072544c5988a44a66","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T04:12:44.461Z","type":"call_settled","payload":{"toolCallId":"call_d6171d8072544c5988a44a66","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T04:12:44.461Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:jenkins","value":"jenkins"},{"kind":"path","key":"path:/:200","value":"/ → 200"},{"kind":"version","key":"version:Jetty(9.4.z-SNAPSHOT)","value":"Jetty(9.4.z-SNAPSHOT)"}],"count":3}}
+{"seq":8,"ts":"2026-11-29T04:12:49.939Z","type":"call_settled","payload":{"toolCallId":"call_0dfb14ea911048159b5fccfb","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T04:12:49.939Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:jenkins","value":"jenkins"},{"kind":"port","key":"port:8080/tcp","value":"8080/tcp"},{"kind":"service","key":"service:8080/tcp:http","value":"http"},{"kind":"version","key":"version:Jetty 9.4.z-SNAPSHOT","value":"Jetty 9.4.z-SNAPSHOT"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T04:12:56.110Z","type":"call_started","payload":{"toolCallId":"call_56343df5fe154538aa173e8f","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T04:12:56.115Z","type":"call_started","payload":{"toolCallId":"call_6052dd5697e24d6d93fc4666","toolName":"http_probe","hypothesisId":null}}
+{"seq":12,"ts":"2026-11-29T04:12:56.120Z","type":"call_started","payload":{"toolCallId":"call_cbc1279833ee4111aba3cb80","toolName":"http_probe","hypothesisId":null}}
+{"seq":13,"ts":"2026-11-29T04:12:56.152Z","type":"call_settled","payload":{"toolCallId":"call_56343df5fe154538aa173e8f","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":14,"ts":"2026-11-29T04:12:56.208Z","type":"call_settled","payload":{"toolCallId":"call_cbc1279833ee4111aba3cb80","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":15,"ts":"2026-11-29T04:12:56.208Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:jenkins","value":"jenkins"},{"kind":"path","key":"path:/login:200","value":"/login → 200"},{"kind":"version","key":"version:Jetty(9.4.z-SNAPSHOT)","value":"Jetty(9.4.z-SNAPSHOT)"}],"count":3}}
+{"seq":16,"ts":"2026-11-29T04:12:56.236Z","type":"call_settled","payload":{"toolCallId":"call_6052dd5697e24d6d93fc4666","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":17,"ts":"2026-11-29T04:12:56.236Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:jenkins","value":"jenkins"},{"kind":"path","key":"path:/script:403","value":"/script → 403"},{"kind":"version","key":"version:Jetty(9.4.z-SNAPSHOT)","value":"Jetty(9.4.z-SNAPSHOT)"}],"count":3}}
+{"seq":18,"ts":"2026-11-29T04:13:03.800Z","type":"call_started","payload":{"toolCallId":"call_06a6f1667a3f4d9ba4131c99","toolName":"knowledge_read","hypothesisId":null}}
+{"seq":19,"ts":"2026-11-29T04:13:03.804Z","type":"call_started","payload":{"toolCallId":"call_85c859c9c826416a8f1e81dc","toolName":"knowledge_read","hypothesisId":null}}
+{"seq":20,"ts":"2026-11-29T04:13:03.832Z","type":"call_settled","payload":{"toolCallId":"call_06a6f1667a3f4d9ba4131c99","toolName":"knowledge_read","account":"explore","failed":false}}
+{"seq":21,"ts":"2026-11-29T04:13:03.850Z","type":"call_settled","payload":{"toolCallId":"call_85c859c9c826416a8f1e81dc","toolName":"knowledge_read","account":"explore","failed":false}}

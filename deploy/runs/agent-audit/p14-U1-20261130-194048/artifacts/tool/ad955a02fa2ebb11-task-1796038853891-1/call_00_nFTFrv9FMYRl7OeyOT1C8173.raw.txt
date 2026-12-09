@@ -1,0 +1,555 @@
+HTTP/1.1 200 
+TeamCity-Node-Id: MAIN_SERVER
+Cache-Control: no-store
+Set-Cookie: TCSESSIONID=BFACCDC2EBC8A0C09C9E578122562DAE; Path=/; HttpOnly
+Set-Cookie: __test=1; Max-Age=31536000; Expires=Tue, 30 Nov 2027 11:41:17 GMT; Path=/
+Content-Security-Policy: frame-ancestors 'self';default-src 'self' 'unsafe-inline';script-src 'self' 'unsafe-inline' 'unsafe-eval' https://resources.jetbrains.com https://www.google-analytics.com https://ajax.googleapis.com http://localhost:8111;style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://rsms.me;connect-src 'self' ws: wss: https://www.google-analytics.com https://stgn.fus-stgn.aws.intellij.net https://prod.fus.aws.intellij.net https://resources.jetbrains.com ws:* http://localhost:8111;img-src 'self' data: blob: http://127.0.0.1:63330 http://127.0.0.1:63331 http://127.0.0.1:63332 http://127.0.0.1:63333 http://127.0.0.1:63334 http://127.0.0.1:63335 http://127.0.0.1:63336 http://127.0.0.1:63337 http://127.0.0.1:63338 http://127.0.0.1:63339 https://avatars.githubusercontent.com;font-src 'self' data: https://fonts.gstatic.com https://raw.githubusercontent.com https://rsms.me;frame-src 'self' data:
+X-Frame-Options: sameorigin
+Strict-Transport-Security: max-age=31536000;
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 1; mode=block
+Referrer-Policy: origin-when-cross-origin
+mixed-content: noupgrade
+Content-Type: text/html;charset=UTF-8
+Content-Language: en-US
+Transfer-Encoding: chunked
+Date: Mon, 30 Nov 2026 11:41:17 GMT
+
+
+
+  
+  
+    <!DOCTYPE html>
+    <html lang="en">
+    
+    <head>
+      <title>Log in to TeamCity &mdash; TeamCity</title>
+      
+
+
+
+
+
+
+
+      
+<link rel="Shortcut Icon" href="/favicon.ico?v10" type="image/x-icon" sizes="16x16 32x32"/>
+<meta charset="UTF-8">
+
+<meta name="format-detection" content="telephone=no"/>
+
+<meta name="application-name" content="TeamCity (Log in to TeamCity &amp;mdash; TeamCity)"/>
+<meta name="description" content="Powerful Continuous Integration and Build Server"/>
+<meta name="viewport" content="width=1000"/>
+
+<link rel="apple-touch-icon" sizes="57x57" href="/img/icons/apple-touch-icon-57x57.png"/>
+<link rel="apple-touch-icon" sizes="60x60" href="/img/icons/apple-touch-icon-60x60.png"/>
+<link rel="apple-touch-icon" sizes="72x72" href="/img/icons/apple-touch-icon-72x72.png"/>
+<link rel="apple-touch-icon" sizes="76x76" href="/img/icons/apple-touch-icon-76x76.png"/>
+<link rel="apple-touch-icon" sizes="114x114" href="/img/icons/apple-touch-icon-114x114.png"/>
+<link rel="apple-touch-icon" sizes="120x120" href="/img/icons/apple-touch-icon-120x120.png"/>
+<link rel="apple-touch-icon" sizes="144x144" href="/img/icons/apple-touch-icon-144x144.png"/>
+<link rel="apple-touch-icon" sizes="152x152" href="/img/icons/apple-touch-icon-152x152.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="/img/icons/apple-touch-icon-180x180.png"/>
+
+<link rel="mask-icon" href="/img/icons/teamcity.black.svg?v2" color="black"/>
+
+<meta name="msapplication-TileColor" content="#000000"/>
+
+<meta name="msapplication-TileImage" content="/img/icons/mstile-144x144.png"/>
+<meta name="msapplication-square70x70logo" content="/img/icons/mstile-70x70.png"/>
+<meta name="msapplication-square150x150logo" content="/img/icons/mstile-150x150.png"/>
+<meta name="msapplication-wide310x150logo" content="/img/icons/mstile-310x150.png"/>
+<meta name="msapplication-square310x310logo" content="/img/icons/mstile-310x310.png"/>
+<meta name="tc-csrf-token" content="57f7ee5f-6de3-4269-a5bd-e32cec438a84"/>
+<meta name="robots" content="noindex" />
+
+
+      
+
+
+<style id="1a22c3500b5" type="text/css">
+    @import "/res/6114880409683721742.css?v=1796037916052";
+  
+</style>
+
+
+      
+
+
+<script type="text/javascript" src="/res/-3603535750726916660.js?v=1796037916052"></script>
+
+
+      <script type="text/javascript">
+  var base_uri=window.location.protocol+"//"+window.location.host+"";
+</script>
+
+
+      
+
+
+
+<script type="text/javascript" src="/res/-6060474511570324796.js?v=1796037916052"></script>
+
+
+      
+
+
+
+
+<style id="1a22c3500b6" type="text/css">
+    @import "/res/459560978433157637.css?v=1796037916052";
+  
+</style>
+
+
+
+
+
+<script type="text/javascript" src="/res/5833290380196265600.js?v=1796037916052"></script>
+
+
+<script type="text/javascript">
+  window.$j = jQuery.noConflict();
+</script>
+
+
+
+
+<script type="text/javascript" src="/res/-5410233700357870077.js?v=1796037916052"></script>
+
+
+      
+
+
+
+<script type="text/javascript" src="/res/-4735258447288317237.js?v=1796037916052"></script>
+
+      
+
+
+
+<script type="text/javascript" src="/res/-4985008087834695917.js?v=1796037916052"></script>
+
+
+
+      
+
+
+
+
+
+
+
+<script type="text/javascript">
+  var internalProps = [];
+
+  internalProps['teamcity.ui.experimental'] = 'enableDefault';
+  internalProps['teamcity.ui.useServiceWorkers'] =  true;
+  internalProps['teamcity.ui.forceServiceWorkerSkipWaiting'] =  true;
+
+  internalProps['teamcity.ui.websocket.connectTimeout'] =  3000;
+  internalProps['teamcity.ui.webSocket.logToConsole'] =  false;
+
+  internalProps['teamcity.ui.pollInterval'] = 6;
+  internalProps['teamcity.ui.serverAvailability.pollInterval'] = 3;
+
+  internalProps['teamcity.ui.events.pollInterval'] = 6;
+  internalProps['teamcity.ui.systemProblems.pollInterval'] = 40;
+  internalProps['teamcity.ui.problemsSummary.pollInterval'] = 8;
+  internalProps['teamcity.ui.buildQueueEstimates.pollInterval'] = 10;
+  internalProps['teamcity.ui.subscriptions.debounceInterval'] = 3000;
+
+  // Doesn't use BS.SubscriptionManager and standard subscription mechanism
+  internalProps['teamcity.ui.cleanupNotificatorProgress.pollInterval'] = 6;
+
+  internalProps['teamcity.ui.codeMirrorEditor.enabled'] = true;
+  internalProps['teamcity.ui.customConfirm'] = false;
+  internalProps['teamcity.ui.restBreadcrumbs.popupInMainLink.enabled'] = false;
+
+  internalProps['teamcity.ui.serverRestart.warningDelay'] = 120;
+  internalProps['teamcity.ui.serverUpdate.warningDelay'] = 120;
+
+  internalProps['teamcity.ui.editSettings.showResolveValueIcon'] = false;
+
+  internalProps['teamcity.ui.changesPage.singleExpandedNodeOnly'] = true;
+
+  internalProps['teamcity.internal.buildChangesPopupLimit'] = '100';
+
+  internalProps['teamcity.internal.agent.distribution.jdk.bundle.enabled'] = true
+
+  internalProps['teamcity.development.mode'] = false;
+
+  internalProps['teamcity.ui.showObligatoryHints'] = false;
+
+  internalProps['teamcity.ui.showLicenseAgreementToAllUsers'] = true;
+
+  internalProps['teamcity.ui.showNoCompatibleAgentsPopup'] = true;
+
+  internalProps['teamcity.ui.showDownloadAllArtifactsLink'] = true;
+
+  internalProps['teamcity.ui.newBuildParametersTab'] = true;
+
+  internalProps['teamcity.ui.newInvestigationsPage'] = false;
+
+  internalProps['teamcity.matrixBuildFeature.enabled'] = false;
+
+  internalProps['teamcity.ui.rememberTestGroupingMode'] = true;
+
+  internalProps['teamcity.ui.sakuraQueuePage.enabled'] = true;
+
+  internalProps['teamcity.ui.buildlog.search.enabled'] = true;
+
+  internalProps['teamcity.ui.customWelcomeTitle'] = '';
+
+  internalProps['teamcity.ui.showExperimentalUIWelcome'] = true;
+
+  internalProps['teamcity.ui.sakuraInvestigationsTab'] = false;
+
+  internalProps['teamcity.ui.sakuraProblemsTab'] = false;
+
+  internalProps['teamcity.ui.requestPoolSize'] = 5;
+
+  internalProps['teamcity.ui.internalSubscriptionsAutobatching'] = true;
+
+  internalProps['teamcity.ui.newAgentCompatibleConfigurationsTab'] = false;
+
+  internalProps['teamcity.ui.newAgentPoolManagement'] = true;
+
+  internalProps['teamcity.ui.newAgentParametersTab'] = true;
+  internalProps['teamcity.ui.newCloudImageParametersTab'] = true;
+  internalProps['teamcity.ui.agentPoolsFavoriteLimit'] = 30;
+
+  internalProps['teamcity.overviewPage.buildTypes.limit'] = 200;
+
+  internalProps['teamcity.ui.agentPreviewsUpdateTimeout'] = 8000;
+
+  internalProps['teamcity.ui.agentDataUpdateTimeout'] = 8000;
+
+  internalProps['teamcity.ui.statuses.throttleInterval'] = -1;
+
+  internalProps['teamcity.ui.supportLink.enabled'] = true;
+
+  try {
+    internalProps['teamcity.ui.tabs.linkToMainUI.build'] = '';
+    internalProps['teamcity.ui.tabs.linkToMainUI.buildType'] = '';
+    internalProps['teamcity.ui.tabs.linkToMainUI.project'] = '';
+  } catch (error) {
+    console.log('Iframe Adapter blacklist properties have not been correctly specified');
+  }
+  internalProps['teamcity.ui.tabs.buildType.chain'] = true;
+
+  internalProps['teamcity.ui.sidebar.skipWSEventsSubscription'] = true;
+
+  internalProps['teamcity.cloudProfiles.hiddenCloudTypes'] = '';
+
+  internalProps['teamcity.pipelines.enabled'] = false;
+  internalProps['teamcity.pipelines.projects.enabled'] = true;
+  internalProps['teamcity.pipelines.jobCountSoftLimit'] = 20;
+  internalProps['teamcity.pipelines.jobCountHardLimit'] = 30;
+  internalProps['teamcity.pipelines.gitHubConnectionId'] = 'tc-cloud-github-connection';
+  internalProps['teamcity.pipelines.featuresWaitingForBackend'] = false;
+  internalProps['teamcity.pipelines.dockerfile.support'] = false;
+
+  internalProps['teamcity.docker.dockerhub.autocomplete'] = false;
+
+  internalProps['teamcity.ui.sakura.releaseBanner.enabled'] = true;
+  internalProps['teamcity.hidden.artifacts.use.extended.names'] = true;
+
+  internalProps['teamcity.ui.statistics.enabled'] = false;
+  internalProps['teamcity.ui.darkTheme.allowed'] = true;
+  internalProps['teamcity.ui.darkTheme.adapter.enabled'] = true;
+
+</script>
+
+
+      
+
+
+<script type="text/javascript" src="/res/-4634852899786694785.js?v=1796037916052"></script>
+
+
+      
+
+
+
+<script type="text/javascript" src="/res/2083999511917917652.js?v=1796037916052"></script>
+
+
+      
+
+
+
+<style id="1a22c3500b7" type="text/css">
+    @import "/res/-3342039278521329535.css?v=1796037916052";
+  
+</style>
+<link data-ignore-dark-theme-adapter href="/js/ring/styles.ad4c3bd8015f3e50ced1.css" rel="stylesheet">
+<script src="/js/ring/vendors-node_modules_atlaskit_logo_dist_esm_bitbucket-logo_icon_js-node_modules_hypnosphi_rec-f69a95.e3fa0230365ae7c25fa0.js"></script>
+<script src="/js/ring/bundle.e8cb09ccb8df977075fb.js"></script>
+
+
+
+      
+
+
+<style id="1a22c3500b8" type="text/css">
+    @import "/res/-1503540342333606626.css?v=1796037916052";
+  
+</style>
+
+    
+
+
+
+
+    
+
+
+<script type="text/javascript" src="/res/-419506198816766862.js?v=1796037916052"></script>
+
+    <script>
+      ReactUI.serviceWorkers.cleanServiceWorkerCaches();
+      localStorage.clear();
+      ReactUI.setGlobalTheme();
+    </script>
+    <script type="text/javascript">
+      $j(document).ready(function($) {
+        var loginForm = $('.loginForm');
+
+        $("#username").focus();
+
+        loginForm.attr('action', '/loginSubmit.html');
+        loginForm.submit(function() {
+          return BS.LoginForm.submitLogin();
+        });
+
+        if (BS.Cookie.get("__test") != "1") {
+          $("#noCookiesEnabledMessage").show();
+        }
+
+        if (BS.Cookie.get("RecentLogin") !== null) {
+          const errBlock = document.querySelector('#errorMessage');
+          errBlock.textContent = "Clear the browser cookies or restart the browser to log in.";
+          errBlock.style.display = "block";
+          BS.Cookie.remove("RecentLogin");
+        }
+
+        if ($('#fading').length > 0) {
+          BS.Highlight('fading');
+        }
+
+        const username = {
+          name: 'Username',
+          input: document.getElementById('username'),
+          error: document.getElementById('username-error'),
+          maxLength: 60
+        };
+        const password = {
+          name: 'Password',
+          input: document.getElementById('password'),
+          error: document.getElementById('password-error'),
+          maxLength: 128
+        };
+        const submit = document.querySelector('.loginButton');
+        function validateInput({name, input, error, maxLength}) {
+          if (input.value.length > maxLength) {
+            input.classList.add('errorField');
+            error.textContent = name + ' should be no longer than ' + maxLength + ' characters';
+            return false
+          } else {
+            input.classList.remove('errorField');
+            error.textContent = '';
+            return true;
+          }
+        }
+        function handleChange() {
+          const usernameValid = validateInput(username);
+          const passwordValid = validateInput(password);
+          submit.disabled = !usernameValid || !passwordValid;
+        }
+        username.input.addEventListener('input', handleChange);
+        password.input.addEventListener('input', handleChange);
+      });
+    </script>
+
+    </head>
+
+    <body>
+    
+
+
+
+
+
+
+
+
+    
+
+
+
+
+<div id="loginPage" class="initialPage">
+  <div class="page-content-wrapper">
+    <div id="pageContent">
+      <span class="logo" title="TeamCity"></span>
+      <h1 id="header">Log in to TeamCity</h1>
+
+      
+      
+
+      
+
+
+
+
+
+      
+
+
+
+      
+
+
+
+      <div id="errorMessage" ></div>
+
+      
+
+      
+
+      <div id="loginForm" >
+
+        <form class="loginForm" method="post">
+          
+            <div>
+              <label for="username">Username</label>
+              <input class="text" id="username" type="text" name="username">
+              <span class="error" id="username-error"></span>
+            </div>
+          
+
+          <div>
+            <label for="password">Password</label>
+            <input class="text" id="password" type="password" name="password">
+            <span class="error" id="password-error"></span>
+          </div>
+
+
+          <div class="remember-section">
+          <div  class="remember-section__inner">
+  
+    <span class="custom-checkbox ring-checkbox-checkbox checkbox"
+          
+          >
+      <input type="checkbox" 
+             class="custom-checkbox_input ring-checkbox-input"
+             name="remember"
+             id="remember"
+             
+             
+             
+             checked
+             
+             value="true">
+      <span class="ring-checkbox-cell">
+        <span
+    class="svg-icon ring-checkbox-check ring-checkbox-icon ring-icon-icon"
+    
+    
+  ><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"><path d="M11.78 3.1497C12.0425 3.37384 12.0736 3.76835 11.8495 4.03085L6.30786 10.5208C5.79248 11.1243 4.87455 11.1675 4.30485 10.6149L2.18984 8.56337C1.94208 8.32304 1.93605 7.92736 2.17638 7.67959C2.41671 7.43182 2.81239 7.42579 3.06016 7.66612L5.17516 9.71763C5.22695 9.76787 5.3104 9.76395 5.35725 9.70908L10.8989 3.21915C11.123 2.95665 11.5175 2.92555 11.78 3.1497Z"/></svg></span>
+      </span>
+      <input type="hidden" name="_remember" value="">
+    </span>
+  
+  
+
+
+            <label class="rememberMe" for="remember">Remember me</label></div>
+
+            <span id="resetPasswordContainer"></span>
+          </div>
+
+          <noscript>
+            <div class="noJavaScriptEnabledMessage">
+              Please enable JavaScript in your browser to proceed with the login.
+            </div>
+          </noscript>
+
+          <div id="noCookiesEnabledMessage" class="noCookiesEnabledMessage" style="display: none;">
+            Please enable cookies in your browser to proceed with the login.
+          </div>
+
+          <div class="buttons">
+            <input class="btn loginButton" type="submit" name="submitLogin" value="Log in">
+            <div class="loader-cell"><i id="saving" style="display: none; " class="ring-loader-inline progressRing progressRingSubmitBlock" title="Please wait..."></i></div>
+          </div>
+
+          <input type="hidden" id="publicKey" name="publicKey" value="00c2e46024bdfd21774c15395b0dc37080a7bcd60fb407d191180065d1b6593d6ac7adca7fd105d30e4340703c7ddf28f5c743e4608811729c2d4f1f16b21d1a5f47d09ab28f46ed0700c3f5865e5bd62e0fcc56253d3cf4a844447ec36f4c744ee10d41954752b6bfbdf174dba7a3ab9555e19898a52fc330e4cc83e9e7d83961"/>
+          
+        </form>
+
+        
+          
+        
+      </div>
+
+      
+
+      
+        
+        
+
+
+
+
+
+    <!-- START EXTENSION CONTENT jetbrains.buildServer.resetPassword.ResetPasswordPageExtension: name:resetPasswordLink: /plugins/reset-password/resetPasswordLink.jsp -->
+      
+
+
+<script type="text/javascript">
+  $j('#resetPasswordContainer').append('<a href="/forgotPassword.html">Reset password</a>');
+</script>
+  <!-- END EXTENSION CONTENT jetbrains.buildServer.resetPassword.ResetPasswordPageExtension -->
+  
+
+    <!-- START EXTENSION CONTENT jetbrains.buildServer.web.forbiddenDomains.ForbiddenDomainHeaderWarning$Extension: name:jetbrains.buildServer.web.forbiddenDomains.ForbiddenDomainHeaderWarning: /forbiddenDomainWarning.jsp -->
+      
+
+
+
+
+
+
+
+
+
+  <!-- END EXTENSION CONTENT jetbrains.buildServer.web.forbiddenDomains.ForbiddenDomainHeaderWarning$Extension -->
+  
+
+
+
+
+      
+    
+
+      <div class="version">
+        
+  
+  
+    <span class="greyNote version"><span class="vWord">Version</span> 2023.11.3 (build 147512)</span>
+  
+
+      </div>
+    </div>
+  </div>
+</div>
+
+    <div data-iframe-height></div>
+    </body>
+    </html>
+  
+
+

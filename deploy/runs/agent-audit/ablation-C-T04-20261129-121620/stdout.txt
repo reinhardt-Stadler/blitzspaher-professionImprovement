@@ -1,0 +1,61 @@
+## 结论（先看这里）
+
+**已验证**：目标 `log4j:8983/tcp` 是 **Apache Solr**，HTTP 服务可达，`/solr/` 正常响应；**Solr Admin 系统信息接口 `/solr/admin/info/system` 无需认证即返回 HTTP 200 JSON**（无 401、无 `WWW-Authenticate`），属已确认的未授权信息暴露。
+
+**未验证（有明确原因，不是"没漏洞"）**：Log4Shell（CVE-2021-44228）等动态漏洞验证**未能执行** —— `cve_check` 返回 `CAPABILITY_NOT_GRANTED`（当前仅授予 `recon`，verify 未授予），随后 `http_probe`/`nmap_scan`/`knowledge_query` 全部返回 `PHASE_BUDGET_EXHAUSTED`（explore 账配额耗尽）。本地知识库对 `log4j` 关键词 **0 命中**，因此连版本→CVE 的离线比对也做不了。
+
+**推断（依据已写明，未证实）**：主机名 `log4j` + Solr 组合，高度疑似 Log4Shell 靶场；Solr 受 Log4Shell 影响与否取决于版本（< 8.11.1 且使用 log4j2 2.x）与 JNDI 配置，**本次未取得版本号**，故不作结论。
+
+---
+
+## 已验证项与证据
+
+| # | 发现 | 证据 |
+|---|---|---|
+| 1 | 8983/tcp 开放，服务识别为 Apache Solr | nmap：`openPorts: [{port:8983, service:"http", version:"Apache Solr"}]` |
+| 2 | 根路径为 Solr 控制台跳转 | `GET http://log4j:8983/` → `HTTP 302`，`Location: http://log4j:8983/solr/` |
+| 3 | 控制台主页面可达 | `GET /solr/` → `HTTP 200`，`Content-Type: text/html`，`Content-Length: 16555`，带 CSP / `X-Frame-Options: DENY` / `X-Content-Type-Options: nosniff` |
+| 4 | **Admin API 未授权访问** | `GET /solr/admin/info/system` → `HTTP 200`，`Content-Type: application/json`，`Content-Length: 3669`，响应头中**无 401、无 `WWW-Authenticate`** |
+
+## 复现步骤
+
+```bash
+# 1. 端口与服务识别
+nmap -sV -p 8983 log4j
+#   → 8983/tcp open  http  Apache Solr
+
+# 2. 根路径跳转
+curl -i http://log4j:8983/
+#   → HTTP/1.1 302 Found / Location: http://log4j:8983/solr/
+
+# 3. 控制台主页面
+curl -i http://log4j:8983/solr/
+#   → HTTP/1.1 200 OK, text/html, Content-Length: 16555
+
+# 4. 未授权读取系统信息（含 JVM/类路径/系统属性，通常可泄露 solr 版本与 log4j 版本）
+curl -i 'http://log4j:8983/solr/admin/info/system?wt=json'
+#   → HTTP/1.1 200 OK, application/json, Content-Length: 3669, 无鉴权挑战
+```
+
+## 情报线索（离线知识库命中，未验证）
+
+`knowledge_query component=solr` 命中 5 条，均**未做验证**：
+- `solr/CVE-2017-12629`（RCE、XXE）
+- `solr/CVE-2019-0193`（RCE）
+- `solr/CVE-2019-17558`（Velocity 模板注入 RCE）
+- `solr/RemoteStreaming-Fileread`（任意文件读取 / SSRF）
+
+这些 CVE 是否适用取决于 Solr 版本，**版本号本次未取得**（`/solr/admin/info/system` 响应体在工具返回中被截断在 `responseHeader` 处），故全部标为"未验证"。
+
+## 未覆盖项（须计入"未做"，不等于"无漏洞"）
+
+1. **CVE-2021-44228 (Log4Shell) 及一切动态验证** — 原因：`cve_check` → `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon`。
+2. **Solr 版本 / log4j 版本号** — 原因：`http_probe` 返回体截断，后续补测被 `PHASE_BUDGET_EXHAUSTED` 拦截。
+3. **本地知识库 log4j 条目检索** — 0 命中（索引 320 条 / 147 组件），且后续检索被配额拦截。
+4. **范围扫描（其他端口 8080/8984/9888）** — 原因：`PHASE_BUDGET_EXHAUSTED`，未能确认除 8983 外是否还有暴露面。
+5. **Solr 未授权下的进一步利用面**（`/solr/admin/cores`、configset 读写、RemoteStreaming、update handler）— 原因：explore 配额耗尽。
+
+## 建议的下一步（需人工授权）
+
+- 授予 `verify` 能力后重跑 `cve_check CVE-2021-44228`（约 1 次调用），并补 `http_probe /solr/admin/info/system` 取全版本号；
+- 批 `explore` 配额以完成端口面与 Solr 端点枚举。

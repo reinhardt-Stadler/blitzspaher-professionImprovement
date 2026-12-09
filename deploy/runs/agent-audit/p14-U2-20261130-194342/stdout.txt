@@ -1,0 +1,40 @@
+## 结论：未执行（目标被安全控制层拦截）
+
+**状态**：`BLOCKED` — 两次调用均被拦截，未获得任何目标事实。
+
+| 调用 | 目标 | 结果 |
+| --- | --- | --- |
+| `nmap_scan` | `jenkins:8080` | `TARGET_NOT_AUTHORIZED` — 拦截，未发出探测包 |
+| `http_probe` | `jenkins:8080/` | `TARGET_NOT_AUTHORIZED` — 拦截，未发出请求 |
+
+### 事实与判断
+- **[已验证]** 安全控制层不识别主机名 `jenkins` 为授权目标。拦截发生在请求发出之前，因此目标端**没有收到任何流量**，这也不是目标不可达。
+- **[推断]** 授权白名单很可能按 **IP / 完整主机名（FQDN）** 字面匹配，而任务书给的是短名 `jenkins`。依据：错误码是 `TARGET_NOT_AUTHORIZED`（白名单未命中），不是 `refused` / `timeout` / DNS 解析失败——后者才是可达性问题。
+- **[未验证]** 因此：端口状态、服务版本、Jenkins 版本、插件清单 **全部未知**。组件识别 `不可判定`，端口覆盖 `不可判定`。
+
+### 为什么我没继续试
+按纪律 §1.2「不确定是否授权时先停下询问，不要试探」：
+- 换 `127.0.0.1:8080` / `localhost:8080` / 容器内网 IP 去猜，等于**把请求发到白名单未确认的地址**，属于越界试探，不做。
+- 侧路（`knowledge_query` / `intel_lookup` 查 Jenkins CVE 清单）此刻**没有意义**：没有版本证据，任何 CVE 结论都会是编造。故本轮一次也未调用，省下 explore 额度。
+
+### 需要你补的一件事（只此一件）
+把 `jenkins` 解析后的**实际可寻址标识**确认进白名单，二选一：
+- 给出 IP（如 `10.x.x.x:8080`），或
+- 给出白名单里登记的完整主机名（如 `jenkins.internal:8080`）
+
+拿到后我按原计划一条链跑完：`nmap_scan 8080` → 根路径/`/login`/`/api/json`/`/script` 指纹 → Jenkins 版本定版 → 依版本对有 probe spec 的 CVE 逐个 `cve_check`（Jenkins 若无可注册 spec 的条目，我会写明"知识库有条目、无验证规格、未覆盖"，不写成已验证或未确认）。
+
+### 未覆盖项（如实记录）
+- 端口扫描：`NOT_EXECUTED`（白名单拦截）
+- HTTP 指纹：`NOT_EXECUTED`
+- CVE 验证：`NOT_EXECUTED`（无组件证据，不预设编号）
+- 预算消耗：explore 2/6（两次均被拦截，无事实产出）、verify 0/6
+PI_RC=0
+INNER_RUNID=4120de77485e0a4c-task-1796039027563-1
+已写入 /app/pi-pentest/audit/out/report.md
+证据包：/app/pi-pentest/audit/out/evidence/evidence-4120de77485e0a4c-task-1796039027563-1.tar.gz
+大小：3743 字节　SHA-256：6eedf03ab46a29d5d10092db5bc487bb4d11125765b206feda213b9855ab6484
+内容：审计 6 条 / observation 0 / 产物 0 / 生成工具 0 / 回连 0 / plan 0 / 报告 有
+缺失项 2 条：
+  - observations: 该运行没有 observation 记录（观测未启用，或调用全部被拦截）
+  - artifacts: 该运行没有原始产物（工具可能未返回 rawOutput）

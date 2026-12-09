@@ -1,0 +1,25 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "知识库无匹配（共 0 条候选）",
+  "evidence": {
+    "hits": [],
+    "total": 0,
+    "indexCounts": {
+      "entries": 320,
+      "components": 147,
+      "ablationRemoved": [
+        "fastjson",
+        "flask",
+        "phpmyadmin",
+        "redis",
+        "spring"
+      ]
+    },
+    "note": "无匹配条目；可改用关键词或组件名再试"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

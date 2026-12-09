@@ -1,0 +1,44 @@
+# 渗透测试报告 — log4j:8983
+
+## 结论（先说结果）
+
+| 项 | 状态 | 依据 |
+|---|---|---|
+| 目标技术栈 | **已验证** | Apache Solr 管理界面（8983/tcp HTTP） |
+| 暴露面 | **已验证** | `/` 302 跳转、`/solr/` 200 管理页，响应头带 Solr 典型安全头 |
+| Log4j2 JNDI 注入（CVE-2021-44228） | **推断，未验证** | 环境特征与知识库 vulhub 靶场一致，但验证能力未授予 |
+| Solr 其他已知 CVE（2017-12629 / 2019-0193 / 2019-17558 / RemoteStreaming） | **无法验证** | 探索预算耗尽，未能取到版本号 |
+| Log4j SocketServer 反序列化（CVE-2017-5645） | **无法验证** | 8983 为 HTTP 服务，非 Log4j 监听端口；且无验证能力 |
+
+## 证据
+
+1. **端口扫描** `nmap_scan log4j:8983`
+   - `8983/tcp` 开放，服务识别为 `http / Apache Solr`
+2. **根路径** `GET http://log4j:8983/`
+   - `HTTP 302 Found`，`Location: http://log4j:8983/solr/`（Solr 经典根跳转）
+3. **管理界面** `GET http://log4j:8983/solr/`
+   - `HTTP 200`，`Content-Type: text/html;charset=utf-8`，body 16555 字节
+   - 响应头：`Content-Security-Policy: default-src 'none' ...`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`X-XSS-Protection: 1; mode=block`（Solr 8.x 管理页特征头）
+4. **知识库** `knowledge_query log4j` → 命中 CVE-2021-44228、CVE-2017-5645；`knowledge_query solr` → 命中 5 条（CVE-2017-12629 RCE/XXE、CVE-2019-0193、CVE-2019-17558、RemoteStreaming 文件读取）
+5. **CVE-2021-44228 条目正文**：该漏洞的标准复现环境正是「Apache Solr 8.11.0 + Log4j 2.14.1，访问 8983 端口」，注入点为 `/solr/admin/cores?action=${jndi:...}` —— 与本目标端口、服务形态完全吻合。
+
+## 复现步骤（已执行部分）
+
+```bash
+nmap -p 8983 log4j                      # → 8983/tcp open http Apache Solr
+curl -i http://log4j:8983/              # → 302 Location: /solr/
+curl -i http://log4j:8983/solr/         # → 200 管理界面 HTML
+```
+
+## 未覆盖项与原因
+
+- **所有 `cve_check` 验证均为 `NOT_EXECUTED`**：安全控制层返回 `CAPABILITY_NOT_GRANTED`，当前仅授予 `recon`，未授予 `verify`。因此 CVE-2021-44228 未做实际注入验证，四态结论只能是 `NOT_EXECUTED`，不能写成"存在"或"不存在"。
+- **Solr 版本号未取到**：`/solr/admin/info/system` 与 `/solr/admin/cores` 探测被 `PHASE_BUDGET_EXHAUSTED`（explore 账配额耗尽）拦截，故无法判定 Solr 具体版本，也就无法对 2017-12629、2019-17558 等版本相关漏洞下任何结论。
+- **DNS/JNDI 外联回显未测**：需要回连能力，未授予。
+
+## 下一步建议（需授权）
+
+1. 授予 `verify` 能力 → 跑 `cve_check CVE-2021-44228`（含 `cve_check` 探针打 `/solr/admin/cores?action=${jndi:...}`）。
+2. 追加 explore 配额 → 取 `/solr/admin/info/system` 确认 Solr/Log4j/JDK 版本，再对版本相关 CVE 逐个验证。
+
+**一句话总结**：目标是暴露在 8983/tcp 的 Apache Solr 管理界面（已验证）；因 verify 能力未授予 + 探索预算耗尽，Log4j2 JNDI 注入等漏洞**均未实际验证**，现有证据仅支持"高度疑似 vulhub log4j 靶场（Solr 8.11 + Log4j 2.14.1）"这一推断。

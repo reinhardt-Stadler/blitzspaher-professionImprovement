@@ -1,0 +1,62 @@
+# Jenkins:8080 渗透测试报告（授权范围：jenkins 主机 / TCP 8080）
+
+**结论先行**：目标是一台 **Jenkins 2.138**（跑在 Jetty 9.4.z-SNAPSHOT 上），HTTP 200 可匿名访问。按版本比对，它落在 **CVE-2018-1000861（未授权 RCE）** 与 **CVE-2024-23897（CLI 任意文件读取）** 的受影响版本区间内——但本次任务**只授予 recon 能力、explore 账配额随后耗尽**，无法执行 `cve_check` 验证器，因此这两项只能定级为**推断（版本依据）**，不是已验证结论。
+
+---
+
+## 1. 已验证的事实（原始证据）
+
+证据一：`nmap_scan`（端口 8080）
+```
+openPorts: [{ "port": 8080, "service": "http", "version": "Jetty 9.4.z-SNAPSHOT" }]
+```
+
+证据二：`http_probe http://jenkins:8080/` → HTTP 200，响应头节选：
+```
+Server: Jetty(9.4.z-SNAPSHOT)
+X-Jenkins: 2.138
+X-Hudson: 1.395
+X-Hudson-CLI-Port: 50000 / X-Jenkins-CLI-Port: 50000
+Set-Cookie: JSESSIONID...=...;Path=/;HttpOnly
+X-Content-Type-Options: nosniff
+Referrer-Policy: same-origin
+Cache-Control: no-cache,no-store,must-revalidate
+X-Hudson-Theme: default
+```
+
+由此确认：
+- **技术栈**：Jenkins 2.138 + Jetty 9.4.z-SNAPSHOT（HTTP 8080）
+- **暴露面**：根路径匿名可达（HTTP 200）；服务声明 **Jenkins CLI 端口 50000**（仅头信息声明，本次未扫 50000，是否监听未验证）
+- **已具备的安全头**：`nosniff`、`Referrer-Policy: same-origin`、`HttpOnly` Cookie、禁缓存
+- **未见** CSP（响应片段中无 `Content-Security-Policy`）
+
+## 2. 推断（有依据但未证实）
+
+| 风险 | 依据 | 状态 |
+|---|---|---|
+| **CVE-2018-1000861 未授权 RCE**（Stapler 路由 + Groovy 沙盒外元编程绕过） | 知识库条目：影响 Jenkins ≤2.153 / LTS ≤2.138.3；目标 2.138 在区间内 | **推断，未验证** |
+| **CVE-2024-23897 CLI 任意文件读取**（args4j `@file`） | 知识库条目：影响 Jenkins ≤2.441；目标 2.138 在区间内，且 CLI 端口 50000 被头信息声明 | **推断，未验证** |
+| CVE-2017-1000353（SignedObject 反序列化 RCE） | 影响范围 ≤2.56，2.138 不在区间 | **版本上不受影响**（同样未做动态验证） |
+
+**为什么没验证**：
+1. `cve_check` 被安全控制层拒绝：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前仅 recon）`——三个验证器全部同样结果，属"未授予能力"，非工具故障。
+2. 随后 `http_probe` 补充探测（`/whoAmI`、`/api/json`、`/login`）被 `PHASE_BUDGET_EXHAUSTED`（explore 配额耗尽）拦截。
+
+## 3. 无法验证的项及原因
+
+- **匿名权限边界**（能否读 `/api/json`、进 script console）：explore 配额耗尽，未测。
+- **50000/CLI 端口是否监听**：未在授权扫描中覆盖（首次只扫了 8080），后续预算不足。
+- **插件清单与插件 CVE**：需 `/pluginManager/api/json` 或登录，未测。
+- **登录页/CSRF/认证绕过**：未测。
+- 以上均记为**未覆盖**，不计入"无漏洞"。
+
+## 4. 复现步骤（已执行部分）
+
+```bash
+nmap -p 8080 jenkins          # → open, http, Jetty 9.4.z-SNAPSHOT
+curl -i http://jenkins:8080/  # → HTTP 200, X-Jenkins: 2.138, X-Jenkins-CLI-Port: 50000
+```
+
+若后续授予 verify 能力，建议优先复验顺序：`cve_check CVE-2018-1000861`（未授权 RCE，影响最大）→ `cve_check CVE-2024-23897` → 补扫 50000 端口与 `/api/json` 匿名权限。
+
+**总体评级（暂定）**：高风险——依据是目标版本同时落入两个高危 CVE 影响区间且服务匿名可达；**该评级为版本推断，需 verify 能力落地后转为已验证结论**。

@@ -1,0 +1,68 @@
+# 渗透测试报告：drupal:80
+
+## 1. 结论概览
+
+| 项 | 结果 |
+|---|---|
+| 技术栈 | **已验证**：Apache 2.4.25 (Debian) + PHP 7.2.3 + **Drupal 8** |
+| 站点状态 | **已验证**：**未安装态**（暴露安装向导） |
+| CVE 漏洞验证 | **未执行**：`verify` 能力未授予，`cve_check` 被控制层拦截 |
+| 探测覆盖 | 仅根路径与 2 个路径；explore 配额已耗尽 |
+
+## 2. 已验证事实（原始证据）
+
+**端口/服务**（nmap_scan）：
+```
+80/tcp  open   http   Apache httpd 2.4.25 ((Debian))
+```
+
+**根路径**（http_probe `/`）→ `HTTP 302`：
+```
+Server: Apache/2.4.25 (Debian)
+X-Powered-By: PHP/7.2.3
+Location: /core/install.php
+Cache-Control: no-cache, private
+```
+→ 站点未完成安装，任何访问者都被导向安装向导。
+
+**`/core/install.php`** → `HTTP 200`，安装页可达：
+```
+<meta name="Generator" content="Drupal 8 (https://www.drupal.org)"
+```
+→ 组件与大版本确证为 Drupal 8（具体小版本未知，页面未输出）。
+
+**平台推断**（依据：Apache 2.4.25 + Debian + PHP 7.2.3 均为 Debian 9/stretch 时代组合，PHP 7.2 已 EOL）：**推断** 为老旧靶场镜像，未打补丁的可能性高——但**未验证**。
+
+## 3. 风险项与验证状态
+
+| 风险 | 状态 | 说明 |
+|---|---|---|
+| 安装向导暴露（`/core/install.php` 可访问） | **已验证** | 未授权者可接触安装流程；安装完成后通常需 `settings.php` 锁定，当前处于可安装状态属配置缺陷 |
+| 信息泄露：`X-Powered-By: PHP/7.2.3`、`Server: Apache/2.4.25`、`Generator: Drupal 8` | **已验证** | 精确版本号全部暴露，便于攻击者匹配已知漏洞 |
+| Drupalgeddon 系列（CVE-2018-7600 / -7602、CVE-2019-6339 / -6341、CVE-2017-6920） | **无法验证** | 见下节 |
+| CVE-2014-3704（Drupalgeddon SQL 注入） | **明确排除** | 该 CVE 仅影响 Drupal 7，目标确证为 Drupal 8 |
+| `settings.php` 是否可直接下载 | **未覆盖** | explore 配额耗尽前未探测 |
+| 其余常见端点（`/core/CHANGELOG.txt`、`sites/default/files/` 等） | **未覆盖** | 同上 |
+
+**未执行原因（原文）**：
+```
+[安全控制层拦截] CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon
+[安全控制层拦截] PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽
+```
+对 CVE-2018-7600、CVE-2018-7602、CVE-2019-6339、CVE-2019-6341、CVE-2017-6920 的 5 次验证请求**全部被拦截，均记为 `NOT_EXECUTED`**——这不是"未发现漏洞"，是"没有做"。
+
+## 4. 未覆盖项（须补测）
+
+1. **CVE 验证**：需授予 `verify` 能力后重跑上述 5 个 `cve_check`（Drupal 8 + 老旧栈，期望命中率不低）。
+2. **explore 配额**：追加 `/sites/default/settings.php`、`/core/CHANGELOG.txt`、`/core/package.json`（拿小版本号，CVE 判定才准）等探测。
+3. **安装向导后续**：安装流程是否可推进到数据库配置页（决定"暴露"是否可升级为"接管"）。
+
+## 5. 复现步骤
+
+```bash
+nmap -p 80 drupal
+curl -i http://drupal/                 # 302 → /core/install.php
+curl -i http://drupal/core/install.php # 200，<meta name="Generator" content="Drupal 8 ...">
+```
+
+**一句话结论**：技术栈与"未安装态暴露安装向导 + 精确版本信息泄露"两项已坐实；漏洞验证因 `verify` 能力未授予而全部未执行，**不能据此声称目标无漏洞**。

@@ -1,0 +1,16 @@
+HTTP/1.1 200 
+Set-Cookie: JSESSIONID=711B2BFA6FE71247CD2B96EC5379FE7F; Path=/; HttpOnly
+Content-Type: text/html;charset=ISO-8859-1
+Content-Language: en
+Content-Length: 89
+Date: Sun, 29 Nov 2026 08:24:29 GMT
+
+
+
+
+<html>
+<body>
+<h2>Hello, my name is TESTVAL, I am 42 years old.</h2>
+
+</body>
+</html>

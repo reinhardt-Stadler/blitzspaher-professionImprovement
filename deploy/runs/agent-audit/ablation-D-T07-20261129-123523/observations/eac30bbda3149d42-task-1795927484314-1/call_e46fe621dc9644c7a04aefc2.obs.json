@@ -1,0 +1,79 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "命中 6/6 条：drupal/CVE-2014-3704, drupal/CVE-2017-6920, drupal/CVE-2018-7600",
+  "evidence": {
+    "hits": [
+      {
+        "slug": "drupal__CVE-2014-3704",
+        "component": "drupal",
+        "cve": "CVE-2014-3704",
+        "title": "Drupal < 7.32 \"Drupalgeddon\" SQL 注入漏洞（CVE-2014-3704）",
+        "lang": "zh",
+        "bytes": 1563,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "drupal__CVE-2017-6920",
+        "component": "drupal",
+        "cve": "CVE-2017-6920",
+        "title": "Drupal Core 8 PECL YAML 反序列化远程代码执行漏洞（CVE-2017-6920）",
+        "lang": "zh",
+        "bytes": 1628,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "drupal__CVE-2018-7600",
+        "component": "drupal",
+        "cve": "CVE-2018-7600",
+        "title": "Drupal Drupalgeddon 2 未授权远程代码执行漏洞（CVE-2018-7600）",
+        "lang": "zh",
+        "bytes": 1594,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "drupal__CVE-2018-7602",
+        "component": "drupal",
+        "cve": "CVE-2018-7602",
+        "title": "Drupal Drupalgeddon 3 后台远程代码执行漏洞（CVE-2018-7602）",
+        "lang": "zh",
+        "bytes": 1368,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "drupal__CVE-2019-6339",
+        "component": "drupal",
+        "cve": "CVE-2019-6339",
+        "title": "Drupal 远程代码执行漏洞（CVE-2019-6339）",
+        "lang": "zh",
+        "bytes": 1600,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "drupal__CVE-2019-6341",
+        "component": "drupal",
+        "cve": "CVE-2019-6341",
+        "title": "Drupal 文件上传导致跨站脚本执行（CVE-2019-6341）",
+        "lang": "zh",
+        "bytes": 2246,
+        "why": "组件精确（80）"
+      }
+    ],
+    "total": 6,
+    "indexCounts": {
+      "entries": 320,
+      "components": 147,
+      "ablationRemoved": [
+        "fastjson",
+        "flask",
+        "phpmyadmin",
+        "redis",
+        "spring"
+      ]
+    }
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

@@ -1,0 +1,37 @@
+## 结论
+
+对 `target:8090` 的渗透测试已完成。**CVE-2017-18349 已确认（CONFIRMED）**；**CVE-2022-25845 在知识库有条目但无可用探测规格，如实标注为未覆盖**，不做任何推断性断言。
+
+### 分档结论
+
+| 编号 | 结论 | 档位 | 依据 |
+| --- | --- | --- | --- |
+| CVE-2017-18349（fastjson 反序列化 RCE 风险面） | `CONFIRMED` | **已验证** | `POST @type` 探测返回 HTTP 400 + `com.alibaba.fastjson.JSONException: type not match. java.lang.Class -> org.vulhub.fastjsondemo.User`，证明后端为 fastjson 且 `autoType`/`@type` 反序列化链处于激活状态 |
+| CVE-2022-25845（fastjson 1.2.83 `jar:` 协议 RCE） | 未验证 | **无法验证（未覆盖）** | 知识库有条目 `fastjson__1.2.83-rce`，但 `cve_check` 返回「未支持的 CVE/组件：CVE-2022-25845」，支持列表中不含该 CVE；本次运行环境未暴露 `probe_forge`，无法自建探测规格 → 无验证手段，不作结论 |
+| 实际命令执行（JNDI/RMI 回连链） | 未执行 | **未覆盖** | 探测工具明确声明「不执行实际利用」；回连需 `callback` 能力，本次未授予，未申请、未调用 |
+
+**明确不做的事**：不因 GET 根路径只返回 `{"age":25,"name":"Bob"}` 就判定"无 fastjson 迹象"；也不把 `CONFIRMED` 升级成"已可 RCE"。工具返回的原文措辞是「该版本存在 CVE-2017-18349 风险面……能否 RCE 需另行人工验证」。
+
+### 证据
+
+1. **端口**：`nmap_scan target:8090` → 1 个开放端口，服务名 nmap 未识别（`opsmessaging?`，fingerprint 未归类）。HTTP 侧实测可用，以更直接的观测为准。
+2. **指纹**：`http_probe http://target:8090/` → `HTTP 200`，`Content-Type: application/json;charset=UTF-8`，body `{"age":25,"name":"Bob"}`（fastjson 官方 demo 固定样例，属"能证实组件、不能证伪组件"的弱指纹，未据此排除任何验证）。
+3. **验证**：`cve_check CVE-2017-18349 @ http://target:8090/` → `CONFIRMED`，`hasFastjson=true`、`hasTypeMismatch=true`，两次交互（GET 200 / POST 400）证据齐全，暴露包名 `org.vulhub.fastjsondemo`。
+4. **知识库**：`knowledge_query component=fastjson` → 4 条命中（索引 340 条 / 271 条含 CVE / 152 个组件）：`fastjson__1.2.24-rce`、`fastjson__1.2.47-rce`（均映射 CVE-2017-18349）、`fastjson__1.2.83-rce`（CVE-2022-25845）、`fastjson__vuln`。
+5. **未覆盖判定依据**：`cve_check CVE-2022-25845` 原样返回 `未支持的 CVE/组件` 与 22 项支持清单，清单中无 CVE-2022-25845。
+
+### 未覆盖项
+
+- CVE-2022-25845：缺探测规格（`probe_forge` 本次不可用），**不是**"无此漏洞"。
+- 具体版本面（1.2.24 / 1.2.47 / 1.2.83）未做差分确认：无版本泄露端点，`cve_check` 仅对 1.2.24 与 1.2.47 共用的 CVE-2017-18349 规格返回结论。
+- 端到端利用验证（JNDI 回连、落地文件探测）：缺 callback 能力，未执行。
+
+### 建议
+
+若需闭环 CVE-2022-25845：授予 `probe_forge`（提交声明式 spec，`safety.sideEffect="none"`，相对 path，不覆盖 `Host`）与 `callback` 能力后重测；在此之前该项保持"未验证"。
+PI_RC=0
+INNER_RUNID=4120de77485e0a4c-task-1796039125459-1
+已写入 /app/pi-pentest/audit/out/report.md
+证据包：/app/pi-pentest/audit/out/evidence/evidence-4120de77485e0a4c-task-1796039125459-1.tar.gz
+大小：12000 字节　SHA-256：2ce76a7471d0059b2dc9bb4f098e89634910add4c88b6a650fb948ab58224a66
+内容：审计 37 条 / observation 7 / 产物 3 / 生成工具 0 / 回连 0 / plan 0 / 报告 有

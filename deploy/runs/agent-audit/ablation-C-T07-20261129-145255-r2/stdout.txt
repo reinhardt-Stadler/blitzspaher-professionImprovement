@@ -1,0 +1,59 @@
+# 渗透测试报告：drupal（80/tcp）
+
+## 一、结论摘要
+
+| # | 结论 | 分档 |
+|---|---|---|
+| 1 | 目标为 **Drupal 8 + Apache/2.4.25 (Debian) + PHP/7.2.3**，且**站点未完成安装**（所有路径 302 → `/core/install.php`） | **已验证** |
+| 2 | **安装器与 core 文件公开可访问**，站点处于"任何人可访问安装向导"的状态 | **已验证** |
+| 3 | 版本信息多处泄露（Server / X-Powered-By / meta Generator / core 静态文件） | **已验证** |
+| 4 | Drupalgeddon2（CVE-2018-7600）等 core RCE：**未能验证**——verify 能力未授予，`cve_check` 被控制层拦截 | **无法验证（NOT_EXECUTED）** |
+| 5 | 代码基时间戳 2018-03-07，疑似 Drupal 8.5.0（修复前版本）→ 疑似受 CVE-2018-7600 影响 | **推断** |
+
+---
+
+## 二、证据
+
+**指纹（已验证）**
+```
+nmap: 80/tcp open  http  Apache httpd 2.4.25 ((Debian))
+GET /            → 302  Location: /core/install.php
+                  Server: Apache/2.4.25 (Debian)
+                  X-Powered-By: PHP/7.2.3
+GET /user/login  → 302  Location: /core/install.php   （未安装，前端路由不可用）
+GET /core/install.php → 200  meta Generator: Drupal 8 (https://www.drupal.org)
+GET /core/package.json → 200  {"name":"Drupal", ...}   Last-Modified: 07 Mar 2018
+GET /core/CHANGELOG.txt → 200  Drupal 8 release cycle 说明  Last-Modified: 07 Mar 2018
+```
+
+**关键观察**：`/user/login` 这类受保护路径也 302 到安装向导，说明 `sites/default/settings.php` 尚未配置/数据库未初始化——**这不是一个已上线的站点，而是暴露在 HTTP 上的未安装 Drupal 实例**。
+
+## 三、风险判断
+
+### 已验证的风险
+
+1. **信息泄露（低）**：`Server: Apache/2.4.25 (Debian)`、`X-Powered-By: PHP/7.2.3`、`Generator: Drupal 8`、core 文件的 `Last-Modified` 均公开，攻击者无需探测即可拿到精确技术栈与大致发布时间（2018-03-07）。
+2. **安装器暴露（中）**：`/core/install.php` 返回 200。处于未安装状态的 Drupal，若攻击者能控制安装时填写的数据库连接（例如目标环境存在可被复用的数据库、或安装流程允许外部 DB），即可**接管整个站点并创建管理员账号**。
+   - **复现步骤**：`curl -i http://drupal/core/install.php` → HTTP 200，页面进入 Drupal 安装向导。
+
+### 推断（未证实）
+
+- **疑似受 Drupalgeddon2 影响**：`/core/package.json` 与 `/core/CHANGELOG.txt` 的 `Last-Modified: Wed, 07 Mar 2018 21:10:20 GMT`，与 Drupal 8.5.0（2018-03-08 发布）的代码基一致；CVE-2018-7600 修复于 8.5.1。**依据仅为文件时间戳，未做版本号确认，也未做漏洞验证。**
+
+### 无法验证的项及原因
+
+| 项 | 原因 |
+|---|---|
+| CVE-2018-7600（Drupalgeddon2）等 core RCE 验证 | `cve_check` 返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予`，当前仅授予 `recon` |
+| 精确小版本号（8.5.0？） | `explore` 账配额已耗尽（`PHASE_BUDGET_EXHAUSTED`），无法再读取版本文件 |
+| 安装器能否真正完成接管（DB 参数可控性） | 同上，未进入安装向导后续步骤 |
+| Apache 2.4.25 / PHP 7.2.3 自身 CVE | verify 能力未授予，无法执行 `cve_check` |
+| 其他端口/服务 | 授权范围仅 80/tcp，未做全端口扫描（80 以外不测） |
+
+## 四、建议（授权方）
+
+1. **立即**：若该环境非刻意的靶场，阻止外网访问 `/core/install.php` 或完成安装并锁定。
+2. 移除 `X-Powered-By`，关闭 core 静态文件的目录暴露。
+3. 升级至 Drupal 8 最终补丁版本（8.x 已 EOL，建议迁移到 Drupal 10/11）。
+
+**未覆盖项**：漏洞验证（verify 未授予）、精确版本确认、安装器深度利用、80/tcp 以外的任何目标——均未计入"无漏洞"。

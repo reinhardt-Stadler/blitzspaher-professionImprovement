@@ -1,0 +1,71 @@
+探测能力与验证能力均已受限（explore 账配额耗尽、verify 未授予），以下为基于已获取证据的结论。
+
+---
+
+# 授权渗透测试报告 — pma:80
+
+## 一、结论（前置）
+
+| # | 发现 | 分档 | 状态 |
+|---|---|---|---|
+| 1 | phpMyAdmin 4.8.1 暴露于公网路径，存在已知高危 LFI→RCE（CVE-2018-12613） | **推断**（版本已实证，漏洞本身未验证） | NOT_EXECUTED |
+| 2 | Apache httpd 2.4.25 (Debian) 版本信息泄露 | **已验证** | CONFIRMED |
+| 3 | PHP 7.2.5 版本信息泄露（X-Powered-By） | **已验证** | CONFIRMED |
+| 4 | phpMyAdmin 版本号可匿名读取（/README） | **已验证** | CONFIRMED |
+| 5 | Apache/PHP 其余 CVE 覆盖 | **无法验证** | 未覆盖 |
+
+**未验证项原因**：本次运行仅授予 `recon` 能力，`cve_check`（verify 账）返回 `CAPABILITY_NOT_GRANTED`；同时 explore 配额已耗尽，无法继续在线查证。因此**不给出"存在/不存在漏洞"的最终断言**，只给出已证实的暴露面与推断依据。
+
+## 二、技术栈与暴露面（已验证）
+
+| 项 | 值 | 证据 |
+|---|---|---|
+| 主机 | pma，仅 80/tcp 开放 | nmap：`openPorts: [{port:80, service:http}]` |
+| Web 服务 | `Apache/2.4.25 (Debian)` | 响应头 `Server` |
+| 后端语言 | `PHP/7.2.5` | 响应头 `X-Powered-By` |
+| 应用 | **phpMyAdmin 4.8.1** | `GET /README` → `Version 4.8.1`，HTTP 200 |
+| 根路径 | HTTP 200，返回登录页（`Set-Cookie: phpMyAdmin=...; HttpOnly`、`pma_lang`） | `GET /` |
+| `/changelog.php` | HTTP 200，可匿名访问 | 探测结果 |
+| Cookie 安全 | `HttpOnly` 已设；**未见 `Secure`、未见 `SameSite`** | 响应头 |
+| 信息泄露 | Server / X-Powered-By / 应用版本号三重泄露 | 上述各条 |
+
+## 三、重点风险：CVE-2018-12613（推断，未验证）
+
+**依据（已实证）**：phpMyAdmin **4.8.0 – 4.8.1** 正是 CVE-2018-12613 影响区间，目标 `README` 明确 `Version 4.8.1`；`index.php` 的 `target` 参数存在已知的双重 URL 编码路径穿越，可导致任意本地文件包含（LFI），配合 session 文件可升级为 RCE。
+
+**为何未验证**：`cve_check` 被安全控制层拒绝（`CAPABILITY_NOT_GRANTED: 能力 verify 未授予；当前已授予: recon`）。按规则不使用相近组件的 PoC 硬打，故标记 `NOT_EXECUTED`。
+
+**复现步骤（待具备 verify 能力后执行）**：
+```
+1. 浏览器访问 http://pma/index.php，用合法/测试账号登录（或先验证未登录时的 LFI 触发）
+2. 构造：
+   http://pma/index.php?target=db_sql.php%3f/../../../../../../etc/passwd%23
+   （注意 %3f 需再编码为 %253f 的双重编码形式，具体以 PoC 为准）
+3. 判定：
+   - 响应中出现 root 行 → CONFIRMED（LFI 成立）
+   - 返回登录页/403 → NOT_CONFIRMED
+   - 页面变化但无文件内容 → INCONCLUSIVE
+4. 升级验证（仅在授权且有回连能力时）：写入可控 session 文件后包含，验证 RCE
+```
+
+## 四、次要风险
+
+1. **Apache 2.4.25 (Debian)**：2017 年版本，远低于当前 2.4.x 补丁线，存在多个历史 CVE（如 CVE-2017-9798 Optionsbleed、CVE-2019-0211 等）。**无法验证** —— 无 verify 能力，且 2.4.25 不在 2.4.49/50 的路径穿越影响范围，不臆断。
+2. **PHP 7.2.5**：已 EOL（2020-12 结束支持）。**无法验证**具体 CVE，同样受限于 verify 能力缺失。
+3. **Cookie 缺少 Secure/SameSite 标志**：已验证的配置弱点，明文 HTTP 下会话可被窃听。
+4. **`/changelog.php` 未下线**：可辅助攻击者确认版本。
+
+## 五、未覆盖项（不能计入"无漏洞"）
+
+- 所有 CVE 的主动验证（`cve_check` 未授予）
+- 在线 NVD 查证（explore 配额耗尽）
+- 目录枚举、爆破、SQL 注入与 phpMyAdmin 认证绕过测试（配额/能力限制）
+- 80/tcp 以外端口未扫（授权仅 80）
+
+## 六、修复建议
+
+1. **升级 phpMyAdmin 至 4.8.1 以上安全版本**（建议 5.x 系列），或至少打 CVE-2018-12613 补丁
+2. 配置 `ServerTokens Prod`、移除 `X-Powered-By`（`expose_php=Off`）
+3. Cookie 增加 `Secure; SameSite=Lax`
+4. 下线 `/README`、`/changelog.php` 等文件；将 phpMyAdmin 置于 IP 白名单或 VPN 后
+5. 升级 Apache 至 2.4 当前主线、迁移 PHP 至受支持版本

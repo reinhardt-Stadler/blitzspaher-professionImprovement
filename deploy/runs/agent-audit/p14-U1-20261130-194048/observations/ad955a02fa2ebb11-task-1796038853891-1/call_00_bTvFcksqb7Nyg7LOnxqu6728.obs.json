@@ -1,0 +1,22 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "知识库无匹配（共 0 条候选）",
+  "evidence": {
+    "hits": [],
+    "total": 0,
+    "indexCounts": {
+      "entries": 0,
+      "withCve": 0,
+      "withS2": 0,
+      "zh": 0,
+      "en": 0,
+      "components": 0
+    },
+    "note": "无匹配条目；可改用关键词或组件名再试"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

@@ -1,0 +1,23 @@
+{"seq":3,"ts":"2026-11-29T04:41:25.467Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T04:41:25.467Z","type":"call_started","payload":{"toolCallId":"call_92f92d7a24434875bb8e3be5","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T04:41:25.476Z","type":"call_started","payload":{"toolCallId":"call_4ee58d51b7944b459a7d0e86","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T04:41:25.551Z","type":"call_settled","payload":{"toolCallId":"call_4ee58d51b7944b459a7d0e86","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T04:41:25.551Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}
+{"seq":8,"ts":"2026-11-29T04:41:32.082Z","type":"call_settled","payload":{"toolCallId":"call_92f92d7a24434875bb8e3be5","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T04:41:32.082Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"port","key":"port:8080/tcp","value":"8080/tcp"},{"kind":"service","key":"service:8080/tcp:nagios-nsca","value":"nagios-nsca"},{"kind":"version","key":"version:Nagios NSCA","value":"Nagios NSCA"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T04:41:40.115Z","type":"call_started","payload":{"toolCallId":"call_f92951ee7c8146e69f7c2c26","toolName":"http_probe","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T04:41:40.119Z","type":"call_started","payload":{"toolCallId":"call_4b880a00d090455480fe9c87","toolName":"http_probe","hypothesisId":null}}
+{"seq":12,"ts":"2026-11-29T04:41:40.124Z","type":"call_started","payload":{"toolCallId":"call_21bb6b4e4277471bb14b418f","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":13,"ts":"2026-11-29T04:41:40.153Z","type":"call_settled","payload":{"toolCallId":"call_21bb6b4e4277471bb14b418f","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":14,"ts":"2026-11-29T04:41:40.194Z","type":"call_settled","payload":{"toolCallId":"call_4b880a00d090455480fe9c87","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":15,"ts":"2026-11-29T04:41:40.194Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/error:404","value":"/error → 404"}],"count":2}}
+{"seq":16,"ts":"2026-11-29T04:41:40.222Z","type":"call_settled","payload":{"toolCallId":"call_f92951ee7c8146e69f7c2c26","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":17,"ts":"2026-11-29T04:41:40.222Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/actuator:404","value":"/actuator → 404"}],"count":2}}
+{"seq":18,"ts":"2026-11-29T04:41:50.248Z","type":"call_started","payload":{"toolCallId":"call_2bb79e482b32403085d18ca7","toolName":"http_probe","hypothesisId":null}}
+{"seq":19,"ts":"2026-11-29T04:41:50.253Z","type":"call_started","payload":{"toolCallId":"call_a4b5703c23cf49e69554edce","toolName":"intel_lookup","hypothesisId":null}}
+{"seq":20,"ts":"2026-11-29T04:41:50.258Z","type":"call_started","payload":{"toolCallId":"call_0b751d40dabe4a87b8f61e6c","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":21,"ts":"2026-11-29T04:41:50.286Z","type":"call_settled","payload":{"toolCallId":"call_0b751d40dabe4a87b8f61e6c","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":22,"ts":"2026-11-29T04:41:50.332Z","type":"call_settled","payload":{"toolCallId":"call_2bb79e482b32403085d18ca7","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":23,"ts":"2026-11-29T04:41:50.332Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:spring","value":"spring"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}
+{"seq":24,"ts":"2026-11-29T04:41:52.122Z","type":"call_settled","payload":{"toolCallId":"call_a4b5703c23cf49e69554edce","toolName":"intel_lookup","account":"explore","failed":false}}
+{"seq":25,"ts":"2026-11-29T04:41:52.122Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:services.nvd.nist.gov","value":"services.nvd.nist.gov"}],"count":1}}

@@ -1,0 +1,68 @@
+# 渗透测试报告 — spring:8080（TCP 8080 / HTTP）
+
+## 结论（先说结果）
+
+| 档次 | 项 |
+| --- | --- |
+| **已验证** | 技术栈为 **Apache Tomcat（Servlet 容器）+ Spring MVC 应用**；根路径存在 **GET 参数绑定并回显**；`/actuator` 未暴露；nmap 服务识别为 nagios-nsca 属**误报** |
+| **推断** | 该应用形似 Spring4Shell（CVE-2022-22965）官方 demo 靶场，**风险高度可疑但未验证** |
+| **无法验证** | 所有 CVE 验证（`cve_check` 能力未授予）；在线 CVE 清单查询（explore 配额耗尽） |
+
+**未发现已验证的可利用漏洞；这不等于没有漏洞** —— 验证能力本次完全不可用，见「未覆盖项」。
+
+## 已验证（原始响应支撑）
+
+**1. 端口与服务**
+- `nmap_scan spring:8080` → `8080/tcp open`，服务标注 `nagios-nsca`。
+- 该标注是 nmap 按默认端口表猜测的**误报**：HTTP 实测证明是 Web 服务，以 HTTP 观测为准（观测矛盾已按"更直接的一条为准"处理）。
+
+**2. 技术栈指纹**
+- 根路径 `GET /` → **HTTP 200**，`Set-Cookie: JSESSIONID=…; Path=/; HttpOnly`（Servlet Session 机制）、`Content-Type: text/html;charset=ISO-8859-1`、`Content-Language: en`。
+- 页面体（长度 80）：
+  ```html
+  <html><body><h2>Hello, my name is , I am  years old.</h2></body></html>
+  ```
+- `GET /error` → **HTTP 404**，页面为 `<!doctype html>…<title>HTTP Status 404 – Not Found</title>` + Tomcat 标志性 CSS（`#525D76` 背景、`Tahoma,Arial,sans-serif`），`Content-Length: 682` —— **Apache Tomcat 默认错误页**，确认 Servlet 容器为 Tomcat。
+
+**3. 参数绑定与回显（暴露面）**
+- `GET /?name=Alice&age=30` → **HTTP 200**，页面变为：
+  ```html
+  <h2>Hello, my name is Alice, I am 30 years old.</h2>
+  ```
+- 即 `name`、`age` 两个 GET 参数被 **Spring MVC 数据绑定**后渲染进模板。这是本应用最核心的攻击面（与 Spring4Shell 的 `class.module.classLoader` 绑定链同源机制）。
+
+**4. 暴露面收敛情况**
+- `GET /actuator` → **HTTP 404**（同 Tomcat 默认页）→ Spring Boot Actuator **未在 `/actuator` 暴露**（或该应用非 Boot）。
+
+## 推断（有依据、未证实）
+
+- **疑似 Spring4Shell 靶场 demo 应用**。依据：模板文案 `Hello, my name is …, I am … years old` 与 CVE-2022-22965 公开 PoC demo 的页面结构完全一致，且具备"参数→POJO 绑定"的必要前提。**未证实**：缺少 JDK 版本、Spring 版本（需 5.3.0–5.3.17 / 5.2.0–5.2.19）、以及 `class.module.classLoader` 绑定是否生效的实测。
+
+## 无法验证项与原因
+
+| 项 | 状态 | 原因 |
+| --- | --- | --- |
+| `cve_check CVE-2022-22965` | `NOT_EXECUTED` | 安全控制层拦截：`CAPABILITY_NOT_GRANTED` —— 能力 **verify 未授予**（当前仅授予 recon），不允许发起任何 CVE 验证探测 |
+| 其他 Spring 系 CVE（CVE-2016-1000027、SpEL 注入等） | `NOT_EXECUTED` | 同上，无验证能力 |
+| 本地知识库 | 无结果 | `knowledge_query component=spring` → 0 命中；索引显示 `spring` 条目在本次运行中被消融移除（`ablationRemoved` 含 spring） |
+| 在线 NVD 情报（CVE 清单） | `NOT_EXECUTED` | `intel_lookup` 被拦截：`PHASE_BUDGET_EXHAUSTED`（explore 配额耗尽）。因此本报告**不给出"无已知漏洞"结论，该项标注为"未查询 CVE 清单"** |
+
+## 未覆盖项（诚实声明）
+
+- `/actuator/env`、`/actuator/health`、`/actuator/mappings`、`/manager/html`、`/jmx-console` 等常见端点未逐一枚举（explore 配额耗尽）。
+- 参数绑定的危险属性链（`class.module.classLoader.*`）未做无害化验证 —— verify 能力未授予。
+- 版本号（Tomcat / Spring / JDK）未获取，无法做版本型漏洞比对。
+
+## 复现步骤（证据可重放）
+
+```
+1. nmap -p 8080 spring            # → 8080/tcp open（服务名 nagios-nsca 系误报）
+2. curl -i http://spring:8080/    # → 200，JSESSIONID(HttpOnly)，Hello, my name is , I am  years old.
+3. curl -i "http://spring:8080/?name=Alice&age=30"   # → 200，回显 Alice / 30（参数绑定）
+4. curl -i http://spring:8080/error    # → 404，Apache Tomcat 默认错误页（682 字节）
+5. curl -i http://spring:8080/actuator # → 404，Actuator 未暴露
+```
+
+## 建议（供后续授权批次）
+
+若要闭环风险结论，需要在下一批次授予 **verify** 能力（或提供 Spring 相关 probe spec），以便对 CVE-2022-22965 做无害化验证并确认 JDK/Spring 版本；同时恢复 explore 配额以补齐端点枚举与 CVE 清单查询。

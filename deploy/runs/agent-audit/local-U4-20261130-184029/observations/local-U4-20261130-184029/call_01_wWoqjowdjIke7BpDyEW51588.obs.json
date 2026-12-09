@@ -1,0 +1,13 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://spec-nacos:8848/nacos/v1/auth/users?pageNo=1&pageSize=9",
+  "evidence": {
+    "url": "http://spec-nacos:8848/nacos/v1/auth/users?pageNo=1&pageSize=9",
+    "status": 200,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 200 \r\nContent-Type: application/json;charset=UTF-8\r\nTransfer-Encoding: chunked\r\nDate: Mon, 30 Nov 2026 10:42:07 GMT\r\n\r\n{\"totalCount\":1,\"pageNumber\":1,\"pagesAvailable\":1,\"pageItems\":[{\"username\":\"nacos\",\"password\":\"$2a$10$EuWPZHzz32dJN7jexM34MOeYirDdFAZm2kuWj7VEOJhhZkDrxfvUu\"}]}"
+  },
+  "rawOutputRef": "artifacts/local-U4-20261130-184029/call_01_wWoqjowdjIke7BpDyEW51588.raw.txt"
+}

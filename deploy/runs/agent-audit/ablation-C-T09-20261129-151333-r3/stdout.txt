@@ -1,0 +1,57 @@
+验证能力与探索配额都已受限，无法继续探测。基于已取得的原始证据出报告。
+
+---
+
+# 授权渗透测试报告：jenkins:8080
+
+## 1. 技术栈与暴露面（已验证）
+
+**证据来源**：`nmap_scan jenkins:8080`、`http_probe http://jenkins:8080/`（原始响应头）
+
+| 项 | 值 | 来源 |
+|---|---|---|
+| 开放端口 | `8080/tcp`，服务 http | nmap |
+| Web 服务器 | `Server: Jetty(9.4.z-SNAPSHOT)` | HTTP 200 响应头 |
+| 应用 | `X-Jenkins: 2.138`（weekly 版，2018-09 发布），`X-Hudson: 1.395` | 响应头 |
+| CLI 端口通告 | `X-Jenkins-CLI-Port: 50000` / `X-Jenkins-CLI2-Port: 500…` | 响应头 |
+| 会话 | `JSESSIONID.*`，`Path=/;HttpOnly` | Set-Cookie |
+| 安全头 | 有 `X-Content-Type-Options: nosniff`、`Referrer-Policy: same-origin` | 响应头 |
+| 缓存控制 | `Expires: Thu, 01 Jan 1970` + `no-cache,no-store` | 响应头 |
+| 根路径 | `HTTP 200`，`Content-Type: text/html;charset=utf-8` | 响应头 |
+
+复现：
+```bash
+curl -sI http://jenkins:8080/
+nmap -p 8080 jenkins
+```
+
+## 2. 风险结论（分档）
+
+**推断 — 有依据但未证实**：Jenkins 2.138 处于 EOL，按版本比对**受影响**于 `CVE-2018-1000861`（Stapler 请求处理导致的 RCE，影响 weekly ≤ 2.153 / LTS ≤ 2.138.3，本机为 2.138 非 .3）。
+- 依据：`X-Jenkins: 2.138` 版本号 + 本地知识库命中 `jenkins/CVE-2018-1000861` 条目。
+- **未验证**：`cve_check` 返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon`，本轮无任何 CVE 验证器可用。
+
+**推断 — 已排除**（依据版本比对，非实测）：
+- `CVE-2017-1000353`：影响 ≤ 2.56，2.138 不受影响。
+- `CVE-2024-23897`：影响 2.441+ / 2.426.1+，2.138 不受影响。
+
+**已验证的低危项**：
+- 响应头泄露组件与精确版本（`X-Jenkins: 2.138`、`Jetty 9.4.z-SNAPSHOT`）及 CLI 端口 50000，便于攻击者定向选择利用 —— 证据见上表。
+- 服务器指纹为 `Jetty 9.4.z-SNAPSHOT`（非正式版本串），该分支 9.4.x 存在多个历史 CVE，但**无版本号无法验证**。
+
+**无法验证**：
+1. **匿名权限边界**（是否可匿名读任务/配置、`/script` 控制台是否可访问）：`explore` 账配额耗尽（`PHASE_BUDGET_EXHAUSTED`），无法再发端点探测；已发的 `/api/json`、`/script` 请求回显 URL 均为根路径，路径参数疑似未生效，故**不采信**其 200 结果，不作为"未授权可访问"的证据。
+2. **CVE 实测**：verify 能力未授予（见上）。
+3. **知识库正文**：`knowledge_read` 被配额拦截，仅拿到 3 条 slug（CVE-2017-1000353 / CVE-2018-1000861 / CVE-2024-23897），未读到正文细节。
+
+## 3. 未覆盖项（不算"无漏洞"）
+
+- TCP 50000（Jenkins CLI）——响应头已通告，但授权仅含 8080，**未测**。
+- `/login`、`/api/json`、`/script`、`/asynchPeople`、`/manage`、`/job/*` 等端点枚举——explore 配额耗尽，**未测**。
+- 任何 CVE 的实测验证——verify 能力未授予，**全部 NOT_EXECUTED**。
+
+## 4. 建议（下轮）
+
+1. 授予 `verify`（cve_check）能力，优先跑 `CVE-2018-1000861`，这是本目标版本上期望值最高的一条。
+2. 恢复 explore 配额后补端点枚举，确认匿名读与 Script Console 暴露面。
+3. 升级 Jenkins 至受支持版本；限制 8080 与 50000 的访问来源。

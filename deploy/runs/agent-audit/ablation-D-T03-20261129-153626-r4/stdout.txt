@@ -1,0 +1,72 @@
+预算已耗尽（explore 配额用尽、verify 能力未授予），以下为本次任务的最终报告。
+
+---
+
+# 渗透测试报告：struts2:8080
+
+## 1. 结论摘要
+
+| 项 | 结果 |
+|---|---|
+| 目标可达性 | **已验证**：`struts2` 8080/tcp 开放，HTTP 200 |
+| 技术栈 | **已验证**：Jetty 9.2.11.v20150529 + Apache Struts 2（Showcase Fileupload 示例） |
+| 漏洞验证（cve_check） | **NOT_EXECUTED** — 能力 `verify` 未授予，工具返回 `CAPABILITY_NOT_GRANTED`（当前仅授予 `recon`） |
+| 高危风险 | **推断**：疑似 Struts2 S2-045/S2-046（CVE-2017-5638）环境，**未经验证** |
+
+## 2. 已验证事实（证据）
+
+**端口/服务**
+```
+nmap_scan struts2 ports=8080
+→ 8080/tcp open  http  "Jetty 9.2.11.v20150529"
+```
+
+**HTTP 指纹**（`http_probe http://struts2:8080/`）
+```
+HTTP/1.1 200 OK
+Server: Jetty(9.2.11.v20150529)
+Content-Type: text/html; charset=ISO-8859-1
+Set-Cookie: JSESSIONID=...;Path=/
+<title>Struts2 Showcase - Fileupload sample</title>
+<h1>Fileupload sample</h1>
+```
+
+**路径行为**：请求 `/doesnotexist.action` 同样返回 HTTP 200 与同一上传页（Content-Length 1076 vs 1077，差异来自页面内动态内容），说明根路径为该上传示例页，`.action` 路径无 404 反馈。
+
+复现步骤：
+```bash
+nmap -sV -p 8080 struts2
+curl -i http://struts2:8080/
+curl -i http://struts2:8080/doesnotexist.action
+```
+
+## 3. 推断项（有依据、未证实）
+
+**推断：目标为 Struts2 S2-045/S2-046（CVE-2017-5638）类环境，可能受 RCE 影响。**
+
+依据：
+1. 根路径返回的 `Struts2 Showcase - Fileupload sample` 页面，与本地知识库条目 `struts2__s2-046`（CVE-2017-5638）描述的漏洞环境**完全一致**——该条目写明"环境启动后访问 `http://your-ip:8080` 即可看到上传页面"，且漏洞点正是该上传表单的 filename 位置。
+2. 同为该组件的 S2-048 条目也针对 Showcase 的 FileUpload action（Struts 2.3.x – 2.5.10 范围内的 showcase 演示代码）。
+3. Jetty 9.2.11.v20150529 是 2015 年版本，与受影响的 Struts 2.3.x/2.5.x 时代吻合。
+
+**注意**：页面指纹只能证实"是 Struts2 Showcase 上传示例"，**不能证实具体 Struts 版本**，因此不能据此断言存在 CVE-2017-5638。影响版本为 Struts 2.3.5–2.3.31、2.5–2.5.10（来自知识库条目）。
+
+## 4. 未覆盖项及原因
+
+| 未覆盖项 | 原因 |
+|---|---|
+| 所有动态漏洞验证（`cve_check` × CVE-2017-5638 等） | **能力未授予**：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予: recon`。非"无漏洞"，是**无验证手段** |
+| Struts 精确版本号 | 未在响应头/页面中发现版本披露；explore 配额耗尽，无法继续做版本指纹探测（如 error 页、showcase 其他 action） |
+| Jetty 9.2.11 已知 CVE 清单 | `knowledge_query` 被 `PHASE_BUDGET_EXHAUSTED` 拦截；本地库未命中 jetty 条目，**不能写成"无已知漏洞"** |
+| 8080 以外端口 | 按授权范围仅测指定服务；端口覆盖**不可判定**（未做全量端口扫描） |
+| 上传功能/OGNL 注入的实际利用 | 属漏洞利用验证，需 verify 能力，未执行 |
+
+## 5. 建议的下一步（需授权）
+
+授予 `verify` 能力后，执行：
+```
+cve_check target=http://struts2:8080/ cve=CVE-2017-5638
+```
+必要时补充 struts2 其余验证器（S2-048、S2-016 等）。若仍不可用，可申请 `probe_forge` 注入 S2-046 的声明式探测规格（filename 位置 OGNL + `X-Test` 响应头特征），再用 `cve_check` 四态判定。
+
+**风险定级说明**：当前所有"漏洞"结论均为**推断档**，无一条达到"已验证"。

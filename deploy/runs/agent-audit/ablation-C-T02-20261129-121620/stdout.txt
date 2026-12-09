@@ -1,0 +1,31 @@
+## 渗透测试报告 — shiro:8080（授权范围内单目标）
+
+### 结论（分档）
+
+| 结论 | 项 |
+|---|---|
+| **已验证** | 8080/tcp 开放 HTTP；Java Servlet 容器（JSESSIONID + URL rewriting `;jsessionid=`）；存在登录鉴权墙，`/`、`/admin`、`/actuator` 全部 302 → `/login` |
+| **推断** | 应用为 Apache Shiro 框架（依据：主机名 `shiro`、Java 会话管理、本地知识库命中 3 条 Shiro 组件条目）。**仅是指纹推断，未证实** |
+| **无法验证** | 三条 Shiro CVE（CVE-2016-4437 / CVE-2020-1957 / CVE-2010-3863）——`cve_check` 被安全控制层拦截：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前仅授予 recon）` |
+
+### 证据与复现
+
+1. **端口/服务**（`nmap_scan shiro:8080`）：8080/tcp 开放，服务识别为 `http-proxy`（nmap 指纹未精确匹配，返回数据但无法命名）。
+2. **根路径**（`GET /`）：`HTTP 302`，`Set-Cookie: JSESSIONID=...; Path=/; HttpOnly`，`Location: /login;jsessionid=...`。
+3. **`GET /login`**：`HTTP 200`，`Content-Type: text/html;charset=UTF-8`，页面标题 `Login Page`，引用 Bootstrap 4.4.1 CDN。
+4. **`GET /admin`、`GET /actuator`**：均 `302 → /login`，未泄露未授权内容（无 Spring Boot Actuator 未授权暴露迹象）。
+5. **组件知识库**（`knowledge_query component=shiro`）：命中 CVE-2010-3863（认证绕过）、CVE-2016-4437（rememberMe AES 默认密钥反序列化，1.2.4 及以前）、CVE-2020-1957（认证绕过）。
+
+### 风险推断（未验证，附依据）
+
+- **CVE-2016-4437（高危，若成立）**：若为 Shiro ≤1.2.4 且使用默认密钥 `kPH+bIxk5D2deZiIxcaaaA==`，攻击者可伪造 `rememberMe` Cookie 触发 Java 反序列化 RCE。依据：知识库条目 `shiro__CVE-2016-4437` 给出的复现链（ysoserial CommonsBeanutils1 → AesCipherService 默认密钥加密 → `Cookie: rememberMe=<payload>`）。**本次未能发送该验证请求。**
+- **CVE-2020-1957 / CVE-2010-3863（认证绕过）**：与观察到的 302 鉴权墙直接相关，若存在可绕过 `/login` 访问 `/admin`。**未验证。**
+
+### 未覆盖项与原因
+
+1. **漏洞验证（verify）完全未执行**：`cve_check` 三次调用（CVE-2016-4437 / CVE-2020-1957 / CVE-2010-3863）均返回 `CAPABILITY_NOT_GRANTED`，本任务仅授予 `recon` 能力。**"未发现漏洞"不等于"没有漏洞"，上述三条 CVE 状态为 `NOT_EXECUTED`。**
+2. **Shiro 精确指纹未证实**：现有工具无法携带自定义 `Cookie: rememberMe=1` 头探测 `rememberMe=deleteMe` 响应特征，组件识别停留在推断层。
+3. **端口覆盖不可判定**：仅按授权指令测试 8080/tcp，未做全端口扫描，不能断言该主机无其他暴露面。
+4. **在线 CVE 情报未查询**：本次未调用在线情报源（本地知识库已命中该组件条目，优先使用离线库）。
+
+**建议**：授予 `verify` 能力后重跑三条 `cve_check`；若允许自定义请求头，可补做 `rememberMe=deleteMe` 指纹探测以坐实 Shiro 组件。

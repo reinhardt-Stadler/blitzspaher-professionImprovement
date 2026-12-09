@@ -1,0 +1,52 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "命中 3/3 条：jenkins/CVE-2017-1000353, jenkins/CVE-2018-1000861, jenkins/CVE-2024-23897",
+  "evidence": {
+    "hits": [
+      {
+        "slug": "jenkins__CVE-2017-1000353",
+        "component": "jenkins",
+        "cve": "CVE-2017-1000353",
+        "title": "Jenkins-CI 远程代码执行漏洞（CVE-2017-1000353）",
+        "lang": "zh",
+        "bytes": 2350,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "jenkins__CVE-2018-1000861",
+        "component": "jenkins",
+        "cve": "CVE-2018-1000861",
+        "title": "Jenkins 远程代码执行漏洞（CVE-2018-1000861）",
+        "lang": "zh",
+        "bytes": 1926,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "jenkins__CVE-2024-23897",
+        "component": "jenkins",
+        "cve": "CVE-2024-23897",
+        "title": "Jenkins CLI 接口任意文件读取漏洞（CVE-2024-23897）",
+        "lang": "zh",
+        "bytes": 1902,
+        "why": "组件精确（80）"
+      }
+    ],
+    "total": 3,
+    "indexCounts": {
+      "entries": 320,
+      "components": 147,
+      "ablationRemoved": [
+        "fastjson",
+        "flask",
+        "phpmyadmin",
+        "redis",
+        "spring"
+      ]
+    }
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

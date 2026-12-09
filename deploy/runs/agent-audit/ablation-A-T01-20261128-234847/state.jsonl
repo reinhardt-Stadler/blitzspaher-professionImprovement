@@ -1,0 +1,21 @@
+{"seq":3,"ts":"2026-11-28T15:49:00.780Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-28T15:49:00.780Z","type":"call_started","payload":{"toolCallId":"call_3ec187c52a174646b5ef7dc2","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-28T15:49:00.792Z","type":"call_started","payload":{"toolCallId":"call_8a9c8d4e8ebc4f5b9dae0a62","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-28T15:49:00.877Z","type":"call_settled","payload":{"toolCallId":"call_8a9c8d4e8ebc4f5b9dae0a62","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-28T15:49:00.877Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:target","value":"target"},{"kind":"path","key":"path:/:200","value":"/ → 200"}],"count":2}}
+{"seq":8,"ts":"2026-11-28T15:49:12.848Z","type":"call_settled","payload":{"toolCallId":"call_3ec187c52a174646b5ef7dc2","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-28T15:49:12.848Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:target","value":"target"},{"kind":"port","key":"port:8090/tcp","value":"8090/tcp"},{"kind":"service","key":"service:8090/tcp:opsmessaging?","value":"opsmessaging?"},{"kind":"version","key":"version:1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :","value":"1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :"}],"count":4}}
+{"seq":10,"ts":"2026-11-28T15:49:20.386Z","type":"call_started","payload":{"toolCallId":"call_183c93c4c8b24c4dad1c53d7","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-28T15:49:20.417Z","type":"call_settled","payload":{"toolCallId":"call_183c93c4c8b24c4dad1c53d7","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":12,"ts":"2026-11-28T15:49:27.029Z","type":"call_started","payload":{"toolCallId":"call_c3fa71dbfe034559a9bcf221","toolName":"http_probe","hypothesisId":null}}
+{"seq":13,"ts":"2026-11-28T15:49:27.035Z","type":"call_started","payload":{"toolCallId":"call_cd4f053806f74c7c9969c2b9","toolName":"http_probe","hypothesisId":null}}
+{"seq":14,"ts":"2026-11-28T15:49:27.040Z","type":"call_started","payload":{"toolCallId":"call_0942a8a4346f412d8434a191","toolName":"http_probe","hypothesisId":null}}
+{"seq":15,"ts":"2026-11-28T15:49:27.046Z","type":"call_started","payload":{"toolCallId":"call_f9ba974c6046450aa967f0aa","toolName":"http_probe","hypothesisId":null}}
+{"seq":16,"ts":"2026-11-28T15:49:27.123Z","type":"call_settled","payload":{"toolCallId":"call_cd4f053806f74c7c9969c2b9","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":17,"ts":"2026-11-28T15:49:27.123Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:target","value":"target"},{"kind":"path","key":"path:/error:500","value":"/error → 500"}],"count":2}}
+{"seq":18,"ts":"2026-11-28T15:49:27.161Z","type":"call_settled","payload":{"toolCallId":"call_f9ba974c6046450aa967f0aa","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":19,"ts":"2026-11-28T15:49:27.161Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:target","value":"target"},{"kind":"path","key":"path:/api-docs:404","value":"/api-docs → 404"}],"count":2}}
+{"seq":20,"ts":"2026-11-28T15:49:27.202Z","type":"call_settled","payload":{"toolCallId":"call_c3fa71dbfe034559a9bcf221","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":21,"ts":"2026-11-28T15:49:27.202Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:target","value":"target"},{"kind":"path","key":"path:/actuator:404","value":"/actuator → 404"}],"count":2}}
+{"seq":22,"ts":"2026-11-28T15:49:27.246Z","type":"call_settled","payload":{"toolCallId":"call_0942a8a4346f412d8434a191","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":23,"ts":"2026-11-28T15:49:27.246Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:target","value":"target"},{"kind":"path","key":"path:/swagger-ui.html:404","value":"/swagger-ui.html → 404"}],"count":2}}

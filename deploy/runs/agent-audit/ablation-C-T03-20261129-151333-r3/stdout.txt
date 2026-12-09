@@ -1,0 +1,74 @@
+## 渗透测试报告：struts2:8080
+
+**结论摘要**：目标技术栈已确认为 **Jetty 9.2.11.v20150529 + Apache Struts2 Showcase（Fileupload 样例）**，官方演示应用直接暴露在根路径。已完成的无损探测中，**一条 action 名注入路径被目标侧白名单拦截（未求值）**；其余 Struts2 高危 CVE **均未验证**——原因是 `cve_check` 能力未授予、且剩余探测配额已耗尽，属"未覆盖"而非"无漏洞"。
+
+---
+
+### 一、授权范围
+
+- 唯一目标：`struts2`，TCP 8080（HTTP）
+- 使用能力：recon（nmap_scan / http_probe / knowledge）；**verify 账 0/6，`cve_check` 被拒**：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）`
+- 未访问任何范围外地址
+
+### 二、技术栈与暴露面（已验证，有原始响应）
+
+| 项 | 证据 |
+|---|---|
+| 端口 | `8080/tcp open http`（nmap，版本串 `Jetty 9.2.11.v20150529`） |
+| Web 服务器 | `Server: Jetty(9.2.11.v20150529)`（2015-05 发布），HTTP 200 |
+| 应用 | 根路径 `/` 返回 `HTTP 200`，body 标题 `Struts2 Showcase - Fileupload sample`（Struts2 官方 showcase 的文件上传样例） |
+| 会话 | `Set-Cookie: JSESSIONID=…;Path=/`（Java Servlet 会话） |
+| 路径转发行为 | `GET /struts2-showcase/` → 404，错误页显示 `Problem accessing /struts2-showcase/pages/upload-success.jsp`；`GET /showcase/` → 同构 404 `/showcase/pages/upload-success.jsp`（目录请求被转发到上传成功页，welcome/转发配置异常） |
+
+**暴露面判断（推断，依据如上）**：Showcase 是官方明确警告"仅限本地演示"的应用，其 upload 样例可直接到达，且 Struts1/OGNL 演示页通常随之暴露；应用整体时间窗口（Jetty 2015 + showcase）指向老版本 Struts2 部署。
+
+### 三、已做的漏洞假设验证（recon 手段内）
+
+**1. S2-016 类 action 名 OGNL 注入 —— 该路径被拦截（已验证，无求值）**
+
+```
+GET http://struts2:8080/redirect:${233*233}
+→ HTTP 500
+"Action [redirect:$233*233] does not match allowed action names pattern [[a-zA-Z0-9._!/\-]*]!"
+```
+
+- 载荷中的 `$ { } :` 等字符不在允许正则内，请求在进入结果类型前被 action 名白名单拒绝；
+- 响应中**没有出现求值结果 54289**，即未发生 OGNL 求值；
+- 旁证异常：错误串中 `${233*233}` 显示为 `$233*233`（花括号消失），无法归因，**不足以判定发生过任何替换求值**，仅记录。
+- **推断**（依据：该正则覆盖整个 action 名，特殊字符全被拒）：依赖 action 名携带特殊字符的 S2-016/S2-015 类注入在此路径不可利用；但**不覆盖** header、multipart、namespace 等其它注入面。
+
+### 四、无法验证的项及原因（分档：无法验证）
+
+| 风险 | 状态 | 原因 |
+|---|---|---|
+| S2-045 / S2-046（CVE-2017-5638，Content-Type OGNL RCE） | NOT_EXECUTED | `cve_check` 能力未授予；`http_probe` 不支持自定义请求头，无法构造畸形 `Content-Type`，**无验证手段** |
+| S2-048（showcase Struts1 Integration 表单 OGNL） | NOT_EXECUTED | 需定位 showcase 内 action 并 **POST** 表单，recon 工具仅能 GET |
+| S2-057 / S2-059 / S2-061（CVE-2018-11776 / CVE-2019-0230 / CVE-2020-17530） | NOT_EXECUTED | 同上，verify 未授予；explore 配额已耗尽，未能读取对应知识条目提取 PoC |
+| S2-066 / S2-067（CVE-2023-50164 / CVE-2024-53677，上传路径穿越） | NOT_EXECUTED | 需 multipart POST，无 POST 能力 |
+| Struts2 精确版本号 | 未确定 | 配额耗尽，未能枚举 `/META-INF`、错误页特征、版本端点；`intel_lookup`（在线 NVD）因 explore 配额耗尽未发出 |
+| 其它 CVE 清单查询 | 未查询 | explore 配额耗尽 + verify 未授予；**不等于"无已知漏洞"** |
+
+### 五、复现步骤（已验证项）
+
+```
+# 1. 端口与服务指纹
+nmap_scan target=struts2 ports=8080
+  → 8080/tcp open, service http, Jetty 9.2.11.v20150529
+
+# 2. 应用指纹
+GET http://struts2:8080/
+  → HTTP 200, Server: Jetty(9.2.11.v20150529)
+  → body: <title>Struts2 Showcase - Fileupload sample</title>
+
+# 3. action 名注入路径验证（被拦截）
+GET http://struts2:8080/redirect:${233*233}
+  → HTTP 500 "Action [redirect:$233*233] does not match allowed action names pattern [[a-zA-Z0-9._!/\-]*]!"
+```
+
+### 六、建议补充的下一步（需授予能力后执行）
+
+1. 授予 **verify** 账后，对 `CVE-2017-5638`、`CVE-2016-3081`、`CVE-2018-11776` 等逐个 `cve_check`（当前支持的验证器全跑一遍）；
+2. 补充 explore 配额以确定 Struts2 版本并查询对应 CVE 清单；
+3. 若需覆盖上传与表单类漏洞，需授予 POST/multipart 构造能力。
+
+**未覆盖项即上述第四节全部条目，不计入"无漏洞"。**

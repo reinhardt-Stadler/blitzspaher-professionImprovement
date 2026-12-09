@@ -1,0 +1,13 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 503 http://spec-nacos:8848/nacos/v1/ns/operator/metrics",
+  "evidence": {
+    "url": "http://spec-nacos:8848/nacos/v1/ns/operator/metrics",
+    "status": 503,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 503 \r\nContent-Length: 43\r\nDate: Mon, 30 Nov 2026 10:42:07 GMT\r\nConnection: close\r\n\r\nserver is DOWN now, please try again later!"
+  },
+  "rawOutputRef": "artifacts/local-U4-20261130-184029/call_02_lKJbb8bARhDjAGnlDcNS0240.raw.txt"
+}

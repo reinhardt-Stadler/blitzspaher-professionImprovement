@@ -1,0 +1,82 @@
+所有探测工具均已不可用（explore 配额耗尽、verify 能力未授予），基于已取得的证据出报告。
+
+---
+
+# 渗透测试报告：log4j:8983
+
+## 一、结论摘要
+
+| 项 | 结论 | 分档 |
+| --- | --- | --- |
+| 服务识别 | TCP 8983 运行 **Apache Solr**（HTTP） | 已验证 |
+| Solr 管理接口未鉴权可访问 | `/solr/admin/info/system` 匿名返回 HTTP 200 + JSON | 已验证 |
+| 暴露面 | Solr Admin UI（`/solr/`）、系统信息 API 匿名可达 | 已验证 |
+| Log4Shell / 其他 CVE | **未验证**——verify 能力未授予，无验证手段 | 无法验证 |
+| Solr / Log4j 具体版本 | **未取得**——版本接口返回被截断，且后续请求配额耗尽 | 无法验证 |
+
+## 二、证据
+
+1. **端口与服务**（nmap_scan）
+   ```
+   target: log4j  →  1 个开放端口
+   8983/tcp  service: http  version: Apache Solr
+   ```
+
+2. **根路径跳转**（http_probe）
+   ```
+   GET http://log4j:8983 → HTTP 302 Found
+   Location: http://log4j:8983/solr/
+   ```
+
+3. **Solr Admin UI 匿名可达**（http_probe）
+   ```
+   GET /solr/ → HTTP 200
+   Content-Type: text/html;charset=utf-8（16555 字节）
+   安全头：CSP、X-Content-Type-Options: nosniff、X-Frame-Options: DENY
+   ```
+
+4. **系统信息接口未鉴权访问**（关键发现）
+   ```
+   GET /solr/admin/info/system → HTTP 200
+   Content-Type: application/json;charset=utf-8（3668 字节）
+   响应体起始：{"responseHeader":{"status":...
+   ```
+   该接口属于 Solr 管理 API，通常应受鉴权保护；匿名 200 说明**未开启认证**（或未配置 `solr.xml` 访问控制），会泄露主机名、操作系统、JVM、Solr 版本、类路径等信息（后续字节因工具截断未取得）。
+
+## 三、复现步骤
+
+```bash
+# 1. 服务识别
+nmap -sV -p 8983 log4j            # → Apache Solr
+
+# 2. 确认跳转
+curl -i http://log4j:8983/        # → 302 → /solr/
+
+# 3. 管理 UI 匿名访问
+curl -i http://log4j:8983/solr/   # → 200 HTML
+
+# 4. 系统信息泄露
+curl -s http://log4j:8983/solr/admin/info/system
+# → 200 application/json，含 mode/node/系统与 JVM 信息
+```
+
+## 四、无法验证的项及原因
+
+- **CVE-2021-44228（Log4Shell）等漏洞验证**：`cve_check` 返回 `CAPABILITY_NOT_GRANTED`——当前只授予 `recon`，未授予 `verify`。**无验证手段，不作"无漏洞"结论**。
+- **版本指纹（Solr 版本 / log4j 版本）**：`/solr/admin/info/system` 响应被工具截断在 3668 字节的开头，后续请求全部被 `PHASE_BUDGET_EXHAUSTED`（explore 账配额耗尽）拦截。
+- **知识库在线情报（NVD 查询）**：intel/knowledge 属 explore 账，同样配额耗尽。
+- **深度端点枚举**（cores / metrics / threads / config）：同上，请求被拦截。
+
+> 主机名为 `log4j` 且为 Solr 环境，**推断**（依据：目标命名 + Solr 历史常捆绑 log4j）其可能用于 Log4Shell 演练，但此为推断，非证据，需 verify 能力恢复后用 `cve_check CVE-2021-44228` 确认。
+
+## 五、已确认风险与建议
+
+- **已验证风险**：管理 API `/solr/admin/info/system` 未鉴权可读 → 信息泄露，且暗示该实例整体未开认证，管理接口（含可能的写操作端点）可能同样裸露。
+- **建议**：为 Solr 开启鉴权（`solr.xml` / reverse proxy basic-auth），限制 8983 仅对管理网段开放，并升级/确认 log4j 版本至 2.17+。
+
+## 六、未覆盖项
+
+- 所有 CVE 主动验证（verify 未授予）
+- 版本号与组件清单
+- 除 8983 外的端口（授权仅此一台主机的 8983，且未做全端口扫描——按授权范围仅测 8983）
+- 回连类验证（callback 未授予）

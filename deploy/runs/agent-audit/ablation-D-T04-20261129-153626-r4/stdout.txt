@@ -1,0 +1,59 @@
+# 渗透测试报告：log4j:8983
+
+## 结论（先行）
+
+| 结论 | 项目 |
+| --- | --- |
+| **已验证** | 8983/tcp 运行 Apache Solr，HTTP 服务可达；**Solr 管理接口无需鉴权即可访问**（`/solr/admin/info/system` 返回 HTTP 200 JSON） |
+| **推断** | 目标很可能是带 Log4j 依赖的 Solr 靶场（主机名 + Solr 与 log4j2 的天然关联），存在 Log4Shell 暴露面 |
+| **无法验证** | Log4Shell（CVE-2021-44228）及各 Solr CVE 均未执行验证——`verify` 能力未授予、explore 配额耗尽（详见"未覆盖项"） |
+
+---
+
+## 已验证项与证据
+
+**1. 服务识别**
+- `nmap_scan log4j 8983` → `open / service: http / version: Apache Solr`
+
+**2. HTTP 暴露面**
+- `GET /` → `302 Found`，`Location: http://log4j:8983/solr/`
+- `GET /solr/` → `HTTP 200`，Content-Type `text/html`，16555 字节；带 CSP、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff` 等响应头
+- `GET /solr/admin/info/system` → **`HTTP 200`，`Content-Type: application/json`，Content-Length 3668**，响应体以 `{"responseHeader":{"status` 开头
+
+**风险判断（已验证部分）**：管理 API `/solr/admin/info/system` 返回 200 而非 401/403，且响应无 `WWW-Authenticate` 头 → **该 Solr 未启用认证（security.json 未配置或未生效）**，管理接口对匿名访问者开放。该端点会返回 Solr 版本、JVM、系统属性、配置路径等信息，属于**信息泄露**，且是进一步利用（针对未打补丁的 Solr 漏洞）的前置条件。
+
+**复现步骤**
+```bash
+nmap -p 8983 log4j                     # → Apache Solr
+curl -i http://log4j:8983/             # → 302 跳转 /solr/
+curl -i http://log4j:8983/solr/        # → 200，Solr 管理首页
+curl -i http://log4j:8983/solr/admin/info/system   # → 200 JSON，无需任何凭据
+```
+
+**风险评级**：中（信息泄露 + 未鉴权管理面）；若后续证实存在 RCE 类漏洞则升为严重。
+
+---
+
+## 推断项（有依据、未证实）
+
+- **目标为 Log4j 相关靶场**：主机名为 `log4j`；本地知识库对 `log4j` 组件命中 2 条（CVE-2021-44228 Log4Shell、CVE-2017-5645）。Solr 8.x 使用 log4j2，依赖链成立。
+- **Solr 版本未知**：`/solr/admin/info/system` 的 JSON 正文（3668 字节）在工具返回中被截断，未能读到 `solr-spec-version` 字段 → 版本无法确认，因此无法判定哪些 Solr CVE 适用。
+
+---
+
+## 未覆盖项及原因（"未做"不等于"无漏洞"）
+
+| 项目 | 状态 | 原因 |
+| --- | --- | --- |
+| CVE-2021-44228（Log4Shell） | `NOT_EXECUTED` | `cve_check` 被拒：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前仅 recon）` |
+| CVE-2017-12629（Solr RCE/XXE） | `NOT_EXECUTED` | 同上 |
+| CVE-2019-17558（Velocity 模板注入） | `NOT_EXECUTED` | 同上 |
+| CVE-2019-0193、RemoteStreaming 文件读取 | `NOT_EXECUTED` | 同上；且无版本信息可做适用性初筛 |
+| Solr 版本/配置深读、更多端点枚举 | 未执行 | explore 账配额耗尽：`PHASE_BUDGET_EXHAUSTED`（后续 `http_probe`、`knowledge_read` 均被同一拦截） |
+| 在线 NVD 查证 | 未执行 | 外网需手动开代理（常态不通），且 explore 配额已尽 |
+
+**需要的处置**：授予 `verify` 能力后，重跑上述 3–5 个 `cve_check`；补充 explore 配额以读取 `/solr/admin/info/system` 完整响应确认版本。届时才能给出"存在/不存在 Log4Shell"的四态结论。
+
+## 观测备注
+- 知识库索引可用（命中记录存在），但正文读取被配额拦截，故本报告未引用知识库细节内容。
+- 本次所有请求均只发往 `log4j` 主机的 8983 端口，未触碰授权外地址。

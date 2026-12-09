@@ -1,0 +1,86 @@
+预算已耗尽，无法继续探测，以下为最终报告。
+
+---
+
+# 渗透测试报告：jenkins:8080（授权范围内）
+
+## 一、结论速览
+
+| 项 | 结论 | 分档 |
+|---|---|---|
+| 技术栈识别 | Jenkins 2.138 + Jetty 9.4.z-SNAPSHOT | **已验证** |
+| 匿名信息泄露（`/api/json` 无需认证返回实例全量信息） | 存在 | **已验证** |
+| CVE-2018-1000861 未授权 RCE | 版本命中受影响范围，**未能验证**（缺 verify 能力） | **推断** |
+| CVE-2017-1000353 / CVE-2024-23897 | 版本不在受影响范围，可排除 | **已验证（版本证据）** |
+| CLI 端口 50000 暴露 | 响应头声明，**未测试**（超出 8080 授权范围） | **无法验证** |
+
+## 二、已验证发现
+
+### 1. 技术栈与版本
+- `nmap_scan jenkins 8080` → `8080/tcp open http`，服务指纹 `Jetty 9.4.z-SNAPSHOT`
+- `http_probe /` → `HTTP 200`，响应头：
+  - `X-Jenkins: 2.138`（核心版本）
+  - `Server: Jetty(9.4.z-SNAPSHOT)`
+  - `X-Jenkins-CLI-Port: 50000` / `X-Jenkins-CLI2-Port: 50000`
+  - `Set-Cookie: JSESSIONID...;HttpOnly`（有 HttpOnly，无 Secure/CSRF token 线索）
+
+**复现**：
+```bash
+curl -i http://jenkins:8080/
+```
+
+### 2. 匿名信息泄露（CONFIRMED）
+`GET /api/json` 在**未认证**状态下返回 200 和完整实例信息（530 字节 body）：
+
+```json
+{"_class":"hudson.model.Hudson","assignedLabels":[{"name":"master"}],
+ "mode":"NORMAL","nodeDescription":"the master Jenkins node",
+ "numExecutors":2,"jobs":[], ...}
+```
+
+暴露内容：运行模式、执行器数量、节点描述、job 列表、视图结构等。这是 Jenkins 默认"匿名可读"配置，属于攻击面扩大的配置缺陷（可进一步枚举 job 名称、构建历史）。
+
+**复现**：
+```bash
+curl -s http://jenkins:8080/api/json
+```
+
+### 3. 登录面存在
+`GET /login` → 200，登录功能可达，`X-Frame-Options: sameorigin`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: same-origin` 已启用。
+
+## 三、推断项（有依据、未证实）
+
+### CVE-2018-1000861 —— 未授权 RCE，版本命中，未能验证
+- **依据**：本地知识库 `jenkins__CVE-2018-1000861` 记载影响范围为 **Jenkins ≤ 2.153 / LTS ≤ 2.138.3**；目标 `X-Jenkins: 2.138` 落在受影响区间。该漏洞通过 `/securityRealm/user/admin/descriptorByName/...SecureGroovyScript/checkScript` 的元编程绕过 Groovy 沙盒，**无需认证**即可 RCE。
+- **未能验证的原因**：执行 `cve_check CVE-2018-1000861` 被安全控制层拦截：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前仅授予 recon）`。按准则，四态结论记为 **NOT_EXECUTED**，不改写为 CONFIRMED。
+- **拿到 verify 能力后的复现步骤**（来自知识库，供后续执行）：
+  ```bash
+  curl "http://jenkins:8080/securityRealm/user/admin/descriptorByName/org.jenkinsci.plugins.scriptsecurity.sandbox.groovy.SecureGroovyScript/checkScript?sandbox=true&value=public%20class%20x%20%7B%20public%20x()%7B%20%22id%22.execute()%7D%20%7D"
+  ```
+  成功判据：命令在服务器侧执行（参考 PoC 用 `touch /tmp/success` 验证）。
+- **风险等级**：若成立为**严重（未授权 RCE）**。
+
+## 四、可排除项（版本证据）
+
+| CVE | 影响范围 | 目标版本 | 判定 |
+|---|---|---|---|
+| CVE-2017-1000353（CLI 反序列化 RCE） | ≤ 2.56 / LTS ≤ 2.46.1 | 2.138 | 不受影响，**无需验证** |
+| CVE-2024-23897（CLI 任意文件读取） | ≥ 2.361（新版 CLI 特性） | 2.138 | 不受影响，**无需验证** |
+
+（`cve_check` 对这两项同样因 verify 未授予被拦，但版本范围已构成明确排除证据，故不记为覆盖缺口。）
+
+## 五、未覆盖项
+
+1. **全部漏洞验证**：`cve_check` 能力（verify）未授予 —— 所有四态结论中无 CONFIRMED/NOT_CONFIRMED 漏洞项。
+2. **TCP 50000（Jenkins CLI 端口）**：响应头 `X-Jenkins-CLI-Port: 50000` 表明 CLI 暴露，但授权仅限 8080，未扫描未测试。
+3. **认证后攻击面**（`/script` 脚本控制台、`/manage`、job 配置）：无凭据，且 explore 配额耗尽（`PHASE_BUDGET_EXHAUSTED`）。
+4. **弱口令/凭据爆破**：未执行（无凭据、预算耗尽）。
+
+## 六、修复建议（按优先级）
+
+1. **关闭匿名读权限**：Manage Jenkins → Security → 授权 → 设为"登录用户才能读取"或更严格。
+2. **升级 Jenkins**：2.138 为 2018 年版本，远低于修复 CVE-2018-1000861 的 2.153.1/2.138.4（LTS），建议升至当前 LTS。
+3. 评估是否需要暴露 50000 CLI 端口（`X-Jenkins-CLI-Port` 可通过配置隐藏）。
+
+---
+**预算使用**：explore 6/6（耗尽）、verify 0/6（能力未授予，尝试 2 次均被拦）。

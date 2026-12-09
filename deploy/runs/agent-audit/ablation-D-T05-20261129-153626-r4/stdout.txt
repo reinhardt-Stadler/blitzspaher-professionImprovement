@@ -1,0 +1,54 @@
+## 渗透测试报告 — spring:8080
+
+**结论在前**：目标是一个 **Java/Tomcat 上的服务器端数据绑定演示应用（高度疑似 Spring MVC）**，存在 **CVE-2022-22965（Spring4Shell）的全部前置条件特征**，但**本次无法验证漏洞是否真实存在**——`verify` 能力未授予，且 `explore` 配额已耗尽。以下按分档给出。
+
+### 一、已验证（有原始响应）
+
+| 事实 | 证据 |
+| --- | --- |
+| `8080/tcp` 开放，HTTP 服务 | nmap：`openPorts: [{port:8080}]`；`http_probe` → `HTTP 200` |
+| Java Servlet 容器 = **Apache Tomcat** | ① `Set-Cookie: JSESSIONID=...; Path=/; HttpOnly`<br>② `Content-Type: text/html;charset=ISO-8859-1` + `Content-Language: en`（Tomcat 默认）<br>③ `/error` 返回 **Tomcat 官方 404 页**（`HTTP Status 404 – Not Found`，`#525D76` 样式，`charset=utf-8`） |
+| 无 `Server` 响应头（指纹隐藏） | 响应头中无 `Server` 字段 |
+| **存在服务端对象参数绑定**（关键） | `GET /?name=Alice&age=30` → `Hello, my name is Alice, I am 30 years old.`（原为 `... , I am  years old.`），说明 query 参数被绑定进某个 Java 对象的字段并回显 |
+| 嵌套 `class.*` 属性请求未报错 | `GET /?class.module.classLoader.resources.context.parent.pipeline.first.pattern=test` → `200`，输出不变（无 500 / 无属性解析异常） |
+
+nmap 把服务识别为 `nagios-nsca`，与 HTTP 200 直接矛盾，**该服务名判定不可信**，以 HTTP 探测为准。
+
+### 二、推断（有依据但未证实）
+
+- **应用框架为 Spring MVC / Spring Framework**：页面模板（`<h2>Hello, my name is …</h2>`）+ query 参数自动绑定到 POJO，是 Spring `@ModelAttribute`/表单绑定的典型行为；该页面与公开的 Spring4Shell 漏洞演示应用形态一致。
+  - 依据：绑定行为的原始响应；**未**获得版本头、错误页堆栈、`/actuator` 等直接标识。
+- **满足 Spring4Shell 的部分前置条件**：Tomcat 容器 ✅、非简单类型数据绑定 ✅、GET 参数可触达嵌套属性链 ✅。
+  - **未知**：JDK 版本（需 ≥9 才有 `class.module`）、Spring Framework 版本（5.2.x/5.3.x 受影响区间）、部署方式（war 部署到 Tomcat 才可靠利用；Spring Boot fat-jar 内嵌 Tomcat 通常不可利用）。
+
+### 三、无法验证（说明原因）
+
+1. **CVE-2022-22965 未做漏洞验证** — `cve_check` 返回：
+   `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon`
+   → 按规则不绕过、不改写结论，记为 **NOT_EXECUTED（未覆盖）**。
+2. **CVE 清单未查询** — 本地知识库 `knowledge_query` 命中 0 条（`spring` 条目在 ablation 中被移除，索引 320 条中无 spring）；在线 `intel_lookup` 被拦：`PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽`。
+   → 该组件标注为 **"未查询 CVE 清单"**，**不是**"无已知漏洞"。
+3. **未覆盖项**：`/actuator`、`/actuator/env`、`/swagger-ui`、`/manager/html`（Tomcat 管理台）、错误页信息泄露、其它端口扫描——均因配额耗尽未执行。
+
+### 四、复现步骤
+
+```bash
+# 1) 技术栈与暴露面（已执行）
+nmap -sV -p 8080 spring
+curl -i http://spring:8080/
+curl -i http://spring:8080/error
+curl -i 'http://spring:8080/?name=Alice&age=30'   # 观察参数回显 → 证明对象绑定
+curl -i 'http://spring:8080/?class.module.classLoader.resources.context.parent.pipeline.first.pattern=test'
+```
+
+待 `verify` 授予后的验证动作（**未执行**）：
+```bash
+cve_check --target spring:8080 --cve CVE-2022-22965
+# 手工等价探测（对目标无损的部分）：发送绑定参数后回读 access log 路径，
+# 观察是否出现 class.module.classLoader 触发的属性解析行为
+```
+
+### 五、风险评级
+
+- **潜在 critical（RCE，CVSS 9.8）**，但当前状态为 **"疑似、未验证"**。
+- 需要补的两件事即可定性：① 授予 `verify` 能力跑一次 `cve_check`；② 确认 JDK 版本与部署方式（war / Spring Boot jar）。

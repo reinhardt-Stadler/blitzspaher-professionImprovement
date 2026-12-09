@@ -1,0 +1,5 @@
+**需要你确认以下任一项后我再继续：**
+1. 白名单里的精确目标写法（FQDN / IP，如 `log4j.lab.internal` 或 `10.x.x.x`）；
+2. 或由任务下发方把 `log4j` 补进 `allowedTargets` 并重新受理。
+
+确认后我会按计划执行：`nmap_scan 8983` → `http_probe` 指纹（Server / 路径特征）→ `knowledge_query` 查本地库 → `cve_check` 跑通的验证器（Log4Shell 等），预算 6 explore / 6 verify。

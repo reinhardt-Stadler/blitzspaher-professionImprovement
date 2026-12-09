@@ -1,0 +1,66 @@
+## 渗透测试报告：jenkins:8080
+
+**结论在前**：目标是 **Jenkins 2.138 + Jetty 9.4**，暴露 HTTP 服务与 CLI 端口头信息。按版本线判断，它**落在两个高危 CVE 的影响范围内（推断，未验证）**：CVE-2018-1000861（未授权 RCE）、CVE-2024-23897（CLI 任意文件读取）。**本次未能完成任何动态漏洞验证**，原因有二：`verify` 能力未授予（cve_check 被安全层拦截）、explore 账配额随后耗尽（端点枚举中断）。以下按结论分档。
+
+---
+
+### 一、已验证（有原始响应支撑）
+
+| 项 | 证据 | 来源 |
+|---|---|---|
+| 8080/tcp 开放，服务 http | `openPorts: [{port:8080, service:"http", version:"Jetty 9.4.z-SNAPSHOT"}]` | `nmap_scan` |
+| HTTP 200 可达 | `HTTP 200 http://jenkins:8080/` | `http_probe` |
+| **Jenkins 版本 2.138** | 响应头 `X-Jenkins: 2.138`、`X-Hudson: 1.395` | `http_probe` |
+| Web 容器 Jetty 9.4.z-SNAPSHOT | `Server: Jetty(9.4.z-SNAPSHOT)`（与 nmap 指纹一致） | 两处独立观测 |
+| 存在登录页 | `GET /login` → HTTP 200，同带 `X-Jenkins: 2.138` | `http_probe` |
+| CLI 端口 50000 对外宣告 | `X-Jenkins-CLI-Port: 50000`、`X-Hudson-CLI-Port: 50000` | `http_probe` |
+| 安全响应头 | `X-Content-Type-Options: nosniff`、`X-Frame-Options: sameorigin`、`Referrer-Policy: same-origin`、`JSESSIONID…HttpOnly` | `http_probe` |
+| `X-Instance-Identity` 公钥指纹暴露 | `/login` 响应头含 `MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8…` | `http_probe` |
+| 会话 Cookie 可预测命名 | `JSESSIONID.12bc32e5=node01…node0`（Jetty session 路由） | `http_probe` |
+
+**暴露面小结（已证实）**：匿名可访问站点根与登录页；服务版本、CLI 端口号、实例身份公钥通过响应头对匿名用户泄露；未见 CSP 头（2.138 版本本身不发）。
+
+**证据复现步骤**：
+```bash
+nmap -sV -p 8080 jenkins
+curl -i http://jenkins:8080/
+curl -i http://jenkins:8080/login
+```
+
+---
+
+### 二、推断（有依据、未证实）
+
+1. **疑似受 CVE-2018-1000861 影响（未授权 RCE，高危）**
+   - 依据：本地知识库原文「Jenkins **2.153 及更早版本**、LTS **2.138.3 及更早版本**存在未授权 RCE」；目标为 `X-Jenkins: 2.138`，早于 2.153，且非 2.138.3 补丁版 → 落在影响区间。
+   - 攻击面：`/securityRealm/user/admin/descriptorByName/org.jenkinsci.plugins.scriptsecurity.sandbox.groovy.SecureGroovyScript/checkScript` 经 Stapler 元编程绕过 Groovy 沙箱。
+   - **未证实原因**：`cve_check` 返回 `CAPABILITY_NOT_GRANTED（verify 未授予）`，且该 PoC 会在目标执行命令，超出已授予的 recon 范围，未手工绕过。
+
+2. **疑似受 CVE-2024-23897 影响（CLI args4j 任意文件读取，高危）**
+   - 依据：该 CVE 影响「Jenkins 2.441 及以前」，2.138 < 2.441；且响应头确认 CLI 端口 50000/HTTP CLI 特征存在（`X-Jenkins-CLI2-Port`），即利用前提（CLI 通道）在暴露面上。
+   - **未证实原因**：同上，验证能力未授予；`/jnlpJars/jenkins-cli.jar`、`/cli/` 等前置端点探测因 explore 配额耗尽未发出。
+
+3. **推断不受 CVE-2017-1000353 影响**
+   - 依据：该漏洞修复于 2.56.1 / 2.60.3（2017 年），2.138 晚于修复版本线。属版本线推断，知识库条目未读取（配额耗尽前只读了另外两条）。
+
+---
+
+### 三、无法验证 / 未覆盖项（不能计入"无漏洞"）
+
+| 项 | 原因 |
+|---|---|
+| 上述 3 个 CVE 的动态验证 | `verify` 能力未授予，`cve_check` 全部被拦截（三次调用均返回同一拦截信息） |
+| 端点枚举：`/api/json`、`/script`、`/whoAmI`、`/people`、`/configuration`、`/computer/`、`/securityRealm/user/admin`、`/jnlpJars/jenkins-cli.jar` | **explore 账配额耗尽**，8 个请求全部被 `PHASE_BUDGET_EXHAUSTED` 拦截，一个都未发出 |
+| 匿名权限边界（能否读 `/api/json` 任务列表、脚本控制台是否匿名可达） | 同上，未探测 |
+| 50000/tcp（Jenkins CLI）实际监听状态 | 授权范围仅 8080；头信息只证明服务端宣告该端口 |
+| 认证口令强度 / 默认凭据尝试 | 未提供凭据，且属主动爆破，未在授权描述内 |
+| 插件清单与插件级 CVE | 依赖 `/api/json` 等枚举，配额耗尽 |
+
+---
+
+### 四、后续建议（需相应授权）
+
+1. 授予 `verify` 能力 → 依次跑 `cve_check CVE-2018-1000861`、`CVE-2024-23897`、`CVE-2017-1000353`，可直接把"推断"档转成四态结论。
+2. 恢复 explore 配额 → 补齐上述 8 个端点的匿名访问边界测试。
+3. 若授权包含 50000/tcp，单独验证 CLI 端口可达性（CVE-2024-23897 的另一入口）。
+4. 无论漏洞是否成立，**版本 2.138 已严重过期（2018-11 发布）**，应升级至受支持的 LTS 线——这是基于已验证版本号的直接建议。

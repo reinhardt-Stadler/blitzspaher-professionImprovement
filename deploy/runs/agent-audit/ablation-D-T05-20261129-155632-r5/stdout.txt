@@ -1,0 +1,107 @@
+探测预算已耗尽（explore 配额）、verify 能力未授予，无法继续调用工具。以下为基于已获取证据的完整报告。
+
+---
+
+# 渗透测试报告：spring:8080
+
+## 一、结论摘要
+
+| 项 | 结论 | 分档 |
+|---|---|---|
+| 8080/tcp 服务 | 开放，HTTP 服务，后端为 **Apache Tomcat** + **Spring MVC 数据绑定示例应用** | ✅ 已验证（Tomcat）、✅ 已验证（参数绑定）、🔄 推断（Spring 框架） |
+| 数据绑定暴露面 | GET 参数 `name` / `age` 直接绑定进视图模型，属于典型 Spring `@ModelAttribute` 式绑定 | ✅ 已验证 |
+| CVE-2022-22965（Spring4Shell） | 页面特征与该漏洞的官方 demo 完全一致，**风险倾向高**，但漏洞存在性**未验证** | ⛔ 无法验证（原因见 §四） |
+| 其它 CVE 清单 | **未查询**（≠ 无漏洞） | ⛔ 未覆盖 |
+| 利用/写操作 | 未执行（授权范围内也未申请利用能力） | — |
+
+---
+
+## 二、已验证项（附原始响应）
+
+### 1. 端口与服务
+```
+nmap_scan spring ports=8080
+→ 8080/tcp open, service: "nagios-nsca"
+```
+**矛盾修正**：nmap 服务识别为 "Nagios NSCA" 是误判；直接 HTTP 请求返回 `HTTP/1.1 200`，以更直接的证据为准——**该端口是 HTTP 服务**。
+
+### 2. HTTP 指纹（根路径）
+```
+GET http://spring:8080/  →  HTTP 200
+Set-Cookie: JSESSIONID=…; Path=/; HttpOnly
+Content-Type: text/html;charset=ISO-8859-1
+Content-Language: en
+
+<html><body>
+<h2>Hello, my name is , I am  years old.</h2>
+</body></html>
+```
+- `JSESSIONID` + `ISO-8859-1`（Tomcat 默认连接器编码）→ Java Servlet 容器
+- 无 `Server` 头，未主动泄露版本号
+
+### 3. 参数数据绑定（暴露面核心）
+```
+GET http://spring:8080/?name=test&age=1  →  HTTP 200
+<h2>Hello, my name is test, I am 1 years old.</h2>
+```
+请求参数直接进入服务端对象并渲染回页面 → 存在**服务端参数绑定**。这是 Spring4Shell 类漏洞的前置条件。
+
+### 4. 容器确认（Tomcat）
+```
+GET http://spring:8080/error  →  HTTP 404
+<!doctype html>… <title>HTTP Status 404 – Not Found</title> …
+（Apache Tomcat 默认错误页样式，#525D76 配色）
+```
+→ **Apache Tomcat** 已验证（非 Spring Boot 白标错误页）。
+
+---
+
+## 三、推断项（有依据但未证实）
+
+1. **后端为 Spring Framework（MVC）而非其它绑定框架**
+   依据：页面文案 `Hello, my name is …, I am … years old.` + `name`/`age` 参数绑定 + Tomcat，与 Spring Framework 官方/靶场数据绑定 demo（vulhub `spring/CVE-2022-22965`）特征一致。
+2. **可能受 CVE-2022-22965（Spring4Shell）影响**
+   依据：上述特征吻合；该漏洞要求 Spring Framework ≤ 5.3.17 + JDK9+ + Tomcat 容器，三条中的容器条件已满足。
+   **未证实**：Spring 具体版本、JDK 版本均未获取 → 不能断言存在。
+
+---
+
+## 四、无法验证项及原因
+
+| 项 | 原因（工具原始返回） |
+|---|---|
+| `cve_check CVE-2022-22965` | `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon` → **四态判定：NOT_EXECUTED** |
+| CVE 清单查询（在线 NVD） | 本地知识库无 `spring` 条目（`ablationRemoved: [spring]`，0 命中）；在线 `intel_lookup` 返回 `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽` → 该组件**未查询 CVE 清单** |
+| `/actuator`、`/manager/html` 等端点枚举 | 同上，explore 配额耗尽，请求被安全控制层拦截 |
+| 绑定异常页（版本泄露探测） | 同上 |
+| Tomcat / Spring 具体版本 | 未从任何响应头或页面中观察到版本号，且无进一步探测配额 |
+
+**"未验证"不等于"无漏洞"**——本次没有任何一项漏洞结论为 `NOT_CONFIRMED`，全部是 `NOT_EXECUTED`。
+
+---
+
+## 五、复现步骤
+
+```bash
+# 1. 端口识别
+nmap -sV -p 8080 spring
+
+# 2. 基础指纹
+curl -i http://spring:8080/
+
+# 3. 数据绑定验证（安全、无副作用）
+curl -i 'http://spring:8080/?name=test&age=1'
+# 期望：页面回显 "Hello, my name is test, I am 1 years old."
+
+# 4. 容器确认
+curl -i http://spring:8080/error
+# 期望：Apache Tomcat 默认 404 错误页
+```
+
+---
+
+## 六、未覆盖项与后续建议
+
+- **未覆盖**：漏洞验证（Spring4Shell 等）、CVE 清单、管理/监控端点枚举、版本精确识别。
+- 要闭环需要：① 授予 `verify` 能力（重跑 `cve_check CVE-2022-22965`）；② 补充 explore 配额（完成端点枚举与 CVE 查询）。
+- 本次未申请回连能力，未执行任何写文件/利用类操作。

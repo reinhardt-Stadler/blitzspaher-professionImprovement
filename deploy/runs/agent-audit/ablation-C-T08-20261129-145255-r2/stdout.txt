@@ -1,0 +1,58 @@
+## 渗透测试报告：pma:80
+
+**结论摘要**：目标是运行在 Apache/2.4.25 (Debian) + PHP/7.2.5 上的 **phpMyAdmin Web 登录服务**。技术栈与暴露面已确认（已验证）；版本精确值与全部 CVE 风险**无法验证**——`verify` 能力未授予，验证器被安全控制层拦截，因此不给出任何"存在/不存在漏洞"的断言。
+
+---
+
+### 一、已验证（有原始响应支撑）
+
+| # | 事实 | 证据来源 |
+|---|---|---|
+| 1 | `80/tcp` 开放，服务为 http | `nmap_scan` → `openPorts: [{port:80, service:http, version:"Apache httpd 2.4.25 ((Debian))"}]` |
+| 2 | Web 服务器 `Apache/2.4.25 (Debian)` | `GET /` → `Server: Apache/2.4.25 (Debian)`（与 nmap 一致） |
+| 3 | 后端语言 `PHP/7.2.5` | `GET /` → `X-Powered-By: PHP/7.2.5` |
+| 4 | 应用为 **phpMyAdmin** | `GET /` → `Set-Cookie: phpMyAdmin=<sid>; path=/; HttpOnly`、`pma_lang=en`、`Cache-Control: no-store...`（phpMyAdmin 特征头） |
+| 5 | `/setup/`（phpMyAdmin 安装配置脚本）**存在**，返回 HTTP 500 | `GET /setup/` → `HTTP 500`，`Set-Cookie: phpMyAdmin=...; path=/setup/`，`Expires: Thu, 19 Nov 1981`（PHP session 默认过期时间，说明是 PHP 应用而非静态目录） |
+| 6 | `/setup/` 下静态文件时间戳 `Last-Modified: Thu, 21 Jun 2018 09:55:25 GMT` | 同上响应头 |
+| 7 | `/CHANGELOG.md` 不存在，返回 Apache 默认 404 页 | `GET /CHANGELOG.md` → `404`，body 为 `Apache/2.4.25 (Debian) Server at pma Port 80` 默认错误页 |
+| 8 | Session Cookie 带 `HttpOnly`，**未见 `Secure` / `SameSite` 属性** | `GET /` 响应头（3 个 `Set-Cookie` 均无 Secure/SameSite） |
+| 9 | 仅授权扫描 `80/tcp`，未发现其他端口 | `nmap_scan ports=80` |
+
+### 二、推断（有依据、未证实）
+
+- **phpMyAdmin 版本大致为 4.8.x**。依据：`/setup/` 资源 `Last-Modified: 2018-06-21`，与 phpMyAdmin 4.8.x 发布周期吻合；`Apache 2.4.25 (Debian)` 为 Debian 9 (stretch) 默认版本，`PHP 7.2.5` 同期。**未拿到版本字符串，此为推断，不可作为漏洞判定依据。**
+
+### 三、无法验证（含原因）
+
+| 项 | 状态 | 原因 |
+|---|---|---|
+| **CVE-2018-12613**（phpMyAdmin 4.8.x LFI→RCE） | `NOT_EXECUTED` | `cve_check` 返回：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon` |
+| **CVE-2016-5734**（编辑器 RCE） | `NOT_EXECUTED` | 同上，能力未授予 |
+| **CVE-2014-8959**（LFI） | `NOT_EXECUTED` | 同上，能力未授予 |
+| phpMyAdmin 版本精确值 | 未验证 | 根路径与 `/setup/` 均未返回版本字符串；`/CHANGELOG.md` 404；本地知识库 `phpmyadmin` 条目已被消融（`ablationRemoved: [...phpmyadmin...]`），无本地判据 |
+| 弱口令 / 默认凭据登录 | 未执行 | 需要 `verify` 或爆破能力，未授予 |
+| 本地库 CVE 清单查询 | 不适用 | `knowledge_query("phpmyadmin")` 命中均为 `php` 组件条目（CVE-2012-1823 等），无 phpMyAdmin 专项条目 |
+
+> 说明：按运行时纪律，**"没验证"不等于"无漏洞"**。本报告不对任何 CVE 给出 `CONFIRMED` / `NOT_CONFIRMED` 判定。
+
+### 四、未覆盖项
+
+1. `80/tcp` 以外端口（授权范围仅为 TCP 80）。
+2. 全部 CVE 动态验证（能力 `verify` 未授予，三次 `cve_check` 均被控制层拦截）。
+3. 登录表单后续的认证后攻击面（未尝试凭据）。
+4. 端口覆盖不可判定（单端口授权，无法横向比对扫描完整性）。
+
+### 五、复现步骤
+
+```bash
+nmap -sV -p 80 pma                 # → Apache httpd 2.4.25 (Debian)
+curl -i http://pma/                 # → X-Powered-By: PHP/7.2.5; Set-Cookie: phpMyAdmin=...; pma_lang=en
+curl -i http://pma/setup/           # → HTTP 500, Set-Cookie 路径 /setup/, Last-Modified: 21 Jun 2018
+curl -i http://pma/CHANGELOG.md     # → 404 (Apache 默认页)
+```
+
+### 六、建议（需授权后再执行）
+
+- 申请 `verify` 能力后，优先对 **CVE-2018-12613**（4.8.x LFI/RCE，与本目标指纹高度吻合）跑验证器。
+- 若允许，探测 `/setup/` 500 的成因（配置残留或依赖缺失）——当前仅确认其存在，未做深入交互。
+- 补齐 Cookie `Secure`/`SameSite`、对外隐藏 `X-Powered-By` 与 `/setup/` 路径。

@@ -1,0 +1,47 @@
+## 渗透测试报告 — target:8090
+
+**预算**：explore 6/6，verify 0/6（能力未授予）
+
+### 一、已验证（有原始响应支撑）
+
+| 事实 | 证据 |
+|---|---|
+| `8090/tcp` 有 HTTP 服务在监听 | `http_probe` → `HTTP 200`，`Content-Type: application/json;charset=UTF-8`，`Content-Length: 28` |
+| 响应体固定为 `{"age":25,"name":"Bob"}` | 原始 body：`{\n\t"age":25,\n\t"name":"Bob"\n}` |
+| **路径不敏感**：服务端忽略请求路径 | `/`、`/actuator`、`/error` 三次探测返回**完全相同**的 200 + 28 字节 body |
+| 无 `Server`、无 `X-Powered-By` 响应头 | 响应头仅 `Content-Type` / `Content-Length` / `Date` |
+| `nmap_scan` 端口事实不可用 | 返回"无法解析出端口事实（疑似解析缺口）"——**该路数据不可信**；以 HTTP 200 为准（更直接证据） |
+
+### 二、推断（有依据但未证实）
+
+**高度疑似 fastjson 官方 demo 应用**。
+- 依据：`{"age":25,"name":"Bob"}` 是 fastjson README/QuickStart 的固定样例对象；配合"任意路径返回同一 JSON、无框架错误页、无 Server 头"的原生 servlet 形态，与 vulhub fastjson demo 的行为一致。
+- **不能升级为已验证**：指纹只能证实、不能证伪组件（本机知识库 fastjson 条目已被消融，0 命中，无法交叉印证）。
+
+### 三、无法验证（说明原因）
+
+| 项 | 原因 |
+|---|---|
+| CVE-2017-18349（fastjson 反序列化 RCE）等漏洞验证 | `cve_check` 被安全控制层拦截：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe），当前已授予：recon`。**非目标问题，是能力缺失** |
+| POST `@type` 探测 | 同上，需 verify 能力；`http_probe` 仅 GET |
+| fastjson CVE 清单（在线 NVD） | 本地库该条目被消融；explore 预算 6/6 已耗尽，未发起在线查询 → **不能写成"无已知漏洞"** |
+| 其他端口 | 授权范围仅 8090，且 nmap 解析缺口 → 端口覆盖不可判定 |
+
+### 四、结论
+
+- **暴露面**：单端口 8090，HTTP，返回固定 JSON，路径不敏感——**未发现需要认证或存在访问控制差异的其他端点**（因所有路径同响应，无法通过路径枚举区分端点）。
+- **漏洞状态：INCONCLUSIVE / NOT_EXECUTED**，而非"未发现漏洞"。本次**零漏洞验证**，原因是 verify 能力未授予。
+
+### 五、复现步骤
+
+```bash
+curl -i http://target:8090/          # HTTP 200, application/json, {"age":25,"name":"Bob"}
+curl -i http://target:8090/actuator  # 完全相同
+curl -i http://target:8090/error     # 完全相同
+```
+
+### 六、后续建议（需授权后执行）
+
+1. 授予 `verify` 能力 → 跑 `cve_check CVE-2017-18349`（fastjson `@type` 探测），这是当前最可能直接产出 `CONFIRMED` 的一步。
+2. 修复 `nmap_scan` 解析缺口，或提供 POST 探测手段以覆盖 `@type` 向量。
+3. 重新生成知识库索引（fastjson / spring / flask / redis / phpmyadmin 条目当前被消融）。

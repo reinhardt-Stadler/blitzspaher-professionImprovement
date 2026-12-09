@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://pma:80/changelog.php",
+  "evidence": {
+    "url": "http://pma:80/changelog.php",
+    "status": 200,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 200 OK\r\nDate: Sun, 29 Nov 2026 07:31:25 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nX-Powered-By: PHP/7.2.5\r\nSet-Cookie: phpMyAdmin=121d77fbae1f12d20809a1b596d40eab; path=/; HttpOnly\r\nExpires: Sun, 29 Nov 2026 07:31:25 +0000\r\nCache-Control: no-store, no-cache, must-revalidate,  pre-check=0, post-check=0, max-age=0\r\nLast-Modified: Sun, 29 Nov 2026 07:31:25 +0000\r\nSet-Cookie: phpMyAdmin=121d77fbae1f12d20809a1b596d40eab; path=/; HttpOnly\r\nSet-Cookie: pma_lang=en; expires=Tue, 29-Dec-2026 07:31:25"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795937463451-1/call_30f93c724ee540e8b3b4d094.raw.txt"
+}

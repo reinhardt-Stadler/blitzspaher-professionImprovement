@@ -1,0 +1,5 @@
+
+1. 把授权白名单更新为包含 `jenkins`（或给出白名单中登记的准确标识形式，例如 FQDN `jenkins.lab.local` 或 IP）；
+2. 或确认授权目标实际是某个 IP/主机名，我用白名单内的标识重跑。
+
+拿到正确标识后，我按既定路径推进：`nmap_scan(8080)` → `http_probe` 指纹（Server/特征页/端点）→ `knowledge_query` 本地库 → 需要时 `intel_lookup` 在线 NVD → 对识别出的组件把可用验证器各跑一遍。

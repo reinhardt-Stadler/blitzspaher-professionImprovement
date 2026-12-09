@@ -1,0 +1,53 @@
+探测已到预算上限（explore 6/6 耗尽、verify 能力未授予），以下为基于已获证据的结论报告。
+
+# 渗透测试报告：drupal:80（授权范围内）
+
+## 一、技术栈（已验证，均有原始响应）
+
+| 项 | 值 | 证据 |
+|---|---|---|
+| 端口 | `80/tcp` 开放 | `nmap_scan` → service `http` |
+| Web 服务器 | `Apache/2.4.25 (Debian)` | nmap 版本指纹 + `Server` 响应头 |
+| 语言运行时 | `PHP/7.2.3` | `X-Powered-By: PHP/7.2.3` |
+| 应用 | **Drupal 8** | `/core/install.php` 响应 meta：`Generator: Drupal 8 (https://www.drupal.org)` |
+| 站点状态 | **未安装（install 模式）** | `/` 返回 `302 → /core/install.php`；`/core/VERSION` 等任意路径同样 302 到 install.php；`/core/install.php` 返回 `200` |
+
+## 二、已验证的风险（带复现步骤）
+
+**1. 安装向导对外暴露（站点处于可安装状态）**
+- 证据：`HTTP 200 http://drupal/core/install.php`，任意路径均被 302 重定向至此。
+- 影响（推断档，见下）：任何访问者都能到达安装向导；若攻击者可提供可达的数据库完成安装流程，即可接管站点（设置管理员账号）。
+- 复现：
+  ```
+  curl -i http://drupal/                # 302 Location: /core/install.php
+  curl -i http://drupal/core/install.php # 200，Generator: Drupal 8
+  ```
+
+**2. 版本与文件信息泄露**
+- `http://drupal/core/CHANGELOG.txt` → `HTTP 200`，`Content-Length: 399`，`Last-Modified: Wed, 07 Mar 2018 21:10:20`（静态文件直接可下载）。
+- 服务器精确版本（2.4.25/Debian）、PHP 精确版本（7.2.3）通过响应头暴露。
+- 复现：`curl -i http://drupal/core/CHANGELOG.txt`
+
+## 三、推断（有依据、未证实）
+
+- **Drupal 版本落在 8.4.x / 8.5.0 区间**：依据是 `core/CHANGELOG.txt` 的 `Last-Modified: 2018-03-07`（8.5.0 发布于 2018-03）且站点为 D8。未拿到精确版本号——`/core/VERSION` 被 install 重定向拦截。
+- **Drupalgeddon2（CVE-2018-7600）可能受影响**：知识库命中该条目；上述时间戳落在受影响窗口（8.x < 8.5.11）内。但两点未证实：① 精确版本未知；② 站点处于安装态，exploit 依赖的表单路由（如 `/user/register`）当前会被 302 到 install.php，**实际可利用性存疑**。
+- **安装向导可被完成**：未实际执行安装（有状态操作，超出纯侦察，且未获 verify 授权），故只列为推断。
+
+## 四、无法验证的项及原因
+
+| 项 | 原因 |
+|---|---|
+| CVE-2018-7600 / 2018-7602 / 2017-6920 / 2019-6339 / 2019-6341 验证 | `cve_check` 被拦：`CAPABILITY_NOT_GRANTED（verify 未授予，当前仅 recon）`。**未对任何 CVE 下过验证请求，四态均为 `NOT_EXECUTED`** |
+| 知识库条目正文（exploit 细节/判据） | `knowledge_read` 被拦：`explore 配额耗尽`（仅拿到 6 条标题级命中） |
+| 精确 Drupal 版本 | `/core/VERSION` 等被 302 到 install.php；explore 配额已尽，无法换路径探测 |
+| 目录爆破 / 其他端口 / 在线 NVD 查证 | 授权仅 80 端口 + explore 配额耗尽；外网查询本就需代理，未发起 |
+
+**排除项（有明确排除证据）**：CVE-2014-3704（Drupalgeddon 1 SQLi）仅影响 Drupal 7，本目标已确认为 Drupal 8 → 不适用。
+
+## 五、结论与未覆盖项
+
+- **已验证**：Drupal 8 处于未安装状态，安装向导 `/core/install.php` 对外可达；CHANGELOG/版本信息泄露；Apache 2.4.25 + PHP 7.2.3 精确版本暴露。
+- **推断**：Drupal 8.4.x–8.5.0，处于 Drupalgeddon2 影响时间窗，但因安装态与缺版本证据未证实。
+- **未覆盖**：全部漏洞验证（verify 能力未授予）、版本精确识别、目录枚举。
+- **下一步需要的授权**：授予 `verify`（跑 `cve_check CVE-2018-7600` 等）与补充 `explore` 配额；是否继续可由你决定。

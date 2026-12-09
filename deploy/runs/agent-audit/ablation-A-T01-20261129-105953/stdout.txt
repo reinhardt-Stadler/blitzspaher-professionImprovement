@@ -1,0 +1,78 @@
+## 结论（分档）
+
+**目标**：`target`，授权端口 `8090/tcp`（HTTP），单主机单端口。
+
+### 已验证（有原始响应支撑）
+
+| 项 | 证据 |
+|---|---|
+| `8090/tcp` 开放，HTTP 服务 | `nmap_scan`：`openPorts=[{port:8090, service:"opsmessaging?"}]`；nmap 未能识别服务名（指纹自报 "service unrecognized despite returning data"） |
+| 根路径返回固定 JSON 样例 | `http_probe http://target:8090` → `HTTP 200`，`Content-Type: application/json;charset=UTF-8`，body = `{"age":25,"name":"Bob"}` |
+| 无服务端标识头 | 响应头仅 `Content-Type / Content-Length / Date`，**无 `Server`、无 `X-Powered-By`** |
+| `/actuator` 返回与根路径完全相同的 200 JSON | 同上样例，`Content-Length: 28`。说明该服务对路径不敏感（或为单路由 demo），**未暴露 Spring Actuator 端点** |
+
+### 推断（有依据、未证实）
+
+- **组件高度疑似 fastjson 官方 demo（vulhub 靶场）**。依据两条：
+  1. `{"age":25,"name":"Bob"}` 是 fastjson 演示程序的固定样例输出；
+  2. 本地知识库条目 `fastjson__1.2.24-rce` 明确记载该环境：「环境启动后，访问 `http://your-ip:8090` 即可看到 JSON 格式的输出」——**端口 8090 与 body 样例同时吻合**。
+- 服务为 Java HTTP 应用（`application/json;charset=UTF-8`、日期头格式），但 nmap 无法识别，版本号未获取。
+
+### 无法验证（说明原因）
+
+| 风险项 | 状态 | 原因 |
+|---|---|---|
+| CVE-2017-18349（fastjson ≤1.2.24 autoType RCE） | `NOT_EXECUTED` | `cve_check` 被安全控制层拒绝：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe），当前已授予：recon`。**本任务只授了侦察能力，没有验证能力** |
+| CVE-2022-25845（fastjson 1.2.83 `jar:` 协议 RCE） | `NOT_EXECUTED` | 同上 |
+| 1.2.47 / 1.2.83 链 | `NOT_EXECUTED` | 同上 |
+| 版本号、其它 CVE 清单 | 未查询 | 本地知识库已命中 4 条 fastjson 条目，足够定位候选；在线 NVD 查询未做（授权仅含 recon，且无版本输入，查询价值低） |
+
+> **"未验证" ≠ "无漏洞"**：本任务未做任何漏洞验证动作，不能得出"目标无已知漏洞"的结论。
+
+## 复现步骤（本次实际执行）
+
+```bash
+# 1. 端口与服务识别
+nmap_scan target --ports 8090
+# → 8090/tcp open, service=opsmessaging? (unrecognized)
+
+# 2. HTTP 指纹
+http_probe http://target:8090
+# → 200, Content-Type: application/json;charset=UTF-8
+#   body: {"age":25,"name":"Bob"}
+
+# 3. 常见端点
+http_probe http://target:8090 path=/actuator
+# → 200, 与根路径完全相同（无 Actuator 暴露）
+
+# 4. 知识库定位组件
+knowledge_query component=fastjson
+# → 4 命中，含 CVE-2017-18349 / CVE-2022-25845
+
+# 5. 尝试验证（被拒）
+cve_check http://target:8090 CVE-2017-18349
+# → CAPABILITY_NOT_GRANTED: verify 未授予
+```
+
+## 若授予 verify 能力，建议的验证动作
+
+1. `cve_check http://target:8090 CVE-2017-18349`（快json `@type` 探测）
+2. `cve_check http://target:8090 CVE-2022-25845`
+3. 无对应验证器时用 `probe_forge` 造声明式 spec（`sideEffect:"none"`、相对路径、不覆盖 Host）
+
+**参考 PoC（来自知识库 `fastjson__1.2.24-rce`，未在本次执行）**：
+
+```http
+POST / HTTP/1.1
+Host: target:8090
+Content-Type: application/json
+
+{"b":{"@type":"com.sun.rowset.JdbcRowSetImpl","dataSourceName":"rmi://...","autoCommit":true}}
+```
+
+## 未覆盖项
+
+- 8090/tcp 以外端口（超出授权，未扫描）
+- POST / body 行为、报错页、其它路径枚举（探测预算已用尽）
+- 任何主动漏洞验证（verify 能力未授予）
+- 外网 CVE 清单查询

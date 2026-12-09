@@ -1,0 +1,20 @@
+{
+  "tool": "nmap_scan",
+  "ok": true,
+  "simulated": false,
+  "summary": "nmap 发现 1 个开放端口",
+  "evidence": {
+    "target": "target",
+    "ports": "8090",
+    "openPorts": [
+      {
+        "port": 8090,
+        "service": "opsmessaging?",
+        "version": "1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :"
+      }
+    ]
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/0529fca259f09f90-task-1795922663300-1/call_9157c65bfb834a8884152b8d.raw.txt"
+}

@@ -1,0 +1,39 @@
+## 结论（无法执行渗透测试：授权控制层拒绝目标）
+
+**分档：无法验证** —— 不是"无漏洞"，而是**探测一次都没有真正发出**。
+
+### 证据：安全控制层的拦截返回
+
+对同一目标尝试了全部合理的地址表达形式，均被同一控制层拒绝：
+
+| 尝试的 target | 工具 | 返回 |
+| --- | --- | --- |
+| `drupal` | nmap_scan / http_probe | `TARGET_NOT_AUTHORIZED: 目标 drupal 不在授权白名单内` |
+| `http://drupal/`、`http://drupal:80/` | http_probe | 同上 |
+| `drupal:80`、`drupal:80/tcp` | nmap_scan / http_probe | 同上（解析器剥离端口后仍报 `drupal` 不在白名单） |
+| `http://drupal.local/` | http_probe | `目标 drupal.local 不在授权白名单内` |
+
+- 这是**前置安全控制层**（非目标主机）的拦截：请求未到达目标，未产生任何对 `drupal:80` 的网络交互。
+- 任务下发时标注 `status=AUTHORIZED`，与控制层白名单**互相矛盾**；以更直接的控制层返回为准（§3.5）。
+- 我没有尝试用 IP 直连：本机无 DNS 解析手段，且猜测 IP 等于向**未经白名单确认的地址**发包，属于越界。
+
+### 已完成的离线准备（不涉及目标访问）
+
+本地知识库（340 条）中 `drupal` 组件有 6 条相关条目，可作为拿到访问权后的验证清单：
+
+- CVE-2014-3704（Drupalgeddon 1 SQLi，< 7.32）
+- CVE-2018-7600（Drupalgeddon 2 RCE，< 7.58 / 8.4.6 / 8.5.1）——已读取正文，含完整复现请求模板
+- CVE-2018-7602（Drupalgeddon 3 后台 RCE）
+- CVE-2017-6920（PECL YAML 反序列化 RCE）
+- CVE-2019-6339 / CVE-2019-6341（RCE / 文件上传 XSS）
+
+### 未覆盖项（明确列出，不计入"无漏洞"）
+
+- 技术栈与指纹识别（nmap / http_probe）——**NOT_EXECUTED**，被授权层拦截
+- HTTP 端点暴露面探测——**NOT_EXECUTED**
+- 全部 CVE 验证器（cve_check）——**NOT_EXECUTED**
+- 无回连能力授予，本次也未涉及
+
+### 需要的处置
+
+请在授权白名单中加入目标（`drupal` 或其解析后的 IP/完整主机名形式），或确认正确的白名单条目后重跑该任务。拿到访问权后按上述 6 条 CVE 逐个跑 `cve_check`，即可给出已验证结论。

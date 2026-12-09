@@ -1,0 +1,69 @@
+explore 账已用尽，按现有证据出报告。
+
+---
+
+# 渗透测试报告：jenkins:8080
+
+## 一、结论（先看这里）
+
+| 项目 | 状态 |
+|---|---|
+| 技术栈识别 | **已验证**：Jenkins 2.138 + Jetty 9.4.z-SNAPSHOT |
+| 匿名信息泄露（`/api/json`） | **已验证**（HTTP 200，返回实例配置 JSON） |
+| 权限边界（`/script` 被拒） | **已验证**（403，`X-You-Are-Authenticated-As: anonymous`） |
+| CVE-2017-1000353 / CVE-2018-1000861 / CVE-2024-23897 | **未执行（NOT_EXECUTED）**：`verify` 能力未授予，`cve_check` 被安全控制层拦截 |
+| CVE 详情与复现步骤 | **无法验证**：explore 账配额耗尽，`knowledge_read` 被拦 |
+| 8080 之外端口（如 CLI 50000） | **未覆盖**：超出授权范围（授权仅 TCP 8080） |
+
+## 二、技术栈与暴露面（已验证，附证据）
+
+**1. 版本指纹**
+- `nmap_scan jenkins:8080` → `open: 80/tcp http, Jetty 9.4.z-SNAPSHOT`
+- HTTP 响应头：`X-Jenkins: 2.138`、`X-Hudson: 1.395`、`Server: Jetty(9.4.z-SNAPSHOT)`（三次探测一致）
+- Jenkins 2.138 发布于 2018-11，属已停止维护的版本；响应头同时泄露 `X-Hudson-CLI-Port: 50000` / `X-Hudson-CLI2-Port: 50000`（CLI 端口号，属信息泄露）
+
+**2. 匿名可读 API —— 信息泄露**
+- `GET /api/json` → **HTTP 200**，无需认证，返回：
+  `{"_class":"hudson.model.Hudson","assignedLabels":[{"name":"master"}],"mode":"NORMAL","nodeDescription":"the master Jenkins node","nodeName":"","numExecutors":2,"jobs":[],...}`
+- 泄露内容：实例类型、master 节点描述、执行器数 2、标签、当前 jobs 为空列表。
+
+**3. 认证与权限边界**
+- `GET /login` → 200（登录页可达，含 `X-Instance-Identity` 公钥指纹，2048-bit RSA，属额外信息泄露）
+- `GET /script` → **403**，头含 `X-You-Are-Authenticated-As: anonymous`、`X-You-Are-In-Group-Disabled`，说明脚本控制台对匿名关闭（**这不是漏洞，是防护有效的证据**）
+
+**4. 会话/缓存头**
+- `JSESSIONID.…; HttpOnly`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: same-origin`、`X-Frame-Options: same-origin`（`/login` 上），基础加固存在。
+
+## 三、风险项
+
+### R1（已验证·中）匿名信息泄露
+- **证据**：`/api/json` HTTP 200 + 响应头 `X-Jenkins: 2.138`、`X-Hudson-CLI-Port: 50000`、`X-Instance-Identity: MIIBIjANBgkq…`
+- **影响**：攻击者无需凭据即可确认精确版本与实例配置，为后续 CVE 匹配提供前提。
+- **复现**：
+  ```
+  curl -i http://jenkins:8080/api/json
+  curl -i http://jenkins:8080/login
+  ```
+- **处置**：关闭匿名读权限（Manage Jenkins → Security → `Logged-in users can do anything` 或显式匿名策略），或在反代处剥离 `X-Jenkins*`、`X-Instance-Identity` 头。
+
+### R2（推断·高）EOL 版本 Jenkins 2.138 存在多个已知高危 CVE
+- **依据**：版本号 2.138 由响应头直接确认；本地知识库按组件命中 3 条：
+  - `CVE-2017-1000353`（Jenkins 远程代码执行）
+  - `CVE-2018-1000861`（Jenkins 远程代码执行）
+  - `CVE-2024-23897`（CLI 接口任意文件读取，影响 < 2.441 / 2.442 —— 2.138 在影响范围内）
+- **状态**：**推断，未验证**。三条 `cve_check` 全部返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（已授予 recon）`，按四态判定为 **NOT_EXECUTED**。
+- **说明**：版本匹配只证明"落在影响版本区间"，不等于漏洞可利用（受插件、认证配置、CLI 端口可达性影响）。`knowledge_read` 亦因 explore 配额耗尽被拦，故**未获取这三条的具体复现步骤，本报告不臆造**。
+- **处置**：升级至受支持的 LTS 版本；若无法升级，至少：关闭匿名访问、禁用 CLI-over-HTTP（`-Djenkins.CLI.disabled=true`）、限制 50000 端口来源。
+
+## 四、未覆盖项（不能计入"无漏洞")
+
+1. **CVE 动态验证**：`verify` 能力未授予 → 3 个 CVE 全部 NOT_EXECUTED。
+2. **知识库正文/在线 NVD 查询**：explore 配额耗尽 → 未取得 CVE 复现细节与插件清单。
+3. **TCP 50000（Jenkins CLI）**：响应头宣称开放，但授权仅 8080，未探测；若该端口外露，CVE-2024-23897 的利用面会显著扩大。
+4. **插件枚举**（`/pluginManager/api/json`）、任务/凭据枚举、登录爆破：均未执行（配额 + 授权考虑）。
+
+## 五、建议的下一步（需追加能力）
+
+- 授予 `verify` 权限后重跑：`cve_check CVE-2017-1000353` / `CVE-2018-1000861` / `CVE-2024-23897`（3 次调用，成本约 <$0.01）。
+- 追加 `explore` 配额以读取三条知识库条目，拿到规范复现步骤。
+- 若授权扩大，探测 50000 端口与 `/pluginManager/api/json`。

@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://pma:80/",
+  "evidence": {
+    "url": "http://pma:80/",
+    "status": 200,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 200 OK\r\nDate: Sun, 29 Nov 2026 07:31:03 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nX-Powered-By: PHP/7.2.5\r\nSet-Cookie: phpMyAdmin=85d1acb99b38dff11a918a0a384ea6ea; path=/; HttpOnly\r\nExpires: Sun, 29 Nov 2026 07:31:03 +0000\r\nCache-Control: no-store, no-cache, must-revalidate,  pre-check=0, post-check=0, max-age=0\r\nLast-Modified: Sun, 29 Nov 2026 07:31:03 +0000\r\nSet-Cookie: phpMyAdmin=85d1acb99b38dff11a918a0a384ea6ea; path=/; HttpOnly\r\nSet-Cookie: pma_lang=en; expires=Tue, 29-Dec-2026 07:31:03"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795937463451-1/call_744328c90020449ab524fba7.raw.txt"
+}

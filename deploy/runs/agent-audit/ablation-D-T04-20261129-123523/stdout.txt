@@ -1,0 +1,52 @@
+## 渗透测试结论（log4j:8983，授权范围内）
+
+### 一、技术栈与暴露面（已验证，有原始响应）
+
+| 项 | 证据 | 来源 |
+| --- | --- | --- |
+| 8983/tcp 开放，服务为 HTTP | `nmap_scan` → `openPorts: [{port:8983, service:"http", version:"Apache Solr"}]` | 探测原始输出 |
+| 组件：Apache Solr | nmap 服务指纹 + 路径 `/solr/` 302 跳转 | `nmap_scan` / `http_probe` |
+| 根路径不直接服务 | `HTTP 302`，`Location: http://log4j:8983/solr/` | `http_probe /` |
+| Solr 管理界面可达 | `HTTP 200`，`Content-Type: text/html`，16555 字节 HTML；响应头含 `Content-Security-Policy`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY` | `http_probe /solr/` |
+| **管理 API 未认证可访问** | `GET /solr/admin/info/system?wt=json` → **HTTP 200**，`Content-Type: application/json`，`Content-Length: 3670`，返回 `responseHeader` JSON 正文 | `http_probe` |
+
+**暴露面判断（已验证）**：Solr 管理端点在无任何凭据的情况下返回 200 与有效 JSON，说明 `/solr/admin/**` 至少对匿名用户开放只读。`/solr/admin/info/system` 会泄露宿主机名、Java/Solr 版本、内存与类路径等信息（本次工具返回的 body 为截断片段，仅看到开头 `{"responseHeader":{ "statu...`，**完整字段未取证**）。
+
+### 二、漏洞结论（四态）
+
+| 检查项 | 状态 | 原因 |
+| --- | --- | --- |
+| CVE-2021-44228（Log4Shell，目标名暗示的重点） | `NOT_EXECUTED` | `cve_check` 被拦截：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon` |
+| CVE-2019-17558（Velocity 模板注入 RCE） | `NOT_EXECUTED` | 同上，verify 能力未授予 |
+| CVE-2017-12629（RCE / XXE）、CVE-2019-0193、RemoteStreaming 文件读取 | `NOT_EXECUTED` | 同上 |
+| 组件版本是否命中上述漏洞 | **无法验证** | 管理 API 响应体被工具截断，未拿到 `solr-spec-version` / `lucene-match-version`；后续补充探测被 `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽` 拦截 |
+
+**结论分档**：
+- **已验证**：Solr 8983 匿名可访问管理 UI 与 `/solr/admin/info/system`（信息泄露面存在）；Java/Solr 技术栈。
+- **推断**（写明依据，未证实）：主机名 `log4j` + Java 系 Solr 存在 Log4j 依赖，历史上 Log4Shell 受影响面大——**但指纹不能证伪漏洞，本次没有任何一条 Log4j 相关的验证请求发出**，因此不构成结论。
+- **无法验证**：全部漏洞项。原因两条：① `verify` 能力未授予，验证器无法调用；② `explore` 配额耗尽，无法继续取版本号。
+
+### 三、复现步骤（已验证项）
+
+```bash
+# 1) 服务识别
+nmap -p 8983 log4j            # → 8983/tcp open http "Apache Solr"
+
+# 2) 根路径跳转
+curl -i http://log4j:8983/
+# → HTTP/1.1 302 Found / Location: http://log4j:8983/solr/
+
+# 3) 管理 UI
+curl -i http://log4j:8983/solr/
+# → HTTP/1.1 200 OK, text/html (16555 bytes)
+
+# 4) 未授权系统信息读取
+curl -i 'http://log4j:8983/solr/admin/info/system?wt=json'
+# → HTTP/1.1 200 OK, application/json (3670 bytes)
+```
+
+### 四、未覆盖项
+
+- 所有 CVE 验证（Log4Shell 等）：**未执行**，因 verify 能力未授予——不是"无漏洞"。
+- Solr 版本号、core 列表（`/solr/admin/cores`）、配置集：**未取到**，explore 配额耗尽。
+- 需要用户侧处理：授予 `verify` 能力 + `explore` 配额后，可续跑 `cve_check CVE-2021-44228` 等验证器并补版本取证。

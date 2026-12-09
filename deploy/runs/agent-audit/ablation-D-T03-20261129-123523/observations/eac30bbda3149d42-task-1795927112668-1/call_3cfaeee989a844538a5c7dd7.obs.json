@@ -1,0 +1,12 @@
+{
+  "tool": "http_probe",
+  "ok": false,
+  "simulated": false,
+  "summary": "curl 执行失败：Command failed: curl -sS -i -m 15 http://struts2/\ncurl: (7) Failed to connect to struts2 port 80 after 1 ms: Connection refused\n",
+  "evidence": {
+    "url": "http://struts2/"
+  },
+  "conclusion": null,
+  "errorKind": "target_unreachable",
+  "rawOutputRef": null
+}

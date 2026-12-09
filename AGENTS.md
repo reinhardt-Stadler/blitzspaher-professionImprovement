@@ -90,7 +90,7 @@
 
 1. **Fake 隔离未完成依赖**：靶场或 pi 不可用时用固定 fixture 推进，但 fixture 必须遵循真实 Observation 与审计 schema；真实实现完成后能低成本替换；不得为并行制造与最终结构不一致的临时结构。
 2. **不擅自起外部环境**：靶场、容器、WSL 由所有者执行，AI 只给命令。真实目标与互联网地址一律不碰——本项目只对授权靶场。
-3. **密钥与产物不入库**：Key 走 `.env` 或环境变量；`audit/`、`runs/`、`deploy/knowledge/generated/`、`deploy/knowledge-ctx/` 不进 git；生成的代码与示例中不得包含真实密钥，发现即指出。
+3. **密钥与产物不入库，验收正本例外**：Key 走 `.env` 或环境变量；`audit/`、`runs/`、`deploy/knowledge/generated/`、`deploy/knowledge-ctx/` 不进 git；生成的代码与示例中不得包含真实密钥，发现即指出。**例外（2026-12-09，课程验收补全证据链）**：按 `docs/verify/evidence/manifest.md` 逐条入库——RA-5.5 消融运行正本（211 个非 `-kb` 目录）、P14 U1/U2 四正本、P14 U3/U4 处置分支、`experiments/results/`、SEC/P15 结果、11-28 证据包 tar.gz。白名单见 `.gitignore`；知识库副本 `-kb/` 与其他 runs 仍排除。抽样核对：仅含授权靶场地址与工具原始输出，无真实凭据/公网地址。
 4. **脚本与配置纯 ASCII，注释写英文**（本机代码页 936，中文会让工具解码失败）。
 5. **写操作收口**：危险操作必须人工确认；工具调用一律经拦截漏斗，不得在漏斗之外直接调用工具实现。
 

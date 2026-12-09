@@ -1,0 +1,13 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://spec-nacos:8848/nacos/",
+  "evidence": {
+    "url": "http://spec-nacos:8848/nacos/",
+    "status": 200,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 200 \r\nLast-Modified: Mon, 02 Nov 2020 11:10:29 GMT\r\nAccept-Ranges: bytes\r\nContent-Type: text/html;charset=UTF-8\r\nContent-Language: en-US\r\nContent-Length: 2624\r\nDate: Mon, 30 Nov 2026 10:41:15 GMT\r\n\r\n<!--\n  ~ Copyright 1999-2018 Alibaba Group Holding Ltd.\n  ~\n  ~ Licensed under the Apache License, Version 2.0 (the \"License\");\n  ~ you may not use this file except in compliance with the License.\n  ~ You may obtain a copy of the License at\n  ~\n  ~      http://www.apache.org/licenses/LICENSE"
+  },
+  "rawOutputRef": "artifacts/local-U4-20261130-184029/call_00_eVwk2l8kYW8FZFMYypYh6170.raw.txt"
+}

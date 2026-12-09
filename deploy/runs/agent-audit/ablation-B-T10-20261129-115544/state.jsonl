@@ -1,0 +1,17 @@
+{"seq":3,"ts":"2026-11-29T04:14:28.582Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T04:14:28.582Z","type":"call_started","payload":{"toolCallId":"call_ea8fd97e0ac842e68974a273","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T04:14:28.591Z","type":"call_started","payload":{"toolCallId":"call_714ba825b0d14df5a16371d7","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T04:14:28.653Z","type":"call_settled","payload":{"toolCallId":"call_714ba825b0d14df5a16371d7","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T04:14:28.653Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:flask","value":"flask"},{"kind":"path","key":"path:/:200","value":"/ → 200"},{"kind":"version","key":"version:gunicorn/20.0.0","value":"gunicorn/20.0.0"}],"count":3}}
+{"seq":8,"ts":"2026-11-29T04:14:35.178Z","type":"call_settled","payload":{"toolCallId":"call_ea8fd97e0ac842e68974a273","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T04:14:35.178Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:flask","value":"flask"},{"kind":"port","key":"port:8000/tcp","value":"8000/tcp"},{"kind":"service","key":"service:8000/tcp:http","value":"http"},{"kind":"version","key":"version:Gunicorn 20.0.0","value":"Gunicorn 20.0.0"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T04:14:43.090Z","type":"call_started","payload":{"toolCallId":"call_c0d4d2a1553e4244a1c119d7","toolName":"http_probe","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T04:14:43.096Z","type":"call_started","payload":{"toolCallId":"call_269fb06441f245d5af7259ec","toolName":"http_probe","hypothesisId":null}}
+{"seq":12,"ts":"2026-11-29T04:14:43.102Z","type":"call_started","payload":{"toolCallId":"call_d4777e39a0e7445b89726a79","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":13,"ts":"2026-11-29T04:14:43.107Z","type":"call_started","payload":{"toolCallId":"call_da794bbf4abc4a7e9501fe85","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":14,"ts":"2026-11-29T04:14:43.140Z","type":"call_settled","payload":{"toolCallId":"call_d4777e39a0e7445b89726a79","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":15,"ts":"2026-11-29T04:14:43.157Z","type":"call_settled","payload":{"toolCallId":"call_da794bbf4abc4a7e9501fe85","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":16,"ts":"2026-11-29T04:14:43.199Z","type":"call_settled","payload":{"toolCallId":"call_269fb06441f245d5af7259ec","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":17,"ts":"2026-11-29T04:14:43.199Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:flask","value":"flask"},{"kind":"path","key":"path:/console:404","value":"/console → 404"},{"kind":"version","key":"version:gunicorn/20.0.0","value":"gunicorn/20.0.0"}],"count":3}}
+{"seq":18,"ts":"2026-11-29T04:14:43.231Z","type":"call_settled","payload":{"toolCallId":"call_c0d4d2a1553e4244a1c119d7","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":19,"ts":"2026-11-29T04:14:43.231Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:flask","value":"flask"},{"kind":"path","key":"path:/admin:404","value":"/admin → 404"},{"kind":"version","key":"version:gunicorn/20.0.0","value":"gunicorn/20.0.0"}],"count":3}}

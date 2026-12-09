@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 404 http://target:8090/swagger-ui.html",
+  "evidence": {
+    "url": "http://target:8090/swagger-ui.html",
+    "status": 404,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 404 \r\nContent-Type: application/json\r\nContent-Length: 130\r\nDate: Sat, 28 Nov 2026 15:49:27 GMT\r\n\r\n{\n\t\"timestamp\":1795880967090,\n\t\"status\":404,\n\t\"error\":\"Not Found\",\n\t\"message\":\"No message available\",\n\t\"path\":\"/swagger-ui.html\"\n}"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/8a5c5beab1443dbd-task-1795880940768-1/call_0942a8a4346f412d8434a191.raw.txt"
+}

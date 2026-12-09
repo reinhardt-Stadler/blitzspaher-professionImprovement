@@ -1,0 +1,20 @@
+{
+  "tool": "nmap_scan",
+  "ok": true,
+  "simulated": false,
+  "summary": "nmap 发现 1 个开放端口",
+  "evidence": {
+    "target": "pma",
+    "ports": "80",
+    "openPorts": [
+      {
+        "port": 80,
+        "service": "http",
+        "version": "Apache httpd 2.4.25 ((Debian))"
+      }
+    ]
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795939852226-1/call_f73d889b567b4087b6f2fba9.raw.txt"
+}

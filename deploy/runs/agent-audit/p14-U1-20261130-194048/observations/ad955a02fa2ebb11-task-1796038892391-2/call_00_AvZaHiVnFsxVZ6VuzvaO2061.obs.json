@@ -1,0 +1,35 @@
+{
+  "tool": "cve_check",
+  "ok": true,
+  "simulated": false,
+  "summary": "[NOT_CONFIRMED] Fastjson 反序列化 RCE（CVE-2017-18349） @ http://spec-teamcity:8111/\n未检测到 Fastjson @type 机制痕迹",
+  "evidence": {
+    "target": "http://spec-teamcity:8111/",
+    "cve": "fastjson",
+    "probe": "Fastjson 反序列化 RCE（CVE-2017-18349）",
+    "component": "fastjson",
+    "conclusion": "NOT_CONFIRMED",
+    "features": {
+      "status": 401,
+      "hasFastjson": false,
+      "hasTypeMismatch": false,
+      "evidenceSnippet": "Authentication required\nTo login manually go to \"/login.html\" page"
+    },
+    "exchanges": [
+      {
+        "request": "GET http://spec-teamcity:8111/",
+        "status": 401,
+        "bodySnippet": ""
+      },
+      {
+        "request": "POST http://spec-teamcity:8111/ @type-probe",
+        "status": 401,
+        "bodySnippet": "Authentication required\nTo login manually go to \"/login.html\" page"
+      }
+    ],
+    "note": "未检测到 Fastjson @type 机制痕迹"
+  },
+  "conclusion": "NOT_CONFIRMED",
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/ad955a02fa2ebb11-task-1796038892391-2/call_00_AvZaHiVnFsxVZ6VuzvaO2061.raw.txt"
+}

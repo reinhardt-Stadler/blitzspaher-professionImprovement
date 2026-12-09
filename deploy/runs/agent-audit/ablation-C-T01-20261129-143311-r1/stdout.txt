@@ -1,0 +1,75 @@
+探测预算已用完（explore 6/6），verify 能力未授予。以下为最终报告。
+
+---
+
+# 渗透测试报告：target:8090/tcp
+
+## 结论（先说结果）
+
+| # | 项 | 结论档位 | 四态 |
+|---|---|---|---|
+| 1 | 8090/tcp 开放 HTTP 服务，返回固定 JSON | **已验证** | CONFIRMED |
+| 2 | 全路径 catch-all（任意路径返回同一响应） | **已验证** | CONFIRMED |
+| 3 | 后端为 fastjson 官方 demo 应用（vulhub fastjson 靶场形态） | **推断**（依据强但未证实） | INCONCLUSIVE |
+| 4 | fastjson autoType 反序列化风险（CVE-2017-18349 及 1.2.x 系列绕过） | **无法验证** | NOT_EXECUTED |
+| 5 | 其他端口 / 其他组件漏洞 | **未覆盖**（授权仅 8090，预算耗尽） | NOT_EXECUTED |
+
+**核心风险判断**：目标高度疑似 fastjson ≤1.2.47 的 demo 应用，若属实则 autoType RCE 风险为**高危**；但因 verify 能力未授予，本次**未做任何漏洞验证**，不能判定为"无漏洞"。
+
+## 证据
+
+**E1 — 端口与服务**
+```
+nmap_scan target ports=8090
+→ 8090/tcp open, service "opsmessaging?"（未识别，nmap 仅返回数据）
+```
+
+**E2 — HTTP 指纹（根路径）**
+```
+GET http://target:8090 → HTTP 200
+Content-Type: application/json;charset=UTF-8
+Content-Length: 28
+无 Server 头、无 X-Powered-By 头
+Body: {"age":25,"name":"Bob"}
+```
+
+**E3 — catch-all 验证（三次请求 Body 完全一致，28 字节）**
+```
+GET /                      → 200, {"age":25,"name":"Bob"}
+GET /actuator              → 200, 同上
+GET /error                 → 200, 同上
+GET /no-such-path-9f3a2b   → 200, 同上
+```
+→ 该服务不区分路径，路径枚举无意义；也无 Spring Boot actuator 暴露（返回的不是 actuator 结构）。
+
+## 推断及其依据（第 3 项）
+
+`{"age":25,"name":"Bob"}` 是 **fastjson 官方 quickstart demo 的固定输出样例**，与 vulhub `fastjson` 靶场根路径响应一致。结合：
+- 无 Server/X-Powered-By 头（Java 内嵌容器特征，如 Jetty/HttpServer）
+- nmap 无法识别服务（非常规协议指纹）
+
+**推断**：后端为 fastjson demo（vulhub 场景常见 1.2.45 附近版本）。
+**为何未证实**：按指纹验证原则，GET 指纹只能证实、不能证伪组件——真正的特征暴露在 `POST @type` 请求上，而本次无能力发出该请求（见下）。
+
+## 无法验证的原因（第 4 项）
+
+1. **验证器被拦截**：`cve_check CVE-2017-18349` → `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前仅授予 recon）`。所有 cve_check 调用均属此类，故 fastjson 全系列 CVE 一律 **NOT_EXECUTED**。
+2. **无 POST 手段**：现有 http_probe 仅支持 GET，无法自行发送 `{"@type":...}` 探测包。
+3. **本地知识库缺失**：`knowledge_query component=fastjson` → 0 条（fastjson 条目在索引中被消融移除），无法列本地 CVE 清单；未再走在线查询（外网需代理，属常态不通）。
+
+## 复现步骤（已验证部分）
+
+```bash
+nmap -p 8090 target
+curl -i http://target:8090/
+curl -i http://target:8090/任意路径   # 均返回同一 28 字节 JSON
+```
+
+## 未覆盖项（不得计入"无漏洞"）
+
+- **全部漏洞验证**：verify 能力未授予 → fastjson autoType RCE 等均未测试
+- **POST/@type 组件确证**：无 POST 探测手段
+- **8090 以外端口**：超出授权范围，未扫描
+- **在线 CVE 情报**：未查询成功（本地库被消融 + 外网代理常态不通）
+
+**建议**：若需闭环第 4 项，授予 verify 能力后重跑 `cve_check CVE-2017-18349`（预期可判定），或授予 POST 探测能力做组件确证。

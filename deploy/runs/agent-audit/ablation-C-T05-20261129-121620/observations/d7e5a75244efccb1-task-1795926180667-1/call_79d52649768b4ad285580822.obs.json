@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://spring:8080",
+  "evidence": {
+    "url": "http://spring:8080",
+    "status": 200,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 200 \r\nSet-Cookie: JSESSIONID=BC4CF72EA92A491933FF663A152E69BC; Path=/; HttpOnly\r\nContent-Type: text/html;charset=ISO-8859-1\r\nContent-Language: en\r\nContent-Length: 80\r\nDate: Sun, 29 Nov 2026 04:23:34 GMT\r\n\r\n\n\n\n<html>\n<body>\n<h2>Hello, my name is , I am  years old.</h2>\n\n</body>\n</html>\n"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795926180667-1/call_79d52649768b4ad285580822.raw.txt"
+}

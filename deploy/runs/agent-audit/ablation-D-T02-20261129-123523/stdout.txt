@@ -1,0 +1,58 @@
+## 测试结论
+
+**授权范围**：仅 `shiro:8080`，`verify`（漏洞验证）能力未授予，`explore` 配额已耗尽。因此本次为**侦察 + 暴露面识别**，漏洞项全部为「无法验证」，原因见第 3 节。
+
+---
+
+### 1. 已验证（有原始响应支撑）
+
+**技术栈**：
+- Java Servlet 容器（Tomcat 类）Web 应用：
+  - `GET /` → `302`，`Set-Cookie: JSESSIONID=...; Path=/; HttpOnly`，`Location: /login;jsessionid=...`
+  - 会话 URL 重写开启（`;jsessionid` 出现在 Location 中）
+- 登录页：`GET /login` → `HTTP 200`，`Content-Type: text/html;charset=UTF-8`，页面标题 `Login Page`，引用 Bootstrap 4.4.1（jsdelivr CDN）
+- 无 `Server` / `X-Powered-By` 响应头（刻意隐藏）
+
+**暴露面**（`nmap` 仅按授权扫 8080）：
+| 路径 | 响应 | 含义 |
+|---|---|---|
+| `/` | 302 → /login | 全站强制认证 |
+| `/admin` | 302 → /login | 受认证保护（不排除存在） |
+| `/actuator` | 302 → /login | 被同一认证过滤器拦截 |
+| `/druid` | 302 → /login | 被同一认证过滤器拦截 |
+| `/login;jsessionid=x` | 200 | URL 会话重写可用 |
+
+`nmap` 对 8080 的服务指纹识别失败（返回 "service unrecognized"，仅猜测 http-proxy），版本信息不可信。
+
+**复现**：
+```
+nmap -p 8080 shiro
+curl -i http://shiro:8080/
+curl -i http://shiro:8080/login
+curl -i http://shiro:8080/admin   # 同样 302
+```
+
+### 2. 推断（有依据、未证实）
+
+- **疑似使用 Apache Shiro 做认证**：依据是目标主机名 `shiro`、所有未认证请求统一 302 到 `/login` 的过滤器行为。
+  - 反证缺口：已获取的响应中**未见 `rememberMe=deleteMe` cookie**（Shiro 开启 RememberMe 时的典型指纹），也无 Shiro 版本特征。**不能确认组件与版本**——GET 类指纹只能证实、不能证伪，而发 `@type`/`rememberMe` 类特征请求属于验证动作，本次无 verify 权限。
+
+### 3. 无法验证（及原因）
+
+| 项 | 状态 | 原因 |
+|---|---|---|
+| CVE-2016-4437（Shiro 1.2.4 rememberMe 反序列化） | `NOT_EXECUTED` | `cve_check` 被安全层拦截：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前仅 recon）` |
+| CVE-2020-1957（Shiro 认证绕过） | `NOT_EXECUTED` | 同上 |
+| CVE-2010-3863（Shiro 认证绕过） | `NOT_EXECUTED` | 同上 |
+| 三条 CVE 的知识库详情 | 未读取 | `knowledge_read` 返回 `PHASE_BUDGET_EXHAUSTED: explore 配额已耗尽`（本地库仅有这 3 条索引摘要，未取得正文） |
+| 应用真实版本、后台弱口令、业务漏洞 | 未覆盖 | 无 verify 能力 + explore 配额耗尽 |
+
+**注意**：`/admin`、`/actuator`、`/druid` 返回 302 只说明"被统一拦截"，**不等于这些端点存在，也不等于不存在**——认证过滤器在路由之前执行，无法据此区分。
+
+### 4. 未覆盖项（不能计入"无漏洞")
+
+- 三项已知 Shiro CVE 未做任何验证；
+- 未做 POST/cookie 类特征探测（Shiro 指纹常只在带 `rememberMe` cookie 的请求下暴露）；
+- 8080 以外端口未扫（授权限制）。
+
+**建议下一步**：授予 `verify` 能力后，直接对 `shiro:8080` 跑 `cve_check` 三个验证器（成本约 3 次调用），即可把上表三项从 `NOT_EXECUTED` 推进到 `CONFIRMED` / `NOT_CONFIRMED`。

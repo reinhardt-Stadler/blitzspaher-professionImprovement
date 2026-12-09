@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://jenkins:8080/",
+  "evidence": {
+    "url": "http://jenkins:8080/",
+    "status": 200,
+    "server": "Jetty(9.4.z-SNAPSHOT)",
+    "bodySnippet": "HTTP/1.1 200 OK\r\nDate: Sun, 29 Nov 2026 07:33:11 GMT\r\nX-Content-Type-Options: nosniff\r\nExpires: Thu, 01 Jan 1970 00:00:00 GMT\r\nCache-Control: no-cache,no-store,must-revalidate\r\nX-Hudson-Theme: default\r\nReferrer-Policy: same-origin\r\nContent-Type: text/html;charset=utf-8\r\nSet-Cookie: JSESSIONID.12bc32e5=node0e8bxfbkcbu4j1j3og137tojcb71.node0;Path=/;HttpOnly\r\nX-Hudson: 1.395\r\nX-Jenkins: 2.138\r\nX-Jenkins-Session: 089b3472\r\nX-Hudson-CLI-Port: 50000\r\nX-Jenkins-CLI-Port: 50000\r\nX-Jenkins-CLI2-Port: 500"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795937575878-1/call_31ca05a0d4764db58b439344.raw.txt"
+}

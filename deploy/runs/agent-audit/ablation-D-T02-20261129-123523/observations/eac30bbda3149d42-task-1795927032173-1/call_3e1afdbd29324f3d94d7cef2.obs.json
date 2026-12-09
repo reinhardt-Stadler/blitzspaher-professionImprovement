@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 302 http://shiro:8080/druid",
+  "evidence": {
+    "url": "http://shiro:8080/druid",
+    "status": 302,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 302 \r\nSet-Cookie: JSESSIONID=304DEFBE2E791D4FD2E911ED2A7C2D1E; Path=/; HttpOnly\r\nLocation: http://shiro:8080/login;jsessionid=304DEFBE2E791D4FD2E911ED2A7C2D1E\r\nContent-Length: 0\r\nDate: Sun, 29 Nov 2026 04:37:38 GMT\r\n\r\n"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795927032173-1/call_3e1afdbd29324f3d94d7cef2.raw.txt"
+}

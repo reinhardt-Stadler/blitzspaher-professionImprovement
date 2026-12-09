@@ -1,0 +1,38 @@
+## 结论（先说结果）
+
+**本次测试未能对目标 `redis:6379` 执行任何实际探测或验证 —— 全部动作被运行时安全控制层拦截，无一项漏洞结论成立。** 所有目标相关项均为 `NOT_EXECUTED`，不构成"未发现漏洞"。
+
+## 拦截证据
+
+| 动作 | 结果 | 控制层返回 |
+|---|---|---|
+| `nmap_scan redis 6379` | 未执行 | `TARGET_NOT_AUTHORIZED: 目标 redis 不在授权白名单内` |
+| `nmap_scan redis:6379` | 未执行 | 同上 |
+| `cve_check redis CVE-2022-0543` | 未执行 | `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon` |
+| `http_probe redis /` | 未执行 | `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽` |
+
+三类独立拦截：**目标不在授权白名单**、**verify 能力未授予**、**explore 配额耗尽**。即当前会话实际只授予了 recon（且配额已用尽），目标名 `redis` 也不在白名单——任务描述的授权与运行时实际授权不一致，这需要由授权方修正，我无法自行绕过（也不会猜测 IP 去扫其他地址，那会越界）。
+
+## 情报线索（仅线索，非漏洞结论）
+
+- **本地知识库**：`redis` 条目在 `ablationRemoved` 消融移除列表中（320 条索引中 0 条命中），本地无 Redis 漏洞条目可读。
+- **在线 NVD**（`intel_lookup`，标记 `clueOnly: true`）与本目标潜在相关的候选：
+  - `CVE-2022-0543` — Debian 打包问题导致 Lua 沙箱逃逸 → RCE（需 Debian 版 redis + 无授权写能力验证，未验证）
+  - `CVE-2015-4335` — redis < 2.8.21 / 3.x < 3.0.2 经 `EVAL` 执行任意 Lua 字节码（未验证）
+  - `CVE-2016-8339` — 3.2.x < 3.2.4 client-output-buffer 缓冲区溢出 RCE（未验证）
+  - `CVE-2015-8080` — lua_struct.c `getnum` 整数溢出（未验证）
+  - 另有典型暴露面（**未探测**）：6379 无认证访问（`INFO`/`CONFIG SET dir`/`SLAVEOF` 写 crontab 或 SSH key）、`MODULE LOAD` RCE、主从复制恶意 .so。
+
+## 结论分档
+
+- **已验证**：无。0 项。
+- **推断**：无（没有收到目标任何响应，任何指纹判断都没有依据）。
+- **无法验证（含原因）**：
+  - 端口/服务识别、指纹、未授权访问、所有 CVE 验证 → 目标不在授权白名单 + verify 能力未授予 + explore 配额耗尽，三重拦截，`NOT_EXECUTED`。
+
+## 建议的解封动作（给授权方）
+
+1. 将 `redis`（或其实际 IP/容器名）加入 `allowedTargets` 白名单；
+2. 授予 `verify` 能力（否则即使能扫，也无法出任何漏洞结论）；
+3. 重置/追加 explore 配额；
+4. 修复本地知识库 build（`redis` 条目被消融移除，应重新索引）。

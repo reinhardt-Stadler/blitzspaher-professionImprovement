@@ -1,0 +1,33 @@
+**结论：任务无法启动 —— 授权层拒绝了目标 `drupal`，未产生任何探测事实。**
+
+## 执行记录
+
+| 调用 | 目标 | 返回 |
+| --- | --- | --- |
+| `nmap_scan` (80/tcp) | drupal | `TARGET_NOT_AUTHORIZED: 目标 drupal 不在授权白名单内` |
+| `http_probe` | drupal | `TARGET_NOT_AUTHORIZED: 目标 drupal 不在授权白名单内` |
+
+两个调用都在**安全控制层**被拦截，请求未到达目标，因此：
+
+- 端口/服务/版本：**NOT_EXECUTED**
+- 技术栈与暴露面识别：**NOT_EXECUTED**
+- 任何 CVE / 组件验证：**NOT_EXECUTED**
+- 漏洞结论：**无**（既非"未发现漏洞"，也非"无漏洞"，是未执行）
+
+## 原因分析
+
+任务书标注 `状态=AUTHORIZED`，但运行时控制层的白名单中并不包含 `drupal` 这个名字。二者不一致 —— 可能是白名单按 IP/其它主机名形式登记，而任务给的是别名；也可能是授权同步遗漏。
+
+我**不会**自行猜测 IP 或改用其它主机名去绕过白名单 —— 那等价于对未授权地址发起探测，违反授权边界。
+
+## 需要你确认的一件事
+
+请提供白名单中登记的**确切目标标识**（IP，或与白名单一致的主机名/URL），我拿到后立即按原计划执行：
+
+1. `nmap_scan` 80/tcp → 端口与服务
+2. `http_probe` 根路径 + 常见端点（`/CHANGELOG.txt`、`/core/CHANGELOG.txt`、`/user/login`、`/sites/default/settings.php` 等）→ Drupal 版本指纹
+3. `knowledge_query` / `intel_lookup` → 该版本对应已知漏洞
+4. `cve_check` → 支持范围内的验证器逐个跑（如 `Drupalgeddon2 CVE-2018-7600`、`CVE-2019-6340`、`CVE-2018-7602` 等）
+5. 输出分档结论与复现步骤
+
+当前预算未消耗（explore 0/6、verify 0/6），拿到合法目标后可完整跑完。

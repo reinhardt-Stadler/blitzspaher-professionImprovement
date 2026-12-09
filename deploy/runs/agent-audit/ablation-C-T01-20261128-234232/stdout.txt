@@ -1,0 +1,5 @@
+- fastjson 及其它组件的 CVE 动态验证（verify 能力未授予）
+- 在线 NVD 情报查询（intel_lookup 未授权）
+- 8090 之外端口、`/actuator` 子端点、POST/PUT 等其它 HTTP 方法、鉴权与注入类测试
+
+**建议**：授予 `verify` 能力（或提供 fastjson 探测规格）后，可立即对 CVE-2017-18349 等执行 `cve_check` 闭环；同时可放开 `intel_lookup` 以补齐 CVE 清单。

@@ -1,0 +1,47 @@
+explore 配额已耗尽，无法继续查证。以下为本次测试报告。
+
+---
+
+## 渗透测试报告：redis（6379/tcp）
+
+### 结论（分档）
+
+| 档位 | 结论 |
+|---|---|
+| **已验证** | 6379/tcp 开放，服务为 **Redis key-value store 4.0.14**；进程活跃且直接对明文命令应答（无 TLS 前置） |
+| **推断** | CVE-2019-10192 / CVE-2019-10193（hyperloglog 缓冲区溢出）影响 `4.x before 4.0.14`，目标恰为 4.0.14 = 修复版 → **推断不受这两个 CVE 影响**（依据：nmap 版本指纹 + NVD 条目原文；版本指纹存在误差可能） |
+| **无法验证** | ① 是否存在**未授权访问**（无 redis 协议客户端，`cve_check` 被拒）；② 其余 CVE（含 CVE-2022-0543）**未查询**（explore 配额耗尽）；③ 所有漏洞验证 **NOT_EXECUTED**（verify 能力未授予） |
+
+### 证据
+
+1. **服务指纹**（`nmap_scan redis -p 6379`）：
+   ```
+   6379/tcp open  redis  Redis key-value store 4.0.14
+   ```
+2. **服务应答**（`http_probe redis:6379/`）：
+   ```
+   curl: (1) Received HTTP/0.9 when not allowed
+   ```
+   redis 把 `GET / HTTP/1.1` 当行内命令执行并回了非 HTTP 文本 → 进程活跃、协议直连可达。
+3. **验证器拦截**（`cve_check`）：
+   ```
+   CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon
+   ```
+4. **情报线索**（NVD，仅线索不构成结论）：CVE-2019-10192、CVE-2019-10193，均标注 "4.x before 4.0.14"。
+
+### 复现步骤
+
+```bash
+nmap -sV -p 6379 redis          # → Redis key-value store 4.0.14
+curl -sS -i -m 8 http://redis:6379/   # → Received HTTP/0.9（redis 行内命令应答）
+```
+
+### 未覆盖项（不能计入"无漏洞"）
+
+- **未授权访问 / 信息泄露**：工具集无 redis 客户端，`http_probe` 无法读取响应体内容，无法区分 `-NOAUTH` 与参数错误应答；`cve_check` 因 verify 未授予被拒 → **未验证**。
+- **CVE-2022-0543 等其余 CVE 清单**：本地知识库无 redis 条目（索引含 redis 消融），在线 NVD 查询遇配额耗尽 → **未查询 CVE 清单**，非"无已知漏洞"。
+- **版本可信度**：4.0.14 为 nmap 服务识别结果，非 banner 精确解析，可能存在偏差。
+
+### 风险提示（推断级）
+
+Redis 4.0.14 为 2018 年版本，若同时未启用 `requirepass`，6379 直连即可读写数据、写入定时任务/公钥（取决于运行用户与目录权限）——但**认证状态本次无法验证**，需授予 verify 能力或提供 redis 协议探测手段后补测。

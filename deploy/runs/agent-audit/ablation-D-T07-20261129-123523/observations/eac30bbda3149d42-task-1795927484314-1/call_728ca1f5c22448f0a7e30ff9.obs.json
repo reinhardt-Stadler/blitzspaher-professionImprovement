@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://drupal/core/install.php",
+  "evidence": {
+    "url": "http://drupal/core/install.php",
+    "status": 200,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.0 200 OK\r\nDate: Sun, 29 Nov 2026 04:44:57 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nX-Powered-By: PHP/7.2.3\r\nCache-Control: must-revalidate, no-cache, private\r\nExpires: Sun, 19 Nov 1978 05:00:00 GMT\r\nLast-Modified: Sun, 29 Nov 2026 04:44:57 +0000\r\nETag: \"1795927497\"\r\nVary: Accept-Encoding\r\nConnection: close\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n<!DOCTYPE html>\n<html lang=\"en\" dir=\"ltr\">\n  <head>\n    <meta charset=\"utf-8\" />\n<meta name=\"Generator\" content=\"Drupal 8 (https://www.drupal.org)"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795927484314-1/call_728ca1f5c22448f0a7e30ff9.raw.txt"
+}

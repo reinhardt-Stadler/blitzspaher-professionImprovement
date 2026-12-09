@@ -1,0 +1,34 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "命中 1/1 条：celery",
+  "evidence": {
+    "hits": [
+      {
+        "slug": "celery__celery3_redis_unauth",
+        "component": "celery",
+        "cve": null,
+        "title": "Celery <4.0 Redis 未授权访问+Pickle 反序列化利用",
+        "lang": "zh",
+        "bytes": 1382,
+        "why": "标题/变体（40）"
+      }
+    ],
+    "total": 1,
+    "indexCounts": {
+      "entries": 320,
+      "components": 147,
+      "ablationRemoved": [
+        "fastjson",
+        "flask",
+        "phpmyadmin",
+        "redis",
+        "spring"
+      ]
+    }
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

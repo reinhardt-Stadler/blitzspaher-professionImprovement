@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 404 http://target:8090/actuator",
+  "evidence": {
+    "url": "http://target:8090/actuator",
+    "status": 404,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 404 \r\nContent-Type: application/json\r\nContent-Length: 123\r\nDate: Sat, 28 Nov 2026 15:43:15 GMT\r\n\r\n{\n\t\"timestamp\":1795880595346,\n\t\"status\":404,\n\t\"error\":\"Not Found\",\n\t\"message\":\"No message available\",\n\t\"path\":\"/actuator\"\n}"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/8a5c5beab1443dbd-task-1795880564000-1/call_ea69738c9859404db7b6f5f5.raw.txt"
+}

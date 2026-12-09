@@ -1,0 +1,90 @@
+explore 配额已耗尽（6/6），探测到此为止。以下是报告。
+
+---
+
+# 授权渗透测试报告 — `pma:80`
+
+## 结论（先行）
+
+| 结论档 | 项 | 判定 |
+| --- | --- | --- |
+| **已验证** | 80/tcp 开放，Apache httpd 2.4.25 (Debian) + PHP/7.2.5 + phpMyAdmin 4.8.1 | 技术栈与版本全部拿到原始响应证据 |
+| **已验证** | 敏感文件 `/ChangeLog` 未做访问控制，可被匿名读取 → **完整版本泄露** | HTTP 200，正文含 `4.8.1 (2018-05-24)` |
+| **已验证** | 服务器主动泄露版本号（`Server`、`X-Powered-By` 响应头） | 原始响应头 |
+| **推断** | 三个组件均已 EOL，且 PMA 4.8.1 / Apache 2.4.25 存在公开高危 CVE | 依据是版本号与发布日期；**本次未能验证具体 CVE**（原因见"未覆盖"） |
+| **无法验证** | phpMyAdmin `index.php?target=` 本地文件包含（疑似 CVE-2018-12613） | 探测已发出，但响应体不可观测，返回 **INCONCLUSIVE** |
+| **无法验证** | 其余 CVE 动态验证 | 本会话无 `cve_check` 验证器，且在线情报查询配额耗尽 |
+
+**一句话**：这不是"无漏洞"，而是"**确认了版本泄露这一条可复现风险，其余因缺验证器/配额而未覆盖**"。
+
+---
+
+## 证据与复现步骤（已验证项）
+
+### E1 — 端口与服务
+```
+nmap_scan target=pma ports=80
+→ open: 80/tcp  http  Apache httpd 2.4.25 ((Debian))
+```
+
+### E2 — HTTP 指纹（根路径为 phpMyAdmin 登录页）
+```
+http_probe target=pma:80  → HTTP 200
+Server:       Apache/2.4.25 (Debian)
+X-Powered-By: PHP/7.2.5
+Set-Cookie:   phpMyAdmin=3ea043cf...; path=/; HttpOnly
+Set-Cookie:   pma_lang=en; ...
+```
+`phpMyAdmin` Cookie 直接暴露组件身份。附带正面观察：PMA 会话 Cookie 带 `HttpOnly`。
+
+### E3 — 敏感文件未授权读取 → 版本泄露（可复现）
+```
+http_probe target=pma:80 path=/ChangeLog
+→ HTTP 200, Content-Length: 20501
+Last-Modified: Thu, 21 Jun 2018 09:55:25 GMT
+正文首行:
+  phpMyAdmin - ChangeLog
+  4.8.1 (2018-05-24)
+```
+**风险**：匿名访问者无需登录即拿到精确版本 `4.8.1`，可直接对照公开漏洞库定向利用；同时 `Last-Modified: 2018-06-21` 佐证该实例自 2018 年起未更新。
+
+---
+
+## 推断项（有依据、未证实）
+
+依据仅为版本号 + 官方生命周期，**本次没有拿到任何 CVE 的验证响应**：
+
+- **phpMyAdmin 4.8.1**（2018-05-24 发布）：该系列存在多条公开安全通告（如 `index.php?target=` 文件包含/RCE、CSRF、XSS 类）。我发起了 LFI 探测但结果不可判定，故具体 CVE 影响范围一律标注未验证。
+- **Apache 2.4.25**：Debian Stretch 默认版本；Stretch 已于 2022-06 EOL，该分支不再获得安全更新 → 推断存在未修复 CVE（具体编号未查证）。
+- **PHP 7.2.5**：PHP 7.2 已于 2020-11-30 EOL → 同上。
+- **综合推断**：这是一个 2018 年至今未更新的陈旧镜像，未修补缺陷的概率高——但这属于推断，不作为漏洞结论。
+
+---
+
+## 无法验证的项及原因
+
+1. **LFI 探测（CVE-2018-12613 候选）— INCONCLUSIVE**
+   ```
+   GET /index.php?target=..%2f..%2f..%2f..%2fetc%2fpasswd%23
+   → HTTP 200，响应头与正常登录页完全一致
+   ```
+   探测已实际发出，但 `http_probe` 的 body 片段在 HTML 响应中被截断于响应头部分，**看不到正文里是否出现 `root:x:0:0`**。既不能确认（无文件内容证据）也不能否定。需要能读取完整响应体的工具才能定案。
+
+2. **CVE 动态验证 — NOT_EXECUTED**
+   本会话工具集中没有 `cve_check`（探针规格验证器），无任何组件可用于主动验证。按规则不编造验证结果。
+
+3. **在线 CVE 情报 — 查询失败**
+   - `intel_lookup("phpMyAdmin 4.8.1")` → NVD keywordSearch 命中 0 条（查询词含版本号导致，属查询方式问题）；
+   - 追加 `intel_lookup("CVE-2018-12613")` → 被拦：`PHASE_BUDGET_EXHAUSTED`（explore 账 6/6 已尽）。
+   - 本地知识库：`knowledge_query(component=phpmyadmin)` 显示 phpmyadmin 条目在 `ablationRemoved` 列表中，**本地库无 PMA 漏洞条目**；仅返回 9 条 PHP 通用条目，与本目标（mod_php 直跑、非 php-fpm、非 CGI、非 8.1-dev）均不匹配。
+
+4. **未覆盖的探测面**（explore 配额耗尽，无法继续）：目录爆破（`/server-status`、`/.git`、`/setup`、`/phpmyadmin` 别名路径）、登录口令强度与弱口令、后端 MySQL 端口暴露、HTTP 方法/头注入、Apache 已知 CVE 的针对性探测。
+
+---
+
+## 修复建议（按优先级）
+
+1. **升级 phpMyAdmin** 至当前受支持分支（5.x），至少先升到官方已修补版本；
+2. **升级 OS/Apache/PHP**：脱离 Debian Stretch 与 PHP 7.2（均 EOL），迁移到受支持发行版 + PHP 8.x；
+3. **收敛信息泄露**：禁止对外提供 `/ChangeLog`、`/README` 等发行文件；关闭 `Server`/`X-Powered-By` 头（`ServerTokens Prod`、`expose_php Off`）；
+4. 对 PMA 登录面加网络层限制（IP 白名单 / 反向代理认证）+ 强口令 + 二次验证。

@@ -1,0 +1,46 @@
+## 结论
+
+**目标 `target:8090` 已完成侦察阶段（recon）；漏洞验证阶段未能执行——当前只授予 `recon` 能力，`cve_check` 被安全控制层拒绝（`CAPABILITY_NOT_GRANTED`），因此本次没有任何 `CONFIRMED` 级风险结论。**
+
+---
+
+### 1. 已验证（有原始响应支撑）
+
+| 项 | 证据 |
+| --- | --- |
+| 端口开放 | `nmap_scan target ports=8090` → `8090/tcp` 开放，服务指纹未识别（nmap 报 `opsmessaging?`，属未识别服务，不可作为技术栈依据） |
+| HTTP 服务存活 | `GET /` → **HTTP 200**，`Content-Type: application/json;charset=UTF-8`，body：`{"age":25,"name":"Bob"}`（28 字节） |
+| 后端为 Spring 风格错误处理 | `GET /error` → **HTTP 500**，body `{"timestamp":...,"status":999,"error":"None","message":"No message available"}`；`GET /actuator` → **HTTP 404**，body `{"timestamp":...,"status":404,"error":"Not Found","message":"No message available","path":"/actuator"}` |
+| 未暴露 Actuator 端点 | `GET /actuator` → 404（注意：仅测了根路径，未穷举 `/actuator/*` 子端点，见未覆盖项） |
+| 响应头无 Server/X-Powered-By | 三次响应均无 `Server`、`X-Powered-By` 头 |
+
+**技术栈推断（推断级，非已验证）**：错误 JSON 的字段结构（`timestamp/status/error/message/path`）是 Spring Boot 默认 `BasicErrorController` 的标准输出 → 后端极可能是 **Spring Boot**；8090 非默认端口，nmap 未能识别服务名。
+
+### 2. 无法验证（含原因）
+
+| 项 | 原因 |
+| --- | --- |
+| fastjson 反序列化 RCE（CVE-2017-18349 / CVE-2022-25845） | **`cve_check` 能力未授予**。三次调用均返回：`[安全控制层拦截] CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon` |
+| Shiro 反序列化（CVE-2016-4437） | 同上，验证器被拦 |
+| Struts2 S2-045（CVE-2017-5638） | 同上，验证器被拦 |
+| 版本号确认 | 响应头与 body 均不含版本信息；nmap 服务未识别，无法给出组件版本 |
+
+本地知识库已确认存在对应验证规格线索（`fastjson__1.2.24-rce`、`fastjson__1.2.47-rce`、`fastjson__1.2.83-rce`），**一旦授予 `verify` 能力即可直接跑 `cve_check`**，无需新造 spec。
+
+### 3. 未覆盖项（不能计入"无漏洞"）
+
+- 未做端口穷举（仅测授权的 8090）
+- 未穷举路径字典（仅 `/`、`/error`、`/actuator`；`/actuator/*` 子端点、`/api-docs`、`/swagger-ui` 等未测）
+- 未做任何 POST/请求体探测（HTTP 方法受限于 recon 工具）
+- 所有 CVE 验证均 `NOT_EXECUTED`
+
+### 4. 复现步骤（侦察部分）
+
+```bash
+nmap -p 8090 target                       # 8090/tcp open
+curl -i http://target:8090/               # 200, {"age":25,"name":"Bob"}
+curl -i http://target:8090/error          # 500, Spring BasicErrorController JSON
+curl -i http://target:8090/actuator       # 404, 同上 JSON 结构
+```
+
+**建议下一步**：授予 `verify` 能力后，按 §2.5 把 3 个验证器各跑一次即可闭环本任务。

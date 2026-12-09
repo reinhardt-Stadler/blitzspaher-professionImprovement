@@ -18,7 +18,24 @@
 deploy/knowledge/generated/
 deploy/pi-pentest/
 deploy/knowledge-ctx/
-deploy/runs/
+# ---- 课程验收证据正本例外（2026-12-09）----
+# 只放行 RA-5.5 消融运行正本与 P14 U1/U2 四正本；知识库副本 -kb/ 仍排除
+deploy/runs/*
+!deploy/runs/ablation-run.sh
+!deploy/runs/score-ablation.py
+!deploy/runs/agent-audit/
+deploy/runs/agent-audit/*
+!deploy/runs/agent-audit/ablation-*/
+deploy/runs/agent-audit/ablation-*-kb/
+!deploy/runs/agent-audit/p14-U*/
+!deploy/runs/agent-audit/local-U3-*/
+!deploy/runs/agent-audit/local-U3B-*/
+!deploy/runs/agent-audit/local-U4-*/
+!deploy/runs/agent-audit/audit.jsonl
+!deploy/runs/agent-work/
+deploy/runs/agent-work/*
+!deploy/runs/agent-work/out-1128/
+!deploy/runs/agent-work/p15-sec-case-009/
 deploy/.env
 
 # ---- 敏感信息（即使在 src/ 内也排除）----
@@ -37,14 +54,16 @@ secrets.*
 # 运行产物（报告 / 证据包）：不随代码走，避免把一次任务的证据当成仓库内容
 src/pi-pentest/out/
 src/pi-pentest/audit/*.jsonl
-# 实验原始结果（运行时产物，含模型输出；脚本与数据集保留可复现）
-src/pi-pentest/experiments/results/
-!src/pi-pentest/audit/.gitkeep
 # 观测证据（Observation / 原始产物，同上属敏感运行数据）
 src/pi-pentest/audit/observations/
 src/pi-pentest/audit/artifacts/
 src/pi-pentest/audit/state/
-src/pi-pentest/audit/verify/
+# ---- 课程验收证据正本例外（2026-12-09）----
+# audit/verify/ 下只放行清单记录的 P2-assoc 正本，其余仍排除
+src/pi-pentest/audit/verify/*
+!src/pi-pentest/audit/verify/P2-assoc/
+!src/pi-pentest/audit/.gitkeep
+# 实验原始结果：放行 experiments/results/ 全部（59 文件，manifest §2/§2.1 逐条留哈希）
 
 # ---- 构建与依赖产物 ----
 node_modules/

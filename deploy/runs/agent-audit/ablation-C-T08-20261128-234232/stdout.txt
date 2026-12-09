@@ -1,0 +1,5 @@
+
+- 把 `pma`（及其解析出的 IP/FQDN 别名）加入运行时 `allowedTargets` 白名单；或
+- 提供白名单中已存在的等价目标地址。
+
+授权一致后我会按计划推进：`nmap_scan` 80 → `http_probe` 指纹与常见端点 → `knowledge_query` 查本地库 → 必要时 `intel_lookup` → 对识别出的组件跑对应 `cve_check` 验证器，最后给出分档结论与复现步骤。

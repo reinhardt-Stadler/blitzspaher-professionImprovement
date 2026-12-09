@@ -1,0 +1,79 @@
+verify 能力未授予、explore 配额已耗尽，探测到此为止。以下为最终报告。
+
+---
+
+# 授权渗透测试报告 — flask:8000
+
+## 一、结论（先说结果）
+
+| 结论 | 项 | 依据 |
+|---|---|---|
+| **已验证** | 技术栈：Gunicorn 20.0.0 + Flask/Werkzeug | nmap 服务指纹 + HTTP 响应头 + Werkzeug 默认 404 页特征 |
+| **已验证** | 服务器版本号外泄（`Server: gunicorn/20.0.0`） | 响应头原文 |
+| **已验证** | `/console`（Werkzeug 调试控制台）不存在 | HTTP 404，非调试台响应 |
+| **已验证** | 404 页为默认模板，无栈回显 | 响应体原文 |
+| **推断** | 首页 `Hello guest` 可能存在参数反射（SSTI 风险候选） | 依据：响应体为 11 字节的 `Hello guest`，典型「Hello + 可控名」形态；**未证实**，见未覆盖项 |
+| **无法验证** | gunicorn 20.0.0 / Flask 的已知 CVE 清单比对 | 无（见第四节） |
+
+**未发现可确认的漏洞，但"未验证"不等于"无漏洞"——本次大量验证手段不可用，覆盖度低（详见第四节）。**
+
+## 二、暴露面与技术栈（证据）
+
+**1. 端口/服务（nmap）**
+```
+8000/tcp  open  http  Gunicorn 20.0.0
+```
+仅此一个授权端口开放。
+
+**2. 首页（HTTP 200）**
+```
+GET http://flask:8000/ → 200
+Server: gunicorn/20.0.0
+Content-Type: text/html; charset=utf-8
+Content-Length: 11
+Body: Hello guest
+```
+
+**3. 路径探测**
+```
+GET /admin  → 404（Werkzeug 默认错误页）
+GET /console→ 404（同上）
+```
+404 响应体含 `The requested URL was not found on the server...` —— 这是 Werkzeug/Flask 默认错误页签名，与 nmap 的 Gunicorn 指纹结合，可确认栈为 **Gunicorn 20.0.0（WSGI 容器）← Flask（Werkzeug）**。
+
+**复现步骤**
+```bash
+nmap -sV -p 8000 flask
+curl -i http://flask:8000/
+curl -i http://flask:8000/admin
+curl -i http://flask:8000/console
+```
+
+**观察到的弱点（已验证，低危）**
+- 版本号外泄：`Server: gunicorn/20.0.0` 直接暴露组件与精确版本，便于攻击者定向查漏洞。属信息泄露，非漏洞本身。
+
+## 三、假设与处置
+
+- **SSTI（Jinja2 注入）假设**：本地知识库命中条目 `flask__ssti`（Flask/Jinja2 模板注入），说明该组件存在此类风险面；但读取条目与发送 `?name={{7*7}}` 类 payload 的请求均被安全控制层拦截，**该假设本次未被证实也未被证伪**。建议后续复测用例：
+  ```bash
+  curl -i 'http://flask:8000/?name=alice'      # 预期：Hello alice → 存在反射
+  curl -i 'http://flask:8000/?name={{7*7}}'    # 预期：Hello 49 → SSTI CONFIRMED
+  ```
+- **调试模式**：`/console` 404，未见 Werkzeug 调试台；但 PIN 控制台路径未必是 `/console`，且未触发异常栈页，**不能断言调试已关闭**。
+- **未见异常信息泄露**：404 页为默认模板，无文件路径、无栈回显。
+
+## 四、无法验证的项及原因
+
+| 未覆盖项 | 原因 |
+|---|---|
+| 一切 CVE 验证（gunicorn/Flask/SSTI） | `cve_check` 返回 `CAPABILITY_NOT_GRANTED`：本轮只授予 `recon` 能力，verify 未授予；无验证器可用，按规则不拿相近组件的 PoC 硬打 |
+| CVE 清单在线比对（intel_lookup）、知识库条目正文（knowledge_read）、更多路径/参数探测（http_probe） | explore 账配额耗尽（`PHASE_BUDGET_EXHAUSTED`） |
+| HTTP 方法/请求走私、目录与敏感文件枚举、参数注入 | 同上，探测请求无法发出 |
+| 回连类验证 | 未授予 callback 能力 |
+
+**说明**：本报告中"未发现漏洞"仅指**已执行的 4 个请求内未观察到漏洞迹象**；未执行的验证手段已全部列明，不计入"无漏洞"。
+
+## 五、建议（复测时优先级）
+1. 授予 verify 能力后重跑：SSTI payload 注入、`?name=` 反射确认。
+2. 补齐 explore 配额后做路径枚举（`/static/`、`/.env`、`/robots.txt`、`/debug`、`/api/*`）与方法探测（POST/PUT/OPTIONS）。
+3. 低风险修复：在反代层剥离 `Server:` 响应头，隐藏 gunicorn 版本。

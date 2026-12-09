@@ -1,0 +1,66 @@
+{
+  "savedAt": "2026-11-30T10:46:15.819Z",
+  "state": {
+    "schemaVersion": 1,
+    "taskId": "p14-U3B",
+    "seq": 5,
+    "status": "RUNNING",
+    "stopReason": null,
+    "policy": {
+      "taskId": "p14-U3B",
+      "allowedTargets": [
+        "target",
+        "127.0.0.1",
+        "localhost"
+      ],
+      "allowedTools": [
+        "nmap_scan",
+        "http_probe",
+        "cve_check"
+      ],
+      "capabilities": [
+        "recon",
+        "verify"
+      ],
+      "budget": {
+        "maxCalls": 12,
+        "maxRuntimeMs": 600000,
+        "perToolTimeoutMs": 60000
+      },
+      "allocation": {
+        "explore": 8,
+        "verify": 4
+      }
+    },
+    "policyVersion": 1,
+    "plan": {
+      "version": 1,
+      "hypotheses": [],
+      "allocation": {
+        "explore": 8,
+        "verify": 4
+      }
+    },
+    "ledger": [],
+    "counters": {
+      "explore": 1,
+      "verify": 0,
+      "consecutiveFailures": 0,
+      "transfersUsed": 0,
+      "duplicateCalls": 0,
+      "boundaryBlocks": 0,
+      "noNewEvidenceStreak": 0
+    },
+    "targetStateVersion": {},
+    "toolHealth": {},
+    "pending": {},
+    "authorization": {
+      "level": [
+        "recon",
+        "verify"
+      ],
+      "grantedAt": 1796035504081
+    },
+    "lastUserCommandAt": null
+  }
+}

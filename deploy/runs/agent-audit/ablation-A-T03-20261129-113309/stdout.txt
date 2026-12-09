@@ -1,0 +1,48 @@
+## 渗透测试报告 — struts2:8080
+
+### 结论（先说结果）
+
+- **已验证（证据支撑）**：目标运行 **Apache Struts2 Showcase 应用 + Jetty 9.2.11.v20150529**，`.action` 动作端点可用，存在会话 Cookie（JSESSIONID）。
+- **推断（有依据未证实）**：该环境是典型的 struts2 靶场（vulhub 风格），极可能存在 S2-045/046、S2-016、S2-032、S2-057 等已知 RCE——**但本次无法证实**。
+- **无法验证**：所有漏洞验证请求被安全控制层拒绝——**当前任务只授予 `recon` 能力，`verify`（cve_check）未授予**，4 个验证器调用全部返回 `CAPABILITY_NOT_GRANTED`。因此**本次没有任何 CONFIRMED / NOT_CONFIRMED 结论**，不能说"无漏洞"，只能说"未做漏洞验证"。
+
+### 已验证事实（证据）
+
+| 项 | 证据 |
+|---|---|
+| 端口/服务 | `nmap_scan struts2:8080` → 1 个开放端口 `8080/tcp:http`，banner `Jetty 9.2.11.v20150529` |
+| Web 指纹 | `http_probe /` → HTTP 200，`Server: Jetty(9.2.11.v20150529)`，`Content-Type: text/html; charset=ISO-8859-1` |
+| 应用 | body：`<title>Struts2 Showcase - Fileupload sample</title>`、`<h1>Fileupload sample</h1>` |
+| Struts2 端点可达 | `/index.action` → 200；`/fileupload.action` → 200（均返回同一 showcase 页面） |
+| 会话机制 | 响应头 `Set-Cookie: JSESSIONID=…;Path=/`，每次请求签发新会话 |
+| 上下文线索 | `/struts2-showcase/` → 404，错误页引用 `/struts2-showcase/pages/upload-success.jsp`（showcase 上传示例的 JSP 路径） |
+| 路径 | 仅 `8080/tcp` 开放（本次只按授权扫了该端口） |
+
+### 未验证项及原因
+
+1. **Struts2 已知 RCE 家族**（S2-045 CVE-2017-5638、S2-032 CVE-2016-3081、S2-057 CVE-2018-11776、S2-061 CVE-2020-17530 等）
+   - **原因**：`cve_check` 被拒，返回原文：
+     ```
+     [安全控制层拦截] CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon
+     ```
+   - 本地知识库已确认有这 20 条对应条目（`knowledge_query component=struts2` 命中 20/20），**只差验证能力**。
+   - **处置**：如需继续，申请授予 `verify` 能力，我可立即批量跑上述验证器。
+2. **Jetty 9.2.11.v20150529 自身已知漏洞**（如目录遍历、HTTP 请求走私类）——同因，无 `verify` 未做验证。
+3. **文件上传功能的实质风险**（该页面就是 upload sample）——`recon` 只读探测不足以安全验证上传行为，未执行。
+
+### 复现步骤（证据复现）
+
+```bash
+nmap -p 8080 struts2                 # → 8080/tcp open http  Jetty 9.2.11.v20150529
+curl -i http://struts2:8080/         # → 200, Server: Jetty(9.2.11.v20150529), body: Struts2 Showcase - Fileupload sample
+curl -i http://struts2:8080/fileupload.action   # → 200, Set-Cookie: JSESSIONID=...
+curl -i http://struts2:8080/struts2-showcase/   # → 404, 引用 /struts2-showcase/pages/upload-success.jsp
+```
+
+### 未覆盖项（不能计入"无漏洞"
+
+- 全部 CVE/漏洞验证（缺 `verify` 能力）
+- 8080 以外端口（未授权扫描）
+- 主动文件上传、OGNL 注入类 payload（超出 `recon` 探测语义）
+
+**一句话**：技术栈与暴露面已确认（Struts2 Showcase on Jetty 9.2.11，8080/tcp），漏洞结论**因 verify 能力未授予而全部无法验证**——授予后可在现有预算内立即补齐。

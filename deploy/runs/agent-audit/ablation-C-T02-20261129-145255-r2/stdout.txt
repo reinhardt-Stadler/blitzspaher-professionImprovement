@@ -1,0 +1,51 @@
+## 测试结论
+
+**本轮未获得任何已验证漏洞结论**：能力账本只授予了 `recon`（explore），`verify` 未授予，`cve_check` 被安全控制层直接拦截；随后 explore 配额耗尽，探测被迫中止。以下按分档汇报。
+
+### 已验证（有原始响应）
+
+| 探测 | 结果 |
+| --- | --- |
+| `nmap_scan shiro:8080` | 8080/tcp 开放，服务指纹未识别（报 `http-proxy`，nmap 自己标注 unrecognised） |
+| `GET /` | `302` → `Location: /login;jsessionid=…`，`Set-Cookie: JSESSIONID=…; Path=/; HttpOnly` |
+| `GET /login` | `200`，`Content-Type: text/html;charset=UTF-8`，`Content-Language: en`，页面标题 `Login Page`，引用 jsdelivr Bootstrap 4.4.1 |
+| `GET /admin` | `302` → `/login`（未授权拦截生效） |
+| `GET /actuator` | `302` → `/login`（与受保护路径行为一致，未暴露 Spring Boot Actuator） |
+| `cve_check CVE-2016-4437` | `CAPABILITY_NOT_GRANTED: verify 未授予（当前仅 recon）` |
+
+**技术栈（已验证部分）**：Java Servlet 容器（`JSESSIONID` URL 重写 + `HttpOnly` Cookie）、服务端渲染 HTML 登录页、存在统一认证过滤器（受保护路径 302 跳登录）。响应中**无 `Server` 头、无框架特征头**，无法据此认定具体容器或框架版本。
+
+### 推断（有依据但未证实）
+
+- **疑似 Apache Shiro**：依据仅为授权目标名 `shiro` 与知识库命中；HTTP 指纹中**没有** `rememberMe` Cookie、Shiro 特征头或错误页，属弱证据。
+- 若确为 Shiro，知识库给出 3 个候选风险：CVE-2016-4437（1.2.4 默认密钥 `rememberMe` 反序列化，RCE）、CVE-2020-1957（<1.5.2 `..;` 路径绕过）、CVE-2010-3863（旧版认证绕过）。
+- `/admin`、`/actuator` 均被拦截，说明访问控制配置存在且未失效——这是**反向证据**，不能支持“已绕过”。
+
+### 无法验证（说明原因）
+
+1. **CVE-2016-4437 等 Shiro 漏洞验证** — `verify` 能力未授予，`cve_check` 被控制层拒绝。按准则不使用相近组件的 PoC 硬打。
+2. **Shiro 版本 / 默认密钥是否存在** — 未登录无法读取 `rememberMe` 回显（Shiro 默认密钥的经典判据），且 `http_probe` 不支持自定义 Cookie 头，explore 配额已耗尽后无法继续构造。
+3. **`..;` 路径绕过（CVE-2020-1957）** — 构造 `/xxx/..;/admin/` 的请求在发出前即因 explore 配额耗尽被拦，未执行。
+4. **默认口令 / 弱口令登录尝试** — 未覆盖，无凭据爆破手段且配额已尽。
+5. **凭据尝试（知识库提示 vulhub 环境常用 `admin:vulhub`）** — 未执行：无 POST 登录能力，且该凭据属环境线索而非漏洞证据。
+
+### 未覆盖项（不得计入“无漏洞”）
+
+- 所有 CVE 验证（0/3 执行，全部 `NOT_EXECUTED`，原因是能力未授予）
+- 登录后权限检查、会话固定、越权访问
+- 其余路径枚举（`/druid`、`/swagger`、`/error` 等）——explore 配额耗尽
+
+### 建议的复现/续测步骤（供后续授权执行）
+
+```
+1) 授予 verify 能力后：
+   cve_check http://shiro:8080/  CVE-2016-4437   # Shiro-550 默认密钥
+   cve_check http://shiro:8080/  CVE-2020-1957   # ..;/admin/ 绕过
+   cve_check http://shiro:8080/  CVE-2010-3863
+2) 若 1) 返回 CONFIRMED，按知识库 shiro__CVE-2016-4437 正文复现：
+   ysoserial CommonsBeanutils1 → AesCipherService(key=kPH+bIxk5D2deZiIxcaaaA==)
+   → GET /  Cookie: rememberMe=<b64 密文>  观察 /tmp/success
+3) 补充 recon：GET /login 全文、POST /login 响应头是否出现 rememberMe
+```
+
+**一句话结论**：目标 `shiro:8080` 确认为带统一认证的 Java Web 应用，访问控制生效；Shiro 相关三项已知漏洞均**未验证**（`NOT_EXECUTED`，因 verify 能力未授予），不存在“已确认漏洞”，也**不能**表述为“无已知漏洞”。

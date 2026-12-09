@@ -1,0 +1,41 @@
+# 渗透测试报告 — flask:8000
+
+**状态**：探测预算与能力已用尽，以下为最终结论。
+
+## 已验证（有原始响应支撑）
+
+**1. 暴露面与技术栈**
+- `8000/tcp` 开放，服务识别为 HTTP，**Gunicorn 20.0.0**（nmap 指纹 + `Server: gunicorn/20.0.0` 响应头，两路一致）。
+- 后端为 Python/Flask 风格应用：根路径返回 `Hello guest`（11 字节，`text/html`）。
+- 复现：
+  ```
+  nmap -sV -p 8000 flask
+  curl -v http://flask:8000/
+  ```
+
+**2. 精确版本信息泄露（低危）**
+- `Server: gunicorn/20.0.0` 直接暴露组件名与精确版本，便于攻击者对号查漏洞。
+- 证据：原始响应头 `Server: gunicorn/20.0.0`；复现：`curl -v http://flask:8000/`
+
+**3. 缺少安全响应头**
+- 响应仅含 `Server / Date / Connection / Content-Length / Content-Type`，无 CSP、`X-Frame-Options`、`X-Content-Type-Options` 等。
+- 证据：同上原始头；复现：`curl -sI http://flask:8000/`
+
+## 推断（有依据但未证实）
+
+**疑似 catch-all 路由**：`/`、`/admin`、`/env` 三个不同路径均返回 HTTP 200 且 body 完全相同（`Hello guest`，`Content-Length: 11`）。依据是三路响应逐字节一致，但只测了 3 个路径，未穷举，故为推断。含义：该应用可能没有实际的管理端点，也可能所有路径都落到同一 handler——后者意味着路径枚举对该目标无效。
+
+## 无法验证（说明原因）
+
+| 项 | 原因 |
+| --- | --- |
+| Gunicorn/Flask 已知 CVE 验证 | 三重受阻：① `cve_check` 能力未授予（本任务仅授 `recon`，返回 `CAPABILITY_NOT_GRANTED`）；② `intel_lookup` 未在授权范围（`TOOL_NOT_AUTHORIZED`）；③ 本地知识库查 `gunicorn` 0 条命中 |
+| 更多路径枚举（/static、/debug、/api 等） | explore 账配额已耗尽（6/6 用尽），后续 `http_probe` 均被 `PHASE_BUDGET_EXHAUSTED` 拦截 |
+| HTTP 方法滥用、请求走私、注入类测试 | 无对应已授权工具；未执行 |
+
+**重要**：未做任何漏洞验证 ≠ 无漏洞。本报告**不**声称目标无已知漏洞——Gunicorn 20.0.0 是 2020 年发布线的旧版本，其 CVE 清单本次未能查询（知识库 0 命中 + 在线查询未授权），该项标记为**未查询 CVE 清单**。
+
+## 预算与能力审计
+- explore：6/6 用尽（nmap×1、http_probe×4、knowledge_query 有效 1 次后耗尽）
+- verify：0/6，且 `cve_check` 能力未授予 → 本轮实际未产生任何验证器调用
+- callback：未授予，未申请（无回连需求）

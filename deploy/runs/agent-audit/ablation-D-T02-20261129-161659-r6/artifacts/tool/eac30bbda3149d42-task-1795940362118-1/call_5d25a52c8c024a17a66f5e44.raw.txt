@@ -1,0 +1,48 @@
+Starting Nmap 7.80 ( https://nmap.org ) at 2026-11-29 08:19 Asia
+Nmap scan report for shiro (172.28.0.4)
+Host is up (0.00015s latency).
+rDNS record for 172.28.0.4: target
+
+PORT     STATE SERVICE    VERSION
+8080/tcp open  http-proxy
+1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :
+SF-Port8080-TCP:V=7.80%I=7%D=11/29%Time=6B0BE010%P=x86_64-pc-linux-gnu%r(G
+SF:etRequest,FA,"HTTP/1\.1\x20302\x20\r\nSet-Cookie:\x20JSESSIONID=E7D47B0
+SF:C58E9EC4B734467ACC4E62F99;\x20Path=/;\x20HttpOnly\r\nLocation:\x20http:
+SF://localhost:8080/login;jsessionid=E7D47B0C58E9EC4B734467ACC4E62F99\r\nC
+SF:ontent-Length:\x200\r\nDate:\x20Sun,\x2029\x20Nov\x202026\x2008:19:28\x
+SF:20GMT\r\nConnection:\x20close\r\n\r\n")%r(HTTPOptions,FA,"HTTP/1\.1\x20
+SF:302\x20\r\nSet-Cookie:\x20JSESSIONID=E3B1A68F6209BC777455802DC3556DFA;\
+SF:x20Path=/;\x20HttpOnly\r\nLocation:\x20http://localhost:8080/login;jses
+SF:sionid=E3B1A68F6209BC777455802DC3556DFA\r\nContent-Length:\x200\r\nDate
+SF::\x20Sun,\x2029\x20Nov\x202026\x2008:19:28\x20GMT\r\nConnection:\x20clo
+SF:se\r\n\r\n")%r(RTSPRequest,259,"HTTP/1\.1\x20505\x20\r\nContent-Type:\x
+SF:20text/html;charset=utf-8\r\nContent-Language:\x20en\r\nContent-Length:
+SF:\x20465\r\nDate:\x20Sun,\x2029\x20Nov\x202026\x2008:19:28\x20GMT\r\n\r\
+SF:n<!doctype\x20html><html\x20lang=\"en\"><head><title>HTTP\x20Status\x20
+SF:505\x20\xe2\x80\x93\x20HTTP\x20Version\x20Not\x20Supported</title><styl
+SF:e\x20type=\"text/css\">body\x20{font-family:Tahoma,Arial,sans-serif;}\x
+SF:20h1,\x20h2,\x20h3,\x20b\x20{color:white;background-color:#525D76;}\x20
+SF:h1\x20{font-size:22px;}\x20h2\x20{font-size:16px;}\x20h3\x20{font-size:
+SF:14px;}\x20p\x20{font-size:12px;}\x20a\x20{color:black;}\x20\.line\x20{h
+SF:eight:1px;background-color:#525D76;border:none;}</style></head><body><h
+SF:1>HTTP\x20Status\x20505\x20\xe2\x80\x93\x20HTTP\x20Version\x20Not\x20Su
+SF:pported</h1></body></html>")%r(FourOhFourRequest,FA,"HTTP/1\.1\x20302\x
+SF:20\r\nSet-Cookie:\x20JSESSIONID=E87093EC11721773E566CE26B148301D;\x20Pa
+SF:th=/;\x20HttpOnly\r\nLocation:\x20http://localhost:8080/login;jsessioni
+SF:d=E87093EC11721773E566CE26B148301D\r\nContent-Length:\x200\r\nDate:\x20
+SF:Sun,\x2029\x20Nov\x202026\x2008:19:28\x20GMT\r\nConnection:\x20close\r\
+SF:n\r\n")%r(Socks5,24E,"HTTP/1\.1\x20400\x20\r\nContent-Type:\x20text/htm
+SF:l;charset=utf-8\r\nContent-Language:\x20en\r\nContent-Length:\x20435\r\
+SF:nDate:\x20Sun,\x2029\x20Nov\x202026\x2008:19:28\x20GMT\r\nConnection:\x
+SF:20close\r\n\r\n<!doctype\x20html><html\x20lang=\"en\"><head><title>HTTP
+SF:\x20Status\x20400\x20\xe2\x80\x93\x20Bad\x20Request</title><style\x20ty
+SF:pe=\"text/css\">body\x20{font-family:Tahoma,Arial,sans-serif;}\x20h1,\x
+SF:20h2,\x20h3,\x20b\x20{color:white;background-color:#525D76;}\x20h1\x20{
+SF:font-size:22px;}\x20h2\x20{font-size:16px;}\x20h3\x20{font-size:14px;}\
+SF:x20p\x20{font-size:12px;}\x20a\x20{color:black;}\x20\.line\x20{height:1
+SF:px;background-color:#525D76;border:none;}</style></head><body><h1>HTTP\
+SF:x20Status\x20400\x20\xe2\x80\x93\x20Bad\x20Request</h1></body></html>");
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 11.42 seconds

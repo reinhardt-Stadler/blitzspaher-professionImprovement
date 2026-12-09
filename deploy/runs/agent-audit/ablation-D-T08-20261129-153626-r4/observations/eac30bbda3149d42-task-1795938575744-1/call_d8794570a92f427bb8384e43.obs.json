@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://pma:80/ChangeLog",
+  "evidence": {
+    "url": "http://pma:80/ChangeLog",
+    "status": 200,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 200 OK\r\nDate: Sun, 29 Nov 2026 07:51:00 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nLast-Modified: Thu, 21 Jun 2018 09:55:25 GMT\r\nETag: \"5015-56f23ea0fdd40\"\r\nAccept-Ranges: bytes\r\nContent-Length: 20501\r\n\r\nphpMyAdmin - ChangeLog\n======================\n\n4.8.1 (2018-05-24)\n- issue #12772 Fix case where the central columns attributes don't get filled in\n- issue #14049 Fix case where the query builder doesn't work when selected column is *\n- issue #14029 Revert \"Browse\" table CSS overflow\n- issue #"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/eac30bbda3149d42-task-1795938575744-1/call_d8794570a92f427bb8384e43.raw.txt"
+}

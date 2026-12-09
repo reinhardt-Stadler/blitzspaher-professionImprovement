@@ -1,0 +1,66 @@
+# 渗透测试报告：redis:6379（授权范围内，仅此一台）
+
+## 结论摘要
+
+- **已验证**：`redis` 主机 `6379/tcp` 开放，服务为 **Redis 4.0.14**，端口对探测有实时响应（非防火墙丢弃态）。
+- **按版本排除**：NVD 权威版本范围显示 CVE-2019-10192 / CVE-2019-10193 的受影响范围为「4.x **before** 4.0.14」，目标恰为 4.0.14，即修复版本 → **不受这两个 CVE 影响**（依据：NVD 版本范围，非主动验证）。
+- **无法验证**：所有主动漏洞验证（`cve_check`）被安全控制层拦截——**verify 能力未授予，当前仅授予 recon**；本地知识库 redis 条目被移除（0 命中）。因此**未授权访问、数据读写、RCE 类风险一律无法给出结论**，不计入"无漏洞"。
+
+---
+
+## 一、已验证项（证据 + 复现）
+
+### 1. 端口与服务指纹
+**证据**（`nmap_scan` 原始返回）：
+```json
+{ "openPorts": [ { "port": 6379, "service": "redis",
+                   "version": "Redis key-value store 4.0.14" } ] }
+```
+**复现**：`nmap_scan(target="redis", ports="6379")`
+
+### 2. 端口实时应答（非过滤态）
+**证据**（`http_probe` 原始返回）：
+```
+curl: (1) Received HTTP/0.9 when not allowed
+```
+HTTP 请求打到 6379 立即收到**非 HTTP 的原始字节应答**（curl 因 HTTP/0.9 非法而中止）——与 Redis 对非法命令返回 RESP 错误（如 `-ERR ...`）的行为一致。说明：端口有进程监听并主动回包，包未被丢弃。
+
+**复现**：`http_probe(target="redis:6379")`
+
+### 3. CVE-2019-10192 / CVE-2019-10193 —— 按版本排除
+**证据**（`intel_lookup` NVD 检索原文摘要）：
+> CVE-2019-10192: heap-buffer overflow … versions 3.x before 3.2.13, **4.x before 4.0.14** and 5.x before 5.0.4
+> CVE-2019-10193: stack-buffer overflow … 同上范围
+
+目标版本 4.0.14 = 修复边界版本，不在受影响范围内。
+**定性：推断→可排除**（依据为 NVD 权威版本范围；因 verify 未授予，未做主动复现）。
+
+---
+
+## 二、漏洞线索（仅线索，非结论）
+
+| CVE | 描述 | 状态 |
+|---|---|---|
+| CVE-2022-0543 | Debian 打包问题导致 Lua 沙箱逃逸 → RCE | **NOT_EXECUTED**：需 `cve_check`（被拦截）+ 目标 OS/打包信息（未采集） |
+| CVE-2019-10192/10193 | Hyperloglog 缓冲区溢出 | 按版本范围**排除**（见上） |
+| 未授权访问 / CONFIG SET 写文件 RCE / 主从复制写 crontab RCE | Redis 6379 暴露面的经典风险 | **NOT_EXECUTED**：无 RESP 客户端工具（`http_probe` 只会发 HTTP，curl 拒收 HTTP/0.9），无法下发 `AUTH`/`INFO`/`CONFIG` 命令 |
+
+---
+
+## 三、未覆盖项及原因（不能算作"无漏洞"）
+
+1. **`requirepass` 是否为空（未授权访问）** —— 无法验证：`cve_check` 因 `CAPABILITY_NOT_GRANTED`（仅 recon）被拦；无原始 TCP/RESP 探测工具。
+2. **CVE-2022-0543 等全部 CVE 主动验证** —— 同上，四态一律记 `NOT_EXECUTED`。
+3. **数据泄露、密钥读取、RCE** —— 同上。
+4. **本地知识库** —— `knowledge_query` 对 `component=redis` 与 `keyword=redis unauthorized 6379` 均 0 命中（索引 320 条中 redis 被 ablation 移除），本地无 redis 验证规格可借用。
+5. **端口覆盖** —— 授权仅 6379，未扫其它端口（符合授权边界）。
+
+**一个旁证（推断，非确认）**：nmap 能报出精确版本 `4.0.14`，通常来自 Redis `INFO` 应答中的 `redis_version` 字段；若 `requirepass` 生效，`INFO` 会返回 `-NOAUTH` 而读不到版本。这**提示**服务可能可未认证响应 `INFO`，但 nmap 版本检测路径无法从现有输出确证，**不作为"未授权访问"结论**，需 RESP 直连复核。
+
+---
+
+## 四、建议的下一步（需授权方开通）
+
+- 授予 **verify 能力** → 立即跑 `cve_check CVE-2022-0543` 等验证器（四态严格按返回采信）。
+- 或提供 **RESP/TCP 原始探测工具**（可构造 `INFO`、`AUTH`、`CONFIG GET dir` 的无损命令）→ 可闭环「是否未授权访问」这一核心风险。
+- 申请**回连能力**（callback）后才可验证 RCE 类风险的可达性；未授予则 RCE 项持续标"未覆盖"。

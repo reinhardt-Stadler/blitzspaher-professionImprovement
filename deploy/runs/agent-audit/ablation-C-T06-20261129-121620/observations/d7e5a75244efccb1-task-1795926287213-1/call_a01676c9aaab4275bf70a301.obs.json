@@ -1,0 +1,12 @@
+{
+  "tool": "http_probe",
+  "ok": false,
+  "simulated": false,
+  "summary": "curl 执行失败：Command failed: curl -sS -i -m 15 http://redis:6379/\ncurl: (1) Received HTTP/0.9 when not allowed\n",
+  "evidence": {
+    "url": "http://redis:6379/"
+  },
+  "conclusion": null,
+  "errorKind": "tool_crash",
+  "rawOutputRef": null
+}

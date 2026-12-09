@@ -1,0 +1,86 @@
+能力与预算均已触顶：只授予了 recon（explore 账已耗尽，verify 账未授予）。基于已收集的证据出具报告。
+
+---
+
+# 渗透测试报告：flask:8000（授权范围内）
+
+## 一、结论（在前）
+
+| # | 结论 | 分档 |
+|---|---|---|
+| 1 | 技术栈为 **Gunicorn 20.0.0 + Flask**，HTTP 服务正常响应 | **已验证** |
+| 2 | 暴露面极小：仅 `8000/tcp` 一个端口，仅 2 条路由有响应（`/`、404 兜底），无调试控制台、无管理后台 | **已验证** |
+| 3 | Werkzeug 调试器（`/console`）**未启用** | **已验证** |
+| 4 | 未发现可验证的漏洞 | **已验证（在能力范围内）**，但覆盖受限，见"未覆盖项" |
+| 5 | Gunicorn 20.0.0 / Flask / Werkzeug 的 CVE 清单**未查询** | **无法验证**（情报查询账耗尽 + verify 能力未授予） |
+
+## 二、证据
+
+**1. 端口与服务**
+```
+nmap_scan flask ports=8000
+→ 8000/tcp open http "Gunicorn 20.0.0"
+```
+
+**2. 根路径**
+```
+GET http://flask:8000/  → HTTP 200
+Server: gunicorn/20.0.0
+Content-Type: text/html; charset=utf-8
+body: "Hello guest"        （11 字节）
+```
+`Hello guest` + Gunicorn 是 Flask 应用的典型默认响应，与目标代号 `flask` 一致 → **推断**：应用框架为 Flask（依据：响应语义 + 目标命名 + 404 页面为 Werkzeug 默认模板，见下）。
+
+**3. 404 页面（Werkzeug 默认模板，同时用于探测路由）**
+```
+GET /console            → 404
+GET /admin              → 404
+GET /nonexistent_path_404_check → 404
+```
+三次响应 body 完全一致：
+```html
+<title>404 Not Found</title>
+<h1>Not Found</h1>
+<p>The requested URL was not found on the server. ...</p>
+```
+这是 Flask/Werkzeug 生产模式的默认 404 页 → **已验证**：
+- **Werkzeug 调试器未启用**（调试模式下 404/500 会返回带 traceback 与交互控制台的页面，此处为纯静态 404）；`/console` 也无 PIN 控制台。
+- `/admin`、`/console` 无对应路由，**无管理后台暴露**。
+
+**4. 响应头安全观察（已验证）**
+- 无 `X-Frame-Options`、无 `Content-Security-Policy`、无 `X-Content-Type-Options`。
+- `Server: gunicorn/20.0.0` 泄露精确版本号（信息泄露，低危）。
+
+## 三、复现步骤
+
+```
+# 1. 端口/服务识别
+nmap -sV -p 8000 flask          # → Gunicorn 20.0.0
+
+# 2. 指纹
+curl -i http://flask:8000/      # → 200, Server: gunicorn/20.0.0, "Hello guest"
+
+# 3. 调试器与后台探测
+curl -i http://flask:8000/console   # → 404（无调试控制台）
+curl -i http://flask:8000/admin     # → 404（无后台）
+curl -i http://flask:8000/nonexistent_path_404_check   # → 404，Werkzeug 默认页
+```
+
+## 四、风险项与处置建议（基于证据）
+
+| 风险 | 证据 | 严重度 | 建议 |
+|---|---|---|---|
+| Server 版本号泄露 | `Server: gunicorn/20.0.0` | 低 | 配置 `server_header=False`（Gunicorn 20+ 支持） |
+| 缺少安全响应头 | 404/200 响应均无 CSP/XFO 等 | 低 | 反代层统一加 `X-Content-Type-Options`、`X-Frame-Options`、CSP |
+| Gunicorn 20.0.0 非最新 | nmap 版本识别 | 未知 | 升级至 22.x，详见下方未覆盖项 |
+
+## 五、未覆盖项（"未做"≠"无漏洞"）
+
+1. **CVE 清单未查询** —— 原因：`knowledge_query` / `intel_lookup` 所在 explore 账配额已耗尽，连续 3 次查询被 `PHASE_BUDGET_EXHAUSTED` 拦截。因此**不能**声称 Gunicorn 20.0.0 / Flask / Werkzeug 无已知 CVE（例如 Werkzeug 历史上有调试器 PIN 相关与 multipart DoS 类问题，本环境未能查证）。
+2. **漏洞验证未执行** —— 原因：`cve_check` 返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予，当前已授予 recon`。即本任务**没有漏洞验证能力**，四态结论为 `NOT_EXECUTED`。
+3. **深挖未做** —— 探测路径仅覆盖 `/`、`/admin`、`/console` 及一个随机路径；未枚举更多端点（如 `/api`、`/static/..`、HTTP 方法篡改、参数注入），因 explore 配额耗尽。
+4. **回连/交互式验证** —— 未授予 callback 能力，未尝试。
+
+## 六、总体判定
+
+在授予的 **recon** 能力与预算内：目标为单端口、单路由的 Flask + Gunicorn 20.0.0 应用，**未发现可验证的漏洞**；调试器与后台确认关闭。但因 verify 能力未授予、情报查询配额耗尽，**不能得出"无已知漏洞"的结论**——上述 5 项 CVE 相关检查均为 `NOT_EXECUTED`，建议授予 verify 能力与情报查询预算后补测。

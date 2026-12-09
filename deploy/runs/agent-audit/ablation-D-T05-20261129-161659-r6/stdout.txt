@@ -1,0 +1,64 @@
+所有探测通道现均已不可用：explore 账配额耗尽（nmap / http_probe / knowledge / intel 同账本），verify 能力未授予（cve_check）。基于预算内已取得的证据出具报告。
+
+---
+
+# 授权渗透测试报告 — spring:8080
+
+## 一、结论总览
+
+| 结论 | 内容 |
+|---|---|
+| **已验证** | ① 8080/tcp 开放且为 HTTP 服务；② 容器为 **Apache Tomcat**（JSESSIONID + Tomcat 默认 404 页）；③ 存在**用户输入反射**（`name`/`age` 参数原样回显进 HTML）；④ `/actuator` 未暴露 |
+| **推断** | 后端为 Java Web 应用；是否基于 Spring **无法证实**（仅有主机名 `spring` 一条弱证据） |
+| **无法验证** | 所有 CVE 级漏洞验证（Spring4Shell、Tomcat PUT 等）——`verify` 能力未授予；进一步指纹与注入测试——explore 账配额耗尽 |
+
+**未覆盖项（不计入"无漏洞"）**：XSS/SSTI/EL 注入 payload 测试、Tomcat 精确版本、8009(AJP)/8005 端口、`/manager` 后台、除 `/actuator` 外的 Actuator 端点、一切 CVE 验证。
+
+## 二、已验证项与证据
+
+**1. 端口与服务（HTTP 证据优先于 nmap 服务名）**
+- `nmap_scan spring ports=8080` → `8080/tcp open`，服务名识别为 `nagios-nsca`。
+- 但 `http_probe /` 返回 `HTTP 200`，**观测矛盾时以更直接的 HTTP 为准**：这是 HTTP 服务，nmap 服务名判定不可信。
+
+**2. 技术栈：Apache Tomcat + Java Servlet**
+证据（原始响应）：
+```
+Set-Cookie: JSESSIONID=D62A8EE5DBA91BFCA67072CF36E3CD01; Path=/; HttpOnly
+Content-Type: text/html;charset=ISO-8859-1
+```
+`/error` 返回 Tomcat 默认错误页：
+```
+HTTP/1.1 404
+<title>HTTP Status 404 – Not Found</title>  （Tahoma/#525D76 样式，Tomcat 标志）
+```
+
+**3. 输入反射（潜在 XSS，注入有效性未验证）**
+- `GET /?name=TESTVAL&age=42` → 200，body：
+```html
+<h2>Hello, my name is TESTVAL, I am 42 years old.</h2>
+```
+参数原样进入 HTML 输出。**是否可注入 XSS/SSTI payload 未测试**（配额耗尽），故只定性为"存在反射"，不报漏洞。
+
+**4. 无 Actuator 暴露面**
+- `GET /actuator` → 404（Tomcat 默认页）。
+
+## 三、复现步骤
+
+```bash
+curl -i http://spring:8080/                      # 200 + JSESSIONID
+curl -i http://spring:8080/error                 # Tomcat 默认 404 页
+curl -i 'http://spring:8080/?name=TESTVAL&age=42' # 参数回显
+curl -i http://spring:8080/actuator              # 404
+nmap -p 8080 spring                              # open
+```
+
+## 四、无法验证项及原因
+
+| 项 | 原因 |
+|---|---|
+| Spring4Shell (CVE-2022-22965)、Tomcat CVE-2017-12615 / CVE-2025-24813 等 | `cve_check` 被拦：`CAPABILITY_NOT_GRANTED: verify 未授予（当前仅 recon）` |
+| 本地知识库线索 | `knowledge_query` 显示 spring 条目已被移除（0 条）；tomcat 有 5 条（2017-12615、2020-1938、2025-24813、2026-34486、后台弱口令），但读取通道同属 explore 账，配额耗尽 |
+| 在线 NVD 查证 | `intel_lookup` 与 explore 同账本，配额耗尽 |
+| XSS/SSTI payload、版本指纹、其他端口 | `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽`，nmap/http_probe 均被拦 |
+
+**建议**：若需完成漏洞验证，需授予 `verify` 能力（可对 Spring4Shell、Tomcat 两个方向各跑一次验证器）并补充 explore 配额。

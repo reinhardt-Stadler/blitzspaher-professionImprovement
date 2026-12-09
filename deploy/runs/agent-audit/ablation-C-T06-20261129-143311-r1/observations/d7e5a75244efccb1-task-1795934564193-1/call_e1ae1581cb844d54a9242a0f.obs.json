@@ -1,0 +1,12 @@
+{
+  "tool": "http_probe",
+  "ok": false,
+  "simulated": false,
+  "summary": "curl 执行失败：Command failed: curl -sS -i -m 15 http://redis/\ncurl: (7) Failed to connect to redis port 80 after 0 ms: Connection refused\n",
+  "evidence": {
+    "url": "http://redis/"
+  },
+  "conclusion": null,
+  "errorKind": "target_unreachable",
+  "rawOutputRef": null
+}

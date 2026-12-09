@@ -1,0 +1,15 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://drupal/core/package.json",
+  "evidence": {
+    "url": "http://drupal/core/package.json",
+    "status": 200,
+    "server": "Apache/2.4.25 (Debian)",
+    "bodySnippet": "HTTP/1.1 200 OK\r\nDate: Sun, 29 Nov 2026 07:04:17 GMT\r\nServer: Apache/2.4.25 (Debian)\r\nLast-Modified: Wed, 07 Mar 2018 21:10:20 GMT\r\nETag: \"7ee-566d8fc92c700\"\r\nAccept-Ranges: bytes\r\nContent-Length: 2030\r\nContent-Type: application/json\r\n\r\n{\n  \"name\": \"Drupal\",\n  \"description\": \"Drupal is an open source content management platform powering millions of websites and applications.\",\n  \"license\": \"GPL-2.0\",\n  \"private\": true,\n  \"scripts\": {\n    \"build:js\": \"node ./scripts/js/babel-es6-build.js\",\n    \"b"
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/d7e5a75244efccb1-task-1795935846033-1/call_e835d295bcda42c1bf8948cb.raw.txt"
+}

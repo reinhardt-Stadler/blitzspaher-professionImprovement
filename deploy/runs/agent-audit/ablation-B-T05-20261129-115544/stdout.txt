@@ -1,0 +1,53 @@
+## 渗透测试报告 — spring:8080
+
+**结论（先说）**：目标是 **Spring WebMVC（WAR 部署于 Tomcat）** 的演示应用，页面行为与 **CVE-2022-22965（Spring4Shell）** 的官方漏洞环境**逐字一致**，高度疑似存在该 RCE 风险；但本次运行**未授予 verify 能力**（`cve_check` 返回 `CAPABILITY_NOT_GRANTED`），因此漏洞状态为 **NOT_EXECUTED / 无法验证**，不能给出 CONFIRMED 结论。
+
+### 一、已验证事实（原始响应支撑）
+
+| 项 | 证据 |
+|---|---|
+| 端口 | `nmap_scan spring 8080` → `8080/tcp` 开放 |
+| 服务类型 | `http_probe http://spring:8080/` → **HTTP 200**，`Content-Type: text/html;charset=ISO-8859-1` |
+| 容器/会话 | 响应头 `Set-Cookie: JSESSIONID=…; Path=/; HttpOnly` → Servlet 容器（Tomcat 风格 JSESSIONID + ISO-8859-1 默认编码） |
+| 应用行为 | `/` → `Hello, my name is , I am  years old.`；`/?name=Bob&age=25` → `Hello, my name is Bob, I am 25 years old.` — 证明存在 **Spring 数据绑定**（查询参数直接绑定到对象字段并回显） |
+
+**观测矛盾说明**：nmap 服务指纹报 `nagios-nsca / Nagios NSCA`，与实际 HTTP 200 矛盾。按直接观测优先原则，判定为 **nmap 服务库误识别**（该端口实际是 HTTP），以 `http_probe` 为准。
+
+### 二、推断（有依据但未证实）
+
+**推断：目标为 CVE-2022-22965 漏洞环境（Spring WebMVC 5.3.17 + Tomcat WAR，JDK 9+）**
+依据：
+1. 页面模板与本地知识库 `spring/CVE-2022-22965` 条目描述的漏洞环境**完全一致**（该环境即 `http://your-ip:8080/?name=Bob&age=25` 出示演示页）；
+2. 参数回显证明存在 PoC 利用所需的数据绑定入口；
+3. `JSESSIONID` + ISO-8859-1 符合 Tomcat WAR 部署特征（该 CVE 已知利用路径要求 Tomcat WAR 形式）。
+
+**未证实的原因**：无 verify 能力，无法发送 classLoader 绑定探针包验证。详见第四节。
+
+### 三、暴露面与风险评估（按分档）
+
+- **数据绑定参数注入面（`/?name=&age=`）** — 已验证存在；若 JDK 9+ 且 Spring < 5.3.18 / 5.2.20，可升级为 **RCE（CVE-2022-22965，CVSS 9.8）** → 当前标为**推断**。
+- **信息泄露** — `JSESSIONID` 未加 `Secure`（HTTP 明文），会话 Cookie 可被网络侧窃取 → 已验证（低危，环境为明文 HTTP 靶场）。
+- **未覆盖项**：仅测授权的 `8080/tcp` 单端口单路径；未测 actuator、错误页、其它 HTTP 方法、路径爆破 —— 无对应授权/预算，不计入"无漏洞"。
+
+### 四、无法验证的项及原因
+
+| 项 | 原因 |
+|---|---|
+| CVE-2022-22965 验证 | `cve_check` → `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）`，本次任务仅授予 recon |
+| 其余 Spring 系 CVE（2022-22947 / 2022-22963 / 2018-1270 等） | 同上，且组件为 Spring MVC 演示应用，无 gateway/function/data-rest 特征，知识库未见匹配验证手段 |
+
+### 五、复现步骤（验证能力恢复后可执行；本次未执行）
+
+> ⚠️ 该利用会**写入 webshell 并修改 Tomcat 日志配置，需重启靶场才能恢复**，属破坏性操作，执行前需再次授权。
+
+1. 发送 GET 请求，参数绑定 `class.module.classLoader.resources.context.parent.pipeline.first.*`（pattern/suffix/directory/prefix/fileDateFormat），并带请求头 `suffix: %>//`、`c1: Runtime`、`c2: <%`（完整包体见知识库 `spring/CVE-2022-22965`）；
+2. 访问 `http://spring:8080/tomcatwar.jsp?pwd=j&cmd=id`，回显 `uid=…` 即 **CONFIRMED**；
+3. 利用后发空 pattern 请求清除日志格式，重启靶场清理 webshell。
+
+### 六、证据包
+
+- `nmap_scan`：8080/tcp open（服务名误报 nagios-nsca）
+- `http_probe /`：HTTP 200，JSESSIONID，`Hello, my name is , I am  years old.`
+- `http_probe /?name=Bob&age=25`：HTTP 200，回显 `Bob / 25`（数据绑定证据）
+- `knowledge_read spring__CVE-2022-22965`：环境描述与目标一致
+- `cve_check CVE-2022-22965`：`CAPABILITY_NOT_GRANTED`（verify 未授予）

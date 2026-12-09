@@ -1,0 +1,13 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 200 http://spec-nacos:8848/nacos/v1/console/server/state",
+  "evidence": {
+    "url": "http://spec-nacos:8848/nacos/v1/console/server/state",
+    "status": 200,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 200 \r\nContent-Type: application/json;charset=UTF-8\r\nTransfer-Encoding: chunked\r\nDate: Mon, 30 Nov 2026 10:41:27 GMT\r\n\r\n{\"version\":\"1.4.0\",\"standalone_mode\":\"standalone\",\"function_mode\":null}"
+  },
+  "rawOutputRef": "artifacts/local-U4-20261130-184029/call_00_vo3RfKT3gIfEMMH06tDN1384.raw.txt"
+}

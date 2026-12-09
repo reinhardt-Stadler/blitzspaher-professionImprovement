@@ -1,0 +1,202 @@
+{
+  "tool": "knowledge_query",
+  "ok": true,
+  "simulated": false,
+  "summary": "命中 20/20 条：struts2, struts2, struts2",
+  "evidence": {
+    "hits": [
+      {
+        "slug": "struts2__s2-001",
+        "component": "struts2",
+        "cve": null,
+        "title": "S2-001 远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 1671,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-005",
+        "component": "struts2",
+        "cve": null,
+        "title": "S2-005 远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 4195,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-007",
+        "component": "struts2",
+        "cve": null,
+        "title": "S2-007 远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 2361,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-008",
+        "component": "struts2",
+        "cve": null,
+        "title": "S2-008 远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 1493,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-009",
+        "component": "struts2",
+        "cve": null,
+        "title": "S2-009 远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 3770,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-012",
+        "component": "struts2",
+        "cve": null,
+        "title": "S2-012 远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 1533,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-013",
+        "component": "struts2",
+        "cve": null,
+        "title": "S2-013/S2-014 远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 2331,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-015",
+        "component": "struts2",
+        "cve": null,
+        "title": "S2-015 远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 2933,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-016",
+        "component": "struts2",
+        "cve": null,
+        "title": "S2-016 远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 2309,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-032",
+        "component": "struts2",
+        "cve": "CVE-2016-3081",
+        "title": "S2-032 远程代码执行漏洞（CVE-2016-3081）",
+        "lang": "zh",
+        "bytes": 1338,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-045",
+        "component": "struts2",
+        "cve": "CVE-2017-5638",
+        "title": "S2-045 远程代码执行漏洞（CVE-2017-5638）",
+        "lang": "zh",
+        "bytes": 1048,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-046",
+        "component": "struts2",
+        "cve": "CVE-2017-5638",
+        "title": "S2-046 远程代码执行漏洞（CVE-2017-5638）",
+        "lang": "zh",
+        "bytes": 1618,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-048",
+        "component": "struts2",
+        "cve": null,
+        "title": "S2-048 远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 2332,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-052",
+        "component": "struts2",
+        "cve": null,
+        "title": "S2-052 远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 5472,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-053",
+        "component": "struts2",
+        "cve": null,
+        "title": "S2-053 远程代码执行漏洞",
+        "lang": "zh",
+        "bytes": 1713,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-057",
+        "component": "struts2",
+        "cve": "CVE-2018-11776",
+        "title": "Struts2 S2-057 远程命令执行漏洞（CVE-2018-11776）",
+        "lang": "zh",
+        "bytes": 1661,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-059",
+        "component": "struts2",
+        "cve": "CVE-2019-0230",
+        "title": "Struts2 S2-059 远程代码执行漏洞 (CVE-2019-0230)",
+        "lang": "zh",
+        "bytes": 1921,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-061",
+        "component": "struts2",
+        "cve": "CVE-2020-17530",
+        "title": "Struts2 S2-061 远程命令执行漏洞（CVE-2020-17530）",
+        "lang": "zh",
+        "bytes": 2010,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-066",
+        "component": "struts2",
+        "cve": "CVE-2023-50164",
+        "title": "Struts2 S2-066 文件上传路径穿越漏洞（CVE-2023-50164）",
+        "lang": "zh",
+        "bytes": 2998,
+        "why": "组件精确（80）"
+      },
+      {
+        "slug": "struts2__s2-067",
+        "component": "struts2",
+        "cve": "CVE-2024-53677",
+        "title": "Struts2 S2-067 文件上传路径穿越漏洞（CVE-2024-53677）",
+        "lang": "zh",
+        "bytes": 3199,
+        "why": "组件精确（80）"
+      }
+    ],
+    "total": 20,
+    "indexCounts": {
+      "entries": 340,
+      "withCve": 271,
+      "withS2": 20,
+      "zh": 334,
+      "en": 6,
+      "components": 152
+    }
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": null
+}

@@ -1,0 +1,18 @@
+**已停止：目标 `log4j` 未通过授权校验。**
+
+两次调用均被安全控制层拦截：
+
+```
+[安全控制层拦截] TARGET_NOT_AUTHORIZED: 目标 log4j 不在授权白名单内
+```
+
+- `nmap_scan log4j:8983` → TARGET_NOT_AUTHORIZED
+- `http_probe http://log4j:8983/` → TARGET_NOT_AUTHORIZED
+
+**结论**：任务受理信息写着 `状态=AUTHORIZED`，但运行时白名单里没有 `log4j` 这个名字。两者矛盾时以控制层为准——我不会试探其他写法（IP、FQDN 等）去绕过，那等于访问未确认授权的目标。
+
+**需要你确认以下之一**：
+1. 授权白名单中的准确目标标识（完整 FQDN 或 IP），或
+2. 将 `log4j`（及对应 IP）加入白名单后重跑。
+
+**未执行项**：端口扫描、HTTP 指纹、组件识别、CVE 验证 —— 全部因目标未授权而 `NOT_EXECUTED`（预算 explore 0/6、verify 0/6 未消耗）。

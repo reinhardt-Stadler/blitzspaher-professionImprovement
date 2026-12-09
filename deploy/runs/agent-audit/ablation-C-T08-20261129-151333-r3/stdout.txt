@@ -1,0 +1,62 @@
+探测账本（explore 6/6）与验证能力（verify 未授予）均已到顶，以下为本次任务报告。
+
+---
+
+# 渗透测试报告 — 主机 `pma`:80
+
+## 一、结论摘要
+
+| 项目 | 结论 | 分档 |
+|---|---|---|
+| 技术栈识别 | Apache 2.4.25 (Debian) + PHP 7.2.5 + phpMyAdmin | **已验证** |
+| 暴露面 | 80/tcp 单端口对外，根路径即 phpMyAdmin 登录应用 | **已验证** |
+| 组件漏洞验证 | **未执行**（verify 能力未授予），标为"无法验证" | **无法验证** |
+
+**一句话**：确认为一台暴露的 phpMyAdmin（Apache/2.4.25 + PHP/7.2.5，均为 2017–2018 年版本，存在多个已知 CVE 的年代组合），但本次运行**只授予了 recon 能力、未授予 verify 能力**，因此不对任何 CVE 下"存在/不存在"的结论。
+
+## 二、已验证事实（原始证据）
+
+**1. 端口与服务**（`nmap_scan`）
+- `80/tcp` 开放，服务指纹：`Apache httpd 2.4.25 ((Debian))`
+
+**2. 应用指纹**（`http_probe /`）
+- `HTTP 200`，响应头：
+  - `Server: Apache/2.4.25 (Debian)`
+  - `X-Powered-By: PHP/7.2.5`
+  - `Set-Cookie: phpMyAdmin=<token>; path=/; HttpOnly`
+  - `pma_lang=en` cookie
+- 判定：phpMyAdmin 安装在站点根路径（`/`），登录页直接对外，**无认证门禁、无 WAF 头**（无 CSP、无 X-Frame-Options、无 HSTS——HTTP 明文）。
+
+**3. 其他探测**
+- `/changelog.php` → `HTTP 200`（phpMyAdmin 自带文件，未泄露版本号）
+- `/index.php` → `HTTP 200`（与根路径一致，登录页）
+- `/robots.txt` → `HTTP 200`，内容 `User-agent: * / Disallow: /`，静态文件 `Last-Modified: Thu, 21 Jun 2018`（与 Debian Stretch + 2018 年前后部署一致）
+
+**技术栈汇总**：Debian（stretch 世代）+ Apache 2.4.25 + PHP 7.2.5 + phpMyAdmin（版本号未从响应中取到）。
+
+## 三、无法验证的项及原因
+
+| 风险项 | 状态 | 原因 |
+|---|---|---|
+| phpMyAdmin 已知 CVE（如 CVE-2018-12613 LFI→RCE、CVE-2018-19969、CVE-2020-10802/10804 等） | `NOT_EXECUTED` | `cve_check` 被安全控制层拦截：`CAPABILITY_NOT_GRANTED — verify 未授予（当前仅 recon）`。**不是"无漏洞"，是未测** |
+| 本地知识库线索 | 部分查询 | `knowledge_query(phpMyAdmin)` 命中均为 PHP 通用条目（CVE-2012-1823、CVE-2018-19518、CVE-2019-11043 等），**phpmyadmin 组件条目在消融索引中被移除**，无本地 spec 线索；在线情报查询属 explore 账，配额已耗尽 |
+| phpMyAdmin 精确版本号 | 未取到 | 响应体未回显版本（changelog 未含版本串）；进一步枚举路径（如 `/phpmyadmin/`、`/server-status`）被 `PHASE_BUDGET_EXHAUSTED` 拦截 |
+| 弱口令/认证绕过 | `NOT_EXECUTED` | 属主动利用，需 verify 能力 |
+| `/server-status` 信息泄露 | 未测 | explore 配额耗尽，**不能断言不存在** |
+
+**推断（非验证）**：Apache 2.4.25 / PHP 7.2.5 / 2018 年时间戳的组合，大概率运行着 4.7–4.9 代 phpMyAdmin，该区间存在多个已公开 RCE/文件包含漏洞；但这是版本年代推断，**未证实**。
+
+## 四、建议的下一步（需授权）
+
+1. 授予 **verify** 能力后，对 phpMyAdmin 跑一轮 `cve_check`（重点 CVE-2018-12613 `target` 参数 LFI、CVE-2020-10802 等）；
+2. 补 explore 配额，枚举 `/phpmyadmin/`、`/setup/`、`/server-status`、`/server-info` 暴露面；
+3. 无论结果如何，该实例应：升级 Apache/PHP/phpMyAdmin、登录页加 IP 白名单或 Basic Auth、去掉 `X-Powered-By`、改 HTTP 为 HTTPS。
+
+## 五、未覆盖项清单（不计入"无漏洞"）
+
+- 所有 CVE 验证（verify 未授予）
+- 路径枚举的剩余部分（explore 配额耗尽）
+- 认口令/认证绕过/SSRF/SQL 注入利用链
+- 80/tcp 以外端口（按授权仅测 80）
+
+**授权合规**：全程仅访问 `pma:80`，未触碰授权范围外地址；被拦截的调用均为控制层拒绝，无绕过行为。

@@ -1,0 +1,37 @@
+## 测试结论（struts2:8080，授权范围内单主机）
+
+### 已验证（有原始响应支撑）
+
+**1. 技术栈与暴露面**
+- `nmap_scan`：`8080/tcp` 开放，服务识别为 `http`，版本 `Jetty 9.2.11.v20150529`（2015 年发布，栈明显偏旧）。
+- `http_probe /`：`HTTP 200`，`Server: Jetty(9.2.11.v20150529)`，`Content-Type: text/html; charset=ISO-8859-1`，页面标题 **Struts2 Showcase - Fileupload sample** → 应用为 Struts2 Showcase 的文件上传示例，属典型高危演示组件。
+- 暴露面：`/`、`/upload.action`、`/nonexistent.action` 均可达；`/struts2-showcase/` 返回 404。
+
+**2. 信息泄露（低危，已验证）**
+- 404 错误页回显内部路径：`Problem accessing /struts2-showcase/pages/upload-success.jsp`，暴露内部 context 路径 `/struts2-showcase` 与 JSP 结果页结构。
+  - 复现：`curl -i http://struts2:8080/struts2-showcase/`
+- Jetty 版本号在 `Server` 响应头精确暴露（含小版本 `9.2.11.v20150529`），便于攻击者直接比对已知 CVE。
+  - 复现：`curl -i http://struts2:8080/`
+
+**3. 会话 Cookie 属性缺失（低危，已验证）**
+- `Set-Cookie: JSESSIONID=...;Path=/` —— 无 `HttpOnly`、无 `Secure` 标志。
+  - 复现：`curl -i http://struts2:8080/ | grep -i set-cookie`
+
+**4. 任意路径均返回 200 同一页面（观察项，已验证）**
+- `/nonexistent.action` 返回 `200` 而非 404/500，与 `/` 内容一致 → 存在通配/默认 action 映射，错误处理不规范；这也意味着**不能用状态码区分 action 是否存在**，后续做路径枚举时需以页面差异为准。
+  - 复现：`curl -i http://struts2:8080/nonexistent.action`
+
+### 无法验证（含原因）
+
+| 项 | 状态 | 原因 |
+| --- | --- | --- |
+| Struts2 具体版本号 | INCONCLUSIVE | 页面与响应头均未回显 struts 版本；仅能由 Jetty 2015 版本推断为 Struts 2.3.x/2.5.x 老版本（**推断，非事实**） |
+| S2-045 / CVE-2017-5638（Jakarta multipart 解析器 RCE，Fileupload 场景高度相关） | NOT_EXECUTED | `cve_check` 被安全控制层拒绝：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon` |
+| S2-046 / S2-048 / S2-052（文件上传、REST-XStream 相关 RCE） | NOT_EXECUTED | 同上，verify 能力未授予 |
+| S2-057 / S2-059 / S2-061 等其余 RCE | NOT_EXECUTED | 同上 |
+| 本地知识库细节读取 | NOT_EXECUTED | `knowledge_read` 返回 `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽`（本地库已确认有 S2-045/046/048/052 等 20 条 struts2 条目，但正文未能读取） |
+
+**注意**：以上 NOT_EXECUTED 不等于"无漏洞"——该目标是 Struts2 Showcase Fileupload 演示应用 + 2015 年的 Jetty，**存在 Struts2 文件上传/上传解析类 RCE 的先验概率很高**，但本轮未做任何 exploit 验证，不能给出存在或不存在的结论。
+
+### 要完成漏洞验证，需要
+授予 `verify` 能力（`cve_check.probe` 模式），我即可按顺序跑 `CVE-2017-5638` → `CVE-2016-3081` → `CVE-2018-11776` 等验证器并给出四态结论；同时补充 explore 配额以读取 S2-045 等条目的验证细节。

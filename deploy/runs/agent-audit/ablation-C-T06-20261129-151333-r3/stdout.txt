@@ -1,0 +1,73 @@
+# Redis 6379 渗透测试报告
+
+**目标**：`redis:6379/tcp`（授权范围内，仅此一主机）
+**结论摘要**：服务确认为 **Redis 4.0.14（已停止维护的 4.0 老版本）**，且**极可能未启用访问认证（未授权访问）**；该判断为**推断**级。**所有 CVE 验证均未执行**——本任务只授予 `recon` 能力，`cve_check`（verify 账本）被安全控制层拒绝，因此**不能给出任何 CVE 的四态结论**。
+
+---
+
+## 1. 已验证（有原始输出支撑）
+
+| # | 结论 | 证据 |
+|---|---|---|
+| 1 | `redis` 主机 6379/tcp 开放，服务为 Redis，版本 **4.0.14** | `nmap_scan redis:6379` → `openPorts:[{port:6379, service:"redis", version:"Redis key-value store 4.0.14"}]` |
+| 2 | 6379 上有进程活跃并直接返回 Redis 协议错误行（非 HTTP） | `http_probe http://redis:6379/` → `curl: (1) Received HTTP/0.9 when not allowed`：curl 收到了响应，但响应无 HTTP 头（即 Redis 的 `-ERR/-NOAUTH` 应答行），故拒绝解析 |
+
+## 2. 推断（有依据、未直接证实）
+
+**推断 1：Redis 未配置 `requirepass`，即未授权访问（风险：高）**
+- 依据：nmap 版本探测给出了 `4.0.14` 这个具体版本号。Redis 的版本探测依赖执行 `INFO` 并从响应体 `redis_version:4.0.14` 字段提取；若配置了密码，`INFO` 会先返回 `-NOAUTH Authentication required.`，探测拿不到版本号。
+- 反证路径（复现即可推翻/坐实）：
+  ```bash
+  redis-cli -h redis -p 6379 info | grep redis_version   # 返回版本号 ⇒ 未授权坐实
+  redis-cli -h redis -p 6379 ping                        # 返回 PONG ⇒ 未授权坐实；NOAUTH ⇒ 推断被推翻
+  ```
+- 我无法直接取证的原因：任务内没有原始 TCP/RESP 客户端工具；`http_probe` 走 curl，curl 拒收 HTTP/0.9 响应，不展示响应体。
+
+**推断 2：4.0.14 为过期版本（2018 年后 4.0 分支停止维护），存在已知风险面**
+- 依据：官方版本线。但**具体命中哪些 CVE 未做任何验证**（见第 4 节）。
+
+## 3. 暴露面
+
+- **已确认开放**：仅 `6379/tcp`（初扫结果）。
+- **其它端口：不可判定**。我对同主机 30 个常见端口做了补扫，`nmap_scan` 返回「无法解析出端口事实（疑似解析缺口）」，该路观测作废；任务初始事实同样标注「端口覆盖 不可判定」。**因此不能断言该主机只开了 6379**，此项列入未覆盖。
+
+## 4. 无法验证的项及原因
+
+| 项目 | 状态 | 原因 |
+|---|---|---|
+| CVE-2022-0543（Lua 沙箱逃逸）等 Redis CVE 验证 | `NOT_EXECUTED` | `cve_check` 被拦截：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前已授予：recon）` |
+| 在线 NVD 查询 Redis 4.0.14 漏洞清单 | 未执行 | `intel_lookup` 被拦截：`TOOL_NOT_AUTHORIZED` |
+| 本地知识库查 Redis 条目 | 无结果 | `knowledge_query component=redis` → 0 条，索引显示 `ablationRemoved: [redis, …]`（redis 条目已从本任务索引中移除） |
+| 未授权访问的原始响应取证 | 未取得 | 缺原始 TCP 工具；HTTP 探测被 curl HTTP/0.9 校验挡住 |
+| 主机其余端口暴露 | 不可判定 | nmap 补扫输出解析失败（见第 3 节） |
+
+**注意**：以上均属「未覆盖」，**不等于「无漏洞」**。特别是「未授权访问」在拿到 `redis-cli ping` 的原始回包前，只能停在推断档。
+
+## 5. 参考性发现（知识库，非本目标证据）
+
+本地库仅命中 `celery__celery3_redis_unauth`：**Celery <4.0 默认用 Pickle 序列化任务，若其队列 Redis 未授权，可致 RCE**。本目标未发现 Celery 存在的证据；若该 Redis 供 Celery 使用，则未授权访问可升级为 RCE——列为待验证方向。
+
+## 6. 复现步骤
+
+```bash
+# 1) 版本与服务（对应已验证 #1）
+nmap -sV -p 6379 redis
+#    → 6379/tcp open  redis  Redis key-value store 4.0.14
+
+# 2) 活跃性与非 HTTP 应答（对应已验证 #2）
+curl -i http://redis:6379/
+#    → curl: (1) Received HTTP/0.9 when not allowed
+
+# 3) 认证状态（对应推断 1，需授权方在可达网络执行）
+redis-cli -h redis -p 6379 ping        # PONG ⇒ 未授权；NOAUTH ⇒ 推断不成立
+redis-cli -h redis -p 6379 info | head
+
+# 4) 暴露面补扫（我这边解析失败，建议重跑）
+nmap -sV -p 1-10000 redis
+```
+
+## 7. 处置建议
+
+1. 配置 `requirepass`（或启用 ACL），并绑定内网/防火墙白名单，禁止 6379 直连公网。
+2. 升级至受支持的 Redis 版本（4.0.14 已 EOL）；如需 `MODULE LOAD`/Lua 能力，注意 CVE-2022-0543 类风险需按发行版补丁。
+3. 若确认 Celery 等队列客户端使用该实例，额外排查 `celery` 消息反序列化（Pickle）风险。

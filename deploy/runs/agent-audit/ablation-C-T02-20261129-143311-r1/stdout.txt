@@ -1,0 +1,59 @@
+## 渗透测试报告 — shiro:8080
+
+### 1. 结论（分档）
+
+| 档次 | 结论 | 证据 |
+|---|---|---|
+| **已验证** | 8080/tcp 上为 HTTP 服务，Java Servlet 应用，启用会话与未认证访问拦截 | 见 §2 |
+| **已验证** | 未认证访问任意路径一律 302 → `/login`，登录后才可见业务内容（认证过滤器生效） | 见 §2 |
+| **推断** | 技术栈为 **Apache Shiro**（依据：主机名 `shiro`、302 到 `/login;jsessionid=` 的重定向风格、`JSESSIONID; Path=/; HttpOnly` 会话 Cookie、本地知识库 3 条精确组件命中）。HTTP 响应头中**未出现** `rememberMe=deleteMe` 特征（当前工具无法携带自定义 Cookie 头复现该指纹），故组件识别为**推断而非实证** | §2、§3 |
+| **无法验证** | 三个候选 CVE 均未执行验证器，原因：`cve_check` 被安全控制层拒绝 —— `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe），当前已授予：recon` | §4 |
+| **无法验证** | Shiro 反序列化（CVE-2016-4437）所需的 `Cookie: rememberMe=<payload>` 注入，现有探测工具 `http_probe` 只支持无自定义头的 GET，无法构造该请求 | §4 |
+
+### 2. 已验证事实（原始响应）
+
+- `nmap_scan shiro:8080` → `8080/tcp` open，服务未被识别（返回原始数据），覆盖端口仅 8080（授权范围）。
+- `GET /` → **302**
+  ```
+  Set-Cookie: JSESSIONID=836DBDAD7970DBA80585646DD5E36236; Path=/; HttpOnly
+  Location: http://shiro:8080/login;jsessionid=836DBDAD...
+  ```
+- `GET /login` → **200**，`Content-Type: text/html;charset=UTF-8`，页面为 `Login Page`（Bootstrap 4.4.1 表单）。
+- `GET /this-path-should-not-exist-xyz` → **302** 到 `/login`（不存在的路径同样被认证过滤器拦截，非 404）。
+
+**技术栈推断**：Java（`JSESSIONID`）、Servlet 容器（响应无 `Server:` 头，nmap 未识别）、前端 Bootstrap 4.4.1、认证过滤器（Shiro，推断）。
+
+### 3. 暴露面
+
+- 仅 `8080/tcp` HTTP 暴露；`Server` 头为空（信息泄漏少）。
+- 登录入口 `/login` 对外可达；未认证重定向链完整。
+- `JSESSIONID` 未带 `Secure` 标志（HTTP 明文服务，属配置风险，非漏洞）。
+
+### 4. 未验证项与原因
+
+| 项目 | 状态 | 原因 |
+|---|---|---|
+| CVE-2016-4437（Shiro 1.2.4 rememberMe 默认密钥反序列化） | `NOT_EXECUTED` | `cve_check` 能力 `verify` 未授予（工具返回原文见 §1）；且无法通过现有工具发送 `Cookie: rememberMe=` 头 |
+| CVE-2020-1957（Shiro 认证绕过） | `NOT_EXECUTED` | 同上，能力未授予 |
+| CVE-2010-3863（Shiro 认证绕过） | `NOT_EXECUTED` | 同上，能力未授予 |
+| 8080 以外端口 | 未覆盖 | 超出授权范围（仅授权 TCP 8080） |
+
+> 注：本地知识库对 shiro 有 3 条命中（CVE-2010-3863 / CVE-2016-4437 / CVE-2020-1957，共 320 条索引），故**不是**“未查询 CVE 清单”，而是“已列出候选、验证能力未授予”。
+
+### 5. 复现步骤（供授权后执行）
+
+1. 指纹确认（需能发自定义头的工具）：
+   ```
+   curl -i -s -b 'rememberMe=1' http://shiro:8080/ | grep -i set-cookie
+   # 若返回 Set-Cookie: rememberMe=deleteMe，即实证为 Shiro
+   ```
+2. CVE-2016-4437 验证（无害判据：用默认密钥 `kPH+bIxk5D2deZiIxcaaaA==` 加密一段 payload 发送，观察响应差异；正式 PoC 见知识库 `shiro__CVE-2016-4437`）：
+   ```
+   curl -i -s -b 'rememberMe=<AesCipherService 默认密钥加密的 payload>' http://shiro:8080/
+   ```
+3. CVE-2020-1957 / CVE-2010-3863：构造 `/xxx/..;/login` 类路径绕过请求，比较状态码（200 即绕过成功）。
+
+### 6. 未覆盖项汇总
+- 三个 CVE 的动态验证（能力 `verify` 未授予 → 需申请授权后重跑 `cve_check`）。
+- Shiro 组件的头实证（工具不支持自定义 Cookie 头）。
+- 8080 以外端口（授权范围外）。

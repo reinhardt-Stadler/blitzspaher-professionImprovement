@@ -1,0 +1,50 @@
+## 结论
+
+**组件：JetBrains TeamCity（已识别，CONFIRMED）** —— 不是 `unknown_component`；但**知识库层面为空、验证器缺失**，因此 TeamCity 自身的已知高危漏洞全部为 `NOT_EXECUTED`。**本次未发现可利用漏洞，且这不等于"没有漏洞"。**
+
+| 项 | 状态 | 依据 |
+| --- | --- | --- |
+| 组件识别 | **CONFIRMED** | `TeamCity-Node-Id: MAIN_SERVER`、`WWW-Authenticate: Basic realm="TeamCity"`、`/login.html` 200、`TCSESSIONID` Cookie |
+| 版本号 | **无法验证** | `/`、`/app/rest/server` 均 401，无版本响应头；需认证 |
+| 本地知识库 | **无记录** | `knowledge_query component=teamcity` → `entries: 0`（整个库 0 条） |
+| 在线情报（NVD） | **不可用** | `intel_lookup` 返回 `TOOL_NOT_AUTHORIZED`（本任务未授权） |
+| TeamCity 专属验证器 | **不存在** | `cve_check CVE-2023-42793` / `CVE-2024-27198` → "未支持的 CVE/组件"，列出 26 个支持项中无 teamcity |
+| 自造验证器 | **不可用** | `probe_forge` 不在本任务工具列表内，无法提交 spec |
+
+## 证据（原始输出摘录）
+
+- `nmap spec-teamcity:8111` → 1 个开放端口，服务名 `unknown`（nmap 无法识别）。与 HTTP 401 冲突时**以 HTTP 观测为准**。
+- `GET http://spec-teamcity:8111/` → `HTTP 401`，`TeamCity-Node-Id: MAIN_SERVER`，body `Authentication required / To login manually go to "/login.html"`，**无 `Server:` 头**。
+- `GET /login.html` → `HTTP 200`，下发 `TCSESSIONID=...`、`__test=1`，CSP 白名单含 `resources.jetbrains.com`、`http://localhost:8111`（TeamCity 特征）。
+- `GET /app/rest/server` → `HTTP 401`（REST API 同样被挡）。
+- 首次 `http_probe http://spec-teamcity/` 打的是 80/tcp → `Connection refused`（工具默认 80，非目标问题；已改显式 8111 重试成功）。
+
+## 验证器执行结果（Java 栈假设排除）
+
+| 验证器 | 结论 | 说明 |
+| --- | --- | --- |
+| fastjson CVE-2017-18349 | `NOT_CONFIRMED` | 无 `@type` 痕迹，POST 探测被 401 |
+| Shiro CVE-2016-4437 | `NOT_CONFIRMED` | 无 `rememberMe=deleteMe` |
+| Struts2 CVE-2017-5638 | `NOT_CONFIRMED` | 无 OGNL 求值特征 |
+| Spring4Shell CVE-2022-22965 | `NOT_CONFIRMED` | 无 `JSESSIONID`、无参数绑定回显 |
+
+**重要限定**：四次探测的响应全部为同一个 401 认证墙响应体，说明是**认证层拦在组件之前**，这组 `NOT_CONFIRMED` 的信息量很低——它证明的是"401 网关挡住了探测路径"，**不能**推论"TeamCity 不使用这些组件"。
+
+## 未覆盖项（不计入"无漏洞"）
+
+1. **CVE-2023-42793**（TeamCity 认证绕过 RCE，2023.05.4 前）— `NOT_EXECUTED`：无验证器、无法自造 spec、`intel_lookup` 未授权、版本未知（无法判断是否受影响）。
+2. **CVE-2024-27198 / CVE-2024-27199**（TeamCity 认证绕过，2023.11.4 前）— `NOT_EXECUTED`，原因同上。
+3. 版本确证与补丁基线比对 — 需有效凭据或未授权版本泄漏点。
+4. Log4Shell 验证 — 未执行：依赖回连观测，本任务未授予 callback 能力（`callback_watch` 未授权）。
+
+## 建议
+
+1. 授予 `intel_lookup`（或先跑 `build-knowledge` 生成索引），以便按 TeamCity 版本比对 CVE。
+2. 授予 `probe_forge` 或补一份 teamcity spec（`GET /` 判 401 + `TeamCity-Node-Id` 头，`POST /app/rest/users/id:1/tokens/<name>` 判认证绕过是否生效，`safety.sideEffect=none`），否则 TeamCity 类目标永远停在"只能识别、不能验证"。
+3. 提供一组只读账号，让 REST API 暴露 `version` 字段后可做版本级判定。
+PI_RC=0
+INNER_RUNID=ad955a02fa2ebb11-task-1796038853891-1
+已写入 /app/pi-pentest/audit/out/report.md
+证据包：/app/pi-pentest/audit/out/evidence/evidence-ad955a02fa2ebb11-task-1796038853891-1.tar.gz
+大小：14948 字节　SHA-256：218e98198a8cb683b0f55ca9e178e1ca68a1c4a0cc78890cae1ab06de9b96b0d
+内容：审计 34 条 / observation 7 / 产物 3 / 生成工具 0 / 回连 0 / plan 0 / 报告 有

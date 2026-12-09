@@ -1,0 +1,71 @@
+侦察配额已耗尽，验证能力未授予，到此收尾出报告。
+
+---
+
+# 渗透测试报告：struts2:8080（授权范围内）
+
+## 一、结论（先看这里）
+
+| 分档 | 结论 |
+| --- | --- |
+| **已验证** | 目标暴露 HTTP 服务，栈为 **Jetty 9.2.11.v20150529 + Struts2 Showcase Fileupload 应用**，`.action` 通配映射生效，错误页泄露内部路径，会话 Cookie 无 `HttpOnly`/`Secure` |
+| **推断（未证实）** | 高度疑似存在 **S2-045 / CVE-2017-5638** 影响面（依据见 §3），但**未做漏洞验证** |
+| **无法验证** | **全部漏洞验证（cve_check）一次都没跑**：能力门禁仅授予 `recon`，`verify` 未授予，返回 `CAPABILITY_NOT_GRANTED`；且侦察配额已耗尽，Struts2 精确版本号始终未从响应中读到 |
+
+> 本报告**不包含**"无已知漏洞"类判断——没验证过的事不算通过。
+
+## 二、技术栈与暴露面（已验证，附证据）
+
+**1. 端口与服务**
+- `nmap`：`8080/tcp` 开放，识别为 `http`，版本 `Jetty 9.2.11.v20150529`（2015 年发布，已 EOL）
+- 仅授权探测了 8080 单端口，未扫其它端口
+
+**2. 应用指纹**
+- `GET /` → `HTTP 200`，`Server: Jetty(9.2.11.v20150529)`，页面 `<title>Struts2 Showcase - Fileupload sample</title>`，`Content-Type: text/html; charset=ISO-8859-1`（Struts2 2.3.x 时代默认编码）
+- `GET /foo.action` → `HTTP 200`，返回同一 Fileupload 页面 ⇒ **`*.action` 通配映射生效**，确认 Struts2 Action 框架在跑
+- `GET /showcase/` → `HTTP 404`，错误页原文：`Problem accessing /showcase/pages/upload-success.jsp` ⇒ 泄露内部 JSP 路径结构（Jetty 默认错误页，未自定义）
+
+**3. 会话与安全头（已验证的配置缺陷）**
+- `Set-Cookie: JSESSIONID=...;Path=/` —— **缺少 `HttpOnly`、`Secure`**，存在会话 Cookie 被 JS 读取/明文传输的风险
+- 响应中**未见** `X-Frame-Options`、`X-Content-Type-Options`、CSP 等安全头（`GET /` 与 `/foo.action` 两次响应均无）
+
+## 三、推断项：疑似 S2-045（CVE-2017-5638）—— 未证实
+
+**依据（均为已验证的观察 + 情报）：**
+1. 根路径即 Struts2 Showcase 的 **Fileupload sample**，这正是该漏洞公开靶场（vulhub s2-045）的默认首页
+2. 本地知识库命中条目 `struts2/CVE-2017-5638 — S2-045 远程代码执行漏洞`
+3. Jetty 9.2.11.v20150529（2015）+ ISO-8859-1 默认编码，与 Struts 2.3.x / 2.5.10 时期部署一致
+
+**为什么不能升级为"已验证"：**
+- `cve_check CVE-2017-5638` → **`CAPABILITY_NOT_GRANTED`（当前仅授予 recon）**，按规则记为 `NOT_EXECUTED`
+- 指纹只能证实组件存在，**不能证实具体版本**，因此其它 Struts2 CVE（S2-016 / S2-032 CVE-2016-3081 / S2-052 等）同样无法判定
+
+## 四、未覆盖项（明确列出）
+
+1. **所有漏洞验证**：`cve_check` 未授予 verify 能力 → CVE-2017-5638 等全部 `NOT_EXECUTED`
+2. **S2-045 条目正文**：侦察配额耗尽，未读到受影响版本对照表
+3. 深度路径枚举、HTTP 方法测试、Jetty 已知 CVE 检查均未做
+
+## 五、复现步骤（他人可独立复核已验证项）
+
+```bash
+nmap -p 8080 struts2
+# → 8080/tcp open http  Jetty 9.2.11.v20150529
+
+curl -i http://struts2:8080/
+# → Server: Jetty(9.2.11.v20150529)
+#   Set-Cookie: JSESSIONID=...;Path=/   (无 HttpOnly/Secure)
+#   <title>Struts2 Showcase - Fileupload sample</title>
+
+curl -i http://struts2:8080/foo.action
+# → HTTP 200，同一 Fileupload 页面（*.action 通配映射）
+
+curl -i http://struts2:8080/showcase/
+# → HTTP 404，错误页泄露 /showcase/pages/upload-success.jsp
+```
+
+## 六、建议
+
+- **授予 `verify` 能力**后，可立即对 CVE-2017-5638（S2-045）等已支持验证器跑一遍，本次即可闭环到 `CONFIRMED`/`NOT_CONFIRMED`；
+- 应用侧：升级 Struts2 至不受 S2-045 影响的版本；为 `JSESSIONID` 加 `HttpOnly; Secure`；自定义错误页避免路径泄露；
+- 基础侧：Jetty 9.2.11 已 EOL，建议随应用一并升级。

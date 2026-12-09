@@ -1,0 +1,13 @@
+{
+  "tool": "http_probe",
+  "ok": true,
+  "simulated": false,
+  "summary": "HTTP 404 http://spec-nacos:8848/nacos/v1/console/login/status",
+  "evidence": {
+    "url": "http://spec-nacos:8848/nacos/v1/console/login/status",
+    "status": 404,
+    "server": null,
+    "bodySnippet": "HTTP/1.1 404 \r\nContent-Type: application/json;charset=UTF-8\r\nTransfer-Encoding: chunked\r\nDate: Mon, 30 Nov 2026 10:41:15 GMT\r\n\r\n{\"timestamp\":\"2026-11-30T10:41:15.325+0000\",\"status\":404,\"error\":\"Not Found\",\"message\":\"No message available\",\"path\":\"/nacos/v1/console/login/status\"}"
+  },
+  "rawOutputRef": "artifacts/local-U4-20261130-184029/call_01_frMaoMCzOEn2Q0JR8YXy0115.raw.txt"
+}

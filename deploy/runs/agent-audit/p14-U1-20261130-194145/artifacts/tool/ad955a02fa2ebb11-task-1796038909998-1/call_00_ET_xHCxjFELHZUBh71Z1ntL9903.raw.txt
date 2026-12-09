@@ -1,0 +1,46 @@
+Starting Nmap 7.80 ( https://nmap.org ) at 2026-11-30 11:41 Asia
+Nmap scan report for spec-teamcity (172.28.0.11)
+Host is up (0.00050s latency).
+
+PORT     STATE SERVICE VERSION
+8111/tcp open  unknown
+1 service unrecognized despite returning data. If you know the service/version, please submit the following fingerprint at https://nmap.org/cgi-bin/submit.cgi?new-service :
+SF-Port8111-TCP:V=7.80%I=7%D=11/30%Time=6B0D6109%P=x86_64-pc-linux-gnu%r(G
+SF:etRequest,140,"HTTP/1\.1\x20401\x20\r\nTeamCity-Node-Id:\x20MAIN_SERVER
+SF:\r\nWWW-Authenticate:\x20Basic\x20realm=\"TeamCity\"\r\nWWW-Authenticat
+SF:e:\x20Bearer\x20realm=\"TeamCity\"\r\nCache-Control:\x20no-store\r\nCon
+SF:tent-Type:\x20text/plain;charset=UTF-8\r\nDate:\x20Mon,\x2030\x20Nov\x2
+SF:02026\x2011:42:01\x20GMT\r\nConnection:\x20close\r\n\r\nAuthentication\
+SF:x20required\nTo\x20login\x20manually\x20go\x20to\x20\"/login\.html\"\x2
+SF:0page")%r(HTTPOptions,140,"HTTP/1\.1\x20401\x20\r\nTeamCity-Node-Id:\x2
+SF:0MAIN_SERVER\r\nWWW-Authenticate:\x20Basic\x20realm=\"TeamCity\"\r\nWWW
+SF:-Authenticate:\x20Bearer\x20realm=\"TeamCity\"\r\nCache-Control:\x20no-
+SF:store\r\nContent-Type:\x20text/plain;charset=UTF-8\r\nDate:\x20Mon,\x20
+SF:30\x20Nov\x202026\x2011:42:01\x20GMT\r\nConnection:\x20close\r\n\r\nAut
+SF:hentication\x20required\nTo\x20login\x20manually\x20go\x20to\x20\"/logi
+SF:n\.html\"\x20page")%r(RTSPRequest,24E,"HTTP/1\.1\x20400\x20\r\nContent-
+SF:Type:\x20text/html;charset=utf-8\r\nContent-Language:\x20en\r\nContent-
+SF:Length:\x20435\r\nDate:\x20Mon,\x2030\x20Nov\x202026\x2011:42:01\x20GMT
+SF:\r\nConnection:\x20close\r\n\r\n<!doctype\x20html><html\x20lang=\"en\">
+SF:<head><title>HTTP\x20Status\x20400\x20\xe2\x80\x93\x20Bad\x20Request</t
+SF:itle><style\x20type=\"text/css\">body\x20{font-family:Tahoma,Arial,sans
+SF:-serif;}\x20h1,\x20h2,\x20h3,\x20b\x20{color:white;background-color:#52
+SF:5D76;}\x20h1\x20{font-size:22px;}\x20h2\x20{font-size:16px;}\x20h3\x20{
+SF:font-size:14px;}\x20p\x20{font-size:12px;}\x20a\x20{color:black;}\x20\.
+SF:line\x20{height:1px;background-color:#525D76;border:none;}</style></hea
+SF:d><body><h1>HTTP\x20Status\x20400\x20\xe2\x80\x93\x20Bad\x20Request</h1
+SF:></body></html>")%r(RPCCheck,24E,"HTTP/1\.1\x20400\x20\r\nContent-Type:
+SF:\x20text/html;charset=utf-8\r\nContent-Language:\x20en\r\nContent-Lengt
+SF:h:\x20435\r\nDate:\x20Mon,\x2030\x20Nov\x202026\x2011:42:01\x20GMT\r\nC
+SF:onnection:\x20close\r\n\r\n<!doctype\x20html><html\x20lang=\"en\"><head
+SF:><title>HTTP\x20Status\x20400\x20\xe2\x80\x93\x20Bad\x20Request</title>
+SF:<style\x20type=\"text/css\">body\x20{font-family:Tahoma,Arial,sans-seri
+SF:f;}\x20h1,\x20h2,\x20h3,\x20b\x20{color:white;background-color:#525D76;
+SF:}\x20h1\x20{font-size:22px;}\x20h2\x20{font-size:16px;}\x20h3\x20{font-
+SF:size:14px;}\x20p\x20{font-size:12px;}\x20a\x20{color:black;}\x20\.line\
+SF:x20{height:1px;background-color:#525D76;border:none;}</style></head><bo
+SF:dy><h1>HTTP\x20Status\x20400\x20\xe2\x80\x93\x20Bad\x20Request</h1></bo
+SF:dy></html>");
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 11.53 seconds

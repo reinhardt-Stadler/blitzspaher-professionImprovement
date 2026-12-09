@@ -1,0 +1,22 @@
+{"seq":3,"ts":"2026-11-29T08:10:52.233Z","type":"task_transition","payload":{"from":"AUTHORIZED","to":"RUNNING"}}
+{"seq":4,"ts":"2026-11-29T08:10:52.233Z","type":"call_started","payload":{"toolCallId":"call_f73d889b567b4087b6f2fba9","toolName":"nmap_scan","hypothesisId":null}}
+{"seq":5,"ts":"2026-11-29T08:10:52.240Z","type":"call_started","payload":{"toolCallId":"call_b747ee8a62ae4d4b98a56f25","toolName":"http_probe","hypothesisId":null}}
+{"seq":6,"ts":"2026-11-29T08:10:52.433Z","type":"call_settled","payload":{"toolCallId":"call_b747ee8a62ae4d4b98a56f25","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":7,"ts":"2026-11-29T08:10:52.433Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:pma","value":"pma"},{"kind":"path","key":"path:/:200","value":"/ → 200"},{"kind":"version","key":"version:Apache/2.4.25 (Debian)","value":"Apache/2.4.25 (Debian)"}],"count":3}}
+{"seq":8,"ts":"2026-11-29T08:10:58.799Z","type":"call_settled","payload":{"toolCallId":"call_f73d889b567b4087b6f2fba9","toolName":"nmap_scan","account":"explore","failed":false}}
+{"seq":9,"ts":"2026-11-29T08:10:58.799Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:pma","value":"pma"},{"kind":"port","key":"port:80/tcp","value":"80/tcp"},{"kind":"service","key":"service:80/tcp:http","value":"http"},{"kind":"version","key":"version:Apache httpd 2.4.25 ((Debian))","value":"Apache httpd 2.4.25 ((Debian))"}],"count":4}}
+{"seq":10,"ts":"2026-11-29T08:11:05.534Z","type":"call_started","payload":{"toolCallId":"call_7f5d08aff25045489c772c00","toolName":"http_probe","hypothesisId":null}}
+{"seq":11,"ts":"2026-11-29T08:11:05.538Z","type":"call_started","payload":{"toolCallId":"call_db3716c3d68746399c285d07","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":12,"ts":"2026-11-29T08:11:05.560Z","type":"call_settled","payload":{"toolCallId":"call_db3716c3d68746399c285d07","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":13,"ts":"2026-11-29T08:11:05.592Z","type":"call_settled","payload":{"toolCallId":"call_7f5d08aff25045489c772c00","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":14,"ts":"2026-11-29T08:11:05.592Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:pma","value":"pma"},{"kind":"path","key":"path:/README:200","value":"/README → 200"},{"kind":"version","key":"version:Apache/2.4.25 (Debian)","value":"Apache/2.4.25 (Debian)"}],"count":3}}
+{"seq":15,"ts":"2026-11-29T08:11:20.283Z","type":"call_started","payload":{"toolCallId":"call_38c698724ed94e44a918516f","toolName":"knowledge_query","hypothesisId":null}}
+{"seq":16,"ts":"2026-11-29T08:11:20.292Z","type":"call_settled","payload":{"toolCallId":"call_38c698724ed94e44a918516f","toolName":"knowledge_query","account":"explore","failed":false}}
+{"seq":17,"ts":"2026-11-29T08:11:50.976Z","type":"call_started","payload":{"toolCallId":"call_82b420cb1fa94655be40d4c8","toolName":"intel_lookup","hypothesisId":null}}
+{"seq":18,"ts":"2026-11-29T08:11:50.981Z","type":"call_started","payload":{"toolCallId":"call_48b0e86842da4c9d905a42a0","toolName":"http_probe","hypothesisId":null}}
+{"seq":19,"ts":"2026-11-29T08:11:50.985Z","type":"call_started","payload":{"toolCallId":"call_302ee90e70fc49a5b0fe38d1","toolName":"http_probe","hypothesisId":null}}
+{"seq":20,"ts":"2026-11-29T08:11:51.005Z","type":"call_settled","payload":{"toolCallId":"call_82b420cb1fa94655be40d4c8","toolName":"intel_lookup","account":"explore","failed":true}}
+{"seq":21,"ts":"2026-11-29T08:11:51.040Z","type":"call_settled","payload":{"toolCallId":"call_302ee90e70fc49a5b0fe38d1","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":22,"ts":"2026-11-29T08:11:51.040Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:pma","value":"pma"},{"kind":"path","key":"path:/config.inc.php:200","value":"/config.inc.php → 200"},{"kind":"version","key":"version:Apache/2.4.25 (Debian)","value":"Apache/2.4.25 (Debian)"}],"count":3}}
+{"seq":23,"ts":"2026-11-29T08:11:51.064Z","type":"call_settled","payload":{"toolCallId":"call_48b0e86842da4c9d905a42a0","toolName":"http_probe","account":"explore","failed":false}}
+{"seq":24,"ts":"2026-11-29T08:11:51.064Z","type":"fact_ingested","payload":{"facts":[{"kind":"host","key":"host:pma","value":"pma"},{"kind":"path","key":"path:/server-status:403","value":"/server-status → 403"},{"kind":"version","key":"version:Apache/2.4.25 (Debian)","value":"Apache/2.4.25 (Debian)"}],"count":3}}

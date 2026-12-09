@@ -1,0 +1,18 @@
+HTTP/1.1 200 OK
+Date: Sun, 29 Nov 2026 04:27:57 GMT
+Server: Apache/2.4.25 (Debian)
+Last-Modified: Wed, 07 Mar 2018 21:10:20 GMT
+ETag: "18f-566d8fc92c700"
+Accept-Ranges: bytes
+Content-Length: 399
+Vary: Accept-Encoding
+Content-Type: text/plain
+
+New minor (feature) releases of Drupal 8 are released every six months and
+patch (bugfix) releases are released every month. More information on the
+Drupal 8 release cycle: https://www.drupal.org/core/release-cycle-overview
+
+* For a full list of fixes in the latest release, visit:
+ https://www.drupal.org/8/download
+* API change records for Drupal core:
+ https://www.drupal.org/list-changes/drupal

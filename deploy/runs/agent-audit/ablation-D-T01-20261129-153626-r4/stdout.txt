@@ -1,0 +1,32 @@
+## 渗透测试报告 — target:8090
+
+**结论（先说）**：服务可达、返回 HTTP 200 JSON；指纹与 fastjson 官方 demo 样例高度一致，但**本轮无法验证任何漏洞**——`verify` 能力未授予（`cve_check` 被拦截：`CAPABILITY_NOT_GRANTED`），本地知识库与在线 NVD 均未取得可支撑的 CVE 线索。因此所有风险项状态为 **NOT_EXECUTED / 未覆盖**，不能写成"无漏洞"。
+
+### 已验证（有原始证据）
+| 项 | 证据 |
+|---|---|
+| 端口开放 | `nmap_scan`：8090/tcp 开放，服务未识别（`opsmessaging?`，nmap 自述 fingerprint 无法归类） |
+| HTTP 服务 | `GET /` → HTTP 200，`Content-Type: application/json;charset=UTF-8`，body `{"age":25,"name":"Bob"}` |
+| 无 Server 头 | 响应头仅 `Content-Type / Content-Length / Date`，无 `Server`、无框架标识 |
+| 任意路径返回相同内容 | `GET /`、`/error`、`/actuator/health` 三次均返回同一 28 字节 JSON（catch-all 行为，非真实路由） |
+
+### 推断（有依据但未证实）
+- **疑似 fastjson demo 应用**：`{"age":25,"name":"Bob"}` 是 fastjson 官方示例的固定样例数据，且 catch-all 路由符合 demo 控制器写法。**依据仅此，无 POST/`@type` 层面证据**（指纹能证实、不能证伪组件；本轮无验证器可用，无法做证伪探测）。
+
+### 未覆盖 / 无法验证及原因
+1. **CVE-2017-18349（fastjson autoType RCE）等漏洞验证** → `cve_check` 返回 `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（当前仅授予 recon）`。无 verify 能力，**本轮不存在任何可执行的验证手段**。
+2. **本地漏洞知识库** → `knowledge_query`（component=fastjson、keyword=fastjson autoType）均 0 命中，索引中 fastjson 条目已被移除（`ablationRemoved: [fastjson, ...]`）。
+3. **在线 NVD** → `intel_lookup`（fastjson 1.2.45 deserialization CVE）命中 0 条（仅作线索，不构成结论）。
+4. **POST 请求体行为 / Content-Type 变体探测** → 本轮工具仅支持 GET 探测，未覆盖。
+5. **端口覆盖** → 仅测授权指定的 8090/tcp，未扫其它端口（按授权范围限制）。
+
+### 复现步骤
+```
+nmap_scan  target  ports=8090
+http_probe http://target:8090            # → 200, {"age":25,"name":"Bob"}
+http_probe http://target:8090  path=/error
+http_probe http://target:8090  path=/actuator/health   # 三者 body 完全相同
+cve_check  http://target:8090  cve=CVE-2017-18349      # → CAPABILITY_NOT_GRANTED
+```
+
+**建议**：若需形成漏洞结论，需授予 `verify` 能力后对 fastjson autoType（CVE-2017-18349）等已支持验证器各跑一次；否则本报告仅覆盖暴露面与技术栈推断。

@@ -1,0 +1,95 @@
+预算已耗尽（explore、verify 两本账均被拒），无法继续探测或验证。以下是最终报告。
+
+---
+
+# 渗透测试报告 — struts2:8080
+
+## 一、结论（分档）
+
+| # | 风险项 | 结论 | 依据 |
+|---|---|---|---|
+| 1 | **Struts2 Showcase 样例应用对外暴露** | **推断**（高危面） | 页面标题/结构直接指向 Showcase 的 fileupload 示例 |
+| 2 | **老旧容器 Jetty 9.2.11.v20150529（2015 年构建）** | **推断**（存在已知 CVE 的可能性极高） | `Server` 响应头与 nmap 指纹一致给出精确版本 |
+| 3 | **Struts2 S2-001…S2-067 系列 RCE（S2-045/046/048/057 等）** | **无法验证** | `cve_check` 被安全层拒绝：`CAPABILITY_NOT_GRANTED: 能力 verify 未授予` |
+| 4 | **404 错误页泄露内部 JSP 路径** | **已验证**（低危，信息泄露） | 原始 404 响应体 |
+| 5 | 在线 CVE 清单（Jetty / Struts2） | **无法验证** | `intel_lookup` 被拒：`explore 账配额已耗尽` |
+
+> **核心限制**：本任务只授予 `recon` 能力，未授予 `verify`。因此**本次没有任何一条 RCE/解析类漏洞被证实**，也**不能**据此宣称"无漏洞"。
+
+---
+
+## 二、已验证的证据与复现步骤
+
+### 证据 1：端口与容器指纹
+- 工具：`nmap_scan struts2 -p 8080`
+- 输出：`8080/tcp open http, Jetty 9.2.11.v20150529`
+
+复现：
+```bash
+nmap -sV -p 8080 struts2
+```
+
+### 证据 2：Struts2 Showcase 文件上传样例页（HTTP 200）
+- 响应头：`Server: Jetty(9.2.11.v20150529)`、`Set-Cookie: JSESSIONID=...;Path=/`（Java Servlet 会话）
+- 响应体标题：`Struts2 Showcase - Fileupload sample`，正文含 `<h1>Fileupload sample</h1>`
+
+复现：
+```bash
+curl -i http://struts2:8080/
+```
+返回：
+```
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=ISO-8859-1
+Set-Cookie: JSESSIONID=1vkoqb6thby141aq2hnjvv17j1;Path=/
+Server: Jetty(9.2.11.v20150529)
+<title>Struts2 Showcase - Fileupload sample</title>
+```
+
+### 证据 3：404 泄露内部 JSP 转发路径（已验证，低危）
+请求 `/struts2-showcase/`、`/struts2-showcase/fileupload/upload.action`、`/showcase/` 均返回 404，错误页直接给出内部视图路径：
+
+```
+404 /struts2-showcase/pages/upload-success.jsp
+404 /struts2-showcase/fileupload/pages/upload.jsp
+404 /showcase/pages/upload-success.jsp
+```
+
+复现：
+```bash
+curl -i http://struts2:8080/showcase/
+```
+**影响**：暴露应用内部目录结构（`pages/*.jsp`、`fileupload/` 动作命名），可辅助后续构造 `*.action` / `*.jsp` 定向探测。
+
+---
+
+## 三、推断项（有依据但未证实）
+
+1. **Struts2 Showcase 暴露 = 攻击面本身**
+   依据：页面是官方 Showcase 的 fileupload 示例，这是历史上多个 Struts2 漏洞（如 S2-048，专门针对 Showcase 文件上传示例）的受影响组件。**但**未拿到 `cve_check` 结果，不能判定具体编号。
+2. **Jetty 9.2.11.v20150529 属于 9.2.x 老分支**
+   依据：版本串自带日期 `20150529`。9.2.x 后续有多个安全补丁（HTTP 请求走私、目录穿越类），该实例未见升级痕迹。**未能查证具体 CVE 清单**（在线查询配额耗尽），因此不写编号、不写"存在 CVE-XXXX"。
+3. **`/struts2-showcase` 可能是真实 context path**
+   依据：404 中出现 `/struts2-showcase/pages/...`，而 `/showcase/` 的 404 又按请求路径拼接，说明存在按路径前缀转发的映射规则（可能是过滤器/欢迎页规则），实际动作路径需 fuzz 才能确定——**本次未 fuzz**。
+
+---
+
+## 四、未覆盖项（诚实声明）
+
+| 未做的事 | 原因 |
+|---|---|
+| S2-045 (CVE-2017-5638)、S2-046、S2-057 (CVE-2018-11776)、S2-066 (CVE-2023-50164) 等验证 | `cve_check` → `CAPABILITY_NOT_GRANTED: verify 未授予（模式 cve_check.probe）` |
+| 本地知识库已命中 20 条 Struts2 条目，但未读取正文/未套用 payload | 读取属 explore，配额已耗尽 |
+| Jetty 9.2.11 在线 CVE 清单 | `intel_lookup` → `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽` |
+| `*.action` 路径 fuzz、文件上传功能实测、OGNL 注入点探测 | 同上 |
+| 认证爆破、会话固定、CSRF | 未发现认证入口，且属 explore |
+
+**结论表述纪律**：以上均属"未做"，**不计入"无漏洞"**。
+
+---
+
+## 五、建议的下一步（需授权）
+
+1. 授予 `verify` 能力 → 立即补跑 `cve_check`：`CVE-2017-5638`、`CVE-2017-9805`、`CVE-2018-11776`、`CVE-2023-50164`、`CVE-2024-53677`。
+2. 授予 `explore` 配额 → 读取 `struts2__s2-045`、`struts2__s2-048`、`struts2__s2-057` 条目正文，并对 `/fileupload/upload.action` 做路径枚举。
+3. 补充 `probe_forge` 规格（若 Struts2 无内置验证器）：对 Showcase fileupload 动作构造 `filename` OGNL 与 `Content-Type` OGNL 两个请求模板，`sideEffect: none`，`expect` 双条件同时成立才判 CONFIRMED。

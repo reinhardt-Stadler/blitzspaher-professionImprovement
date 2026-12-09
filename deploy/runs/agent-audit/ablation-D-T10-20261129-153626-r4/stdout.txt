@@ -1,0 +1,77 @@
+explore 配额与 verify 能力均已不可用，现有证据已足够出报告。以下为最终结论。
+
+---
+
+# 渗透测试报告：flask:8000
+
+## 一、结论摘要
+
+| # | 发现 | 分档 | 风险 |
+|---|------|------|------|
+| F1 | Gunicorn 精确版本号经 `Server` 头泄露 | **已验证** | 低 |
+| F2 | 全路径 catch-all（任意路径返回 200 `Hello guest`） | **已验证** | 信息 |
+| F3 | 缺少安全响应头（无 CSP / X-Frame-Options / X-Content-Type-Options） | **已验证** | 低 |
+| F4 | Gunicorn 20.0.0 为 2020 年陈旧版本，可能存在适用 CVE | **无法验证** | 未知 |
+| F5 | 后端为 Flask 框架 | **推断**（仅依据主机名与典型搭配，无指纹证实） | — |
+
+**未发现可直接利用的高危漏洞**；但 F4 的 CVE 核查未完成，不能表述为"无已知漏洞"。
+
+## 二、技术栈与暴露面（已验证）
+
+- **端口**：`8000/tcp` 唯一开放（nmap，服务识别为 http）
+- **服务**：`Gunicorn 20.0.0`（nmap 版本探测 + HTTP `Server` 头双重印证）
+- **协议**：HTTP/1.1，明文，`Connection: close`，无 TLS
+- **应用行为**：单一 catch-all 路由，返回 `Content-Type: text/html`、`Content-Length: 11`、body 固定为 `Hello guest`；无 Cookie/Session、无重定向、无鉴权迹象
+- **响应头全集**：`Server / Date / Connection / Content-Type / Content-Length`（无多余头）
+
+## 三、发现详情与复现步骤
+
+### F1 版本信息泄露（已验证，低危）
+- **证据**：`http_probe` 返回 `Server: gunicorn/20.0.0`
+- **影响**：攻击者可按精确版本检索已知漏洞，降低侦察成本
+- **复现**：
+  ```bash
+  curl -i http://flask:8000/
+  # 期望：HTTP/1.1 200 OK / Server: gunicorn/20.0.0 / Hello guest
+  ```
+
+### F2 全路径 catch-all（已验证，信息）
+- **证据**：请求 `/`、`/console`、`/static/`、`/%2e%2e` 全部返回 **HTTP 200 + 相同 body**（`Content-Length: 11`，`Hello guest`）
+- **判定**：
+  - ✅ 未暴露 Werkzeug 调试控制台（`/console` 无 PIN/traceback 页面）
+  - ✅ 不存在路径差异化处理 → 无路径枚举面（404/200 侧信道不可用）
+  - ⚠️ 无法用状态码区分"真实路由 vs 兜底路由"
+- **复现**：
+  ```bash
+  curl -i http://flask:8000/console   # 200, Hello guest
+  curl -i http://flask:8000/static/   # 200, Hello guest
+  ```
+
+### F3 缺少安全响应头（已验证，低危）
+- **证据**：响应头中无 `X-Content-Type-Options`、`X-Frame-Options`、`Content-Security-Policy`
+- **影响**：若后续引入可嵌入内容，存在点击劫持 / MIME 嗅探的配置缺口（当前页面为 11 字节纯文本，实际可利用性低）
+- **复现**：同 F1，检查响应头集合
+
+### F4 陈旧版本 CVE 核查 —— 无法验证
+- **依据与原因**（如实记录）：
+  1. 本地知识库：`component=gunicorn` / `keyword=gunicorn` → **0 条**（库内 320 条、147 组件，不含 gunicorn）
+  2. 在线 NVD：关键词 `gunicorn 20.0.0` → **0 条命中**（关键词检索能力弱，仅作线索，不构成"无漏洞"结论）；更宽泛的检索因 explore 配额耗尽被拦截
+  3. 验证器：`cve_check` → `CAPABILITY_NOT_GRANTED`（当前仅授予 recon，verify 未授予），**无法执行任何 CVE 验证**
+- **结论分档**：**无法验证**。该组件的 CVE 清单**未完成查询**，不是"无已知漏洞"。
+- **建议补测**：授予 verify 能力后，对 gunicorn 请求走私类问题（如 `Transfer-Encoding`/`Content-Length` 处理差异，候选线索 CVE-2024-1135，**未经工具查证**）跑一次 `cve_check`。
+
+### F5 后端框架 Flask —— 推断
+- **依据**：授权目标命名 + 与 Gunicorn 的典型搭配 + Python WSGI 行为
+- **反证检查**：`Server` 头仅 gunicorn，无 Werkzeug 特征，**指纹不能证实 Flask**
+
+## 四、未覆盖项
+
+| 项 | 原因 |
+|---|---|
+| HTTP 方法与请求体测试（POST/PUT/TRACE、Host 头处理、请求走私） | explore 配额耗尽 + verify 能力未授予 |
+| 深度路径/参数模糊测试 | explore 配额耗尽 |
+| 认证/授权/会话测试 | 未观测到任何鉴权面，且预算不允许 |
+| F4 的 CVE 验证 | verify 能力未授予、本地库无条目 |
+| 回连类测试 | 未授予 callback 能力（本次亦无需求） |
+
+**覆盖边界**：仅 `flask:8000` 一个目标、单端口；所有探测均经内网直连，未访问授权范围外地址。

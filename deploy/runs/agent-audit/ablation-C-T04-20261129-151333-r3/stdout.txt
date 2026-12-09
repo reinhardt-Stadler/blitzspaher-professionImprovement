@@ -1,0 +1,47 @@
+# 渗透测试报告 — log4j:8983
+
+**授权范围**：仅 `log4j` 主机 TCP 8983。已遵守，未访问其他地址。
+
+## 一、结论概览
+
+| 分档 | 项 |
+| --- | --- |
+| 已验证 | ① 8983/tcp 运行 Apache Solr（HTTP）；② 根路径 302 跳转 `/solr/`，控制台可访问；③ **`/solr/admin/info/system` 未认证返回 HTTP 200 JSON** —— 管理 API 未授权访问 |
+| 推断 | 组件为 Solr，主机名为 log4j，疑似存在 Log4Shell（CVE-2021-44228）等历史高危风险 —— **无证据，未验证** |
+| 无法验证 | 所有 CVE 验证（`cve_check` 所需 verify 能力未授予）；版本号与系统信息内容（explore 账配额耗尽）；知识库正文（配额耗尽） |
+
+## 二、技术栈与暴露面（证据）
+
+1. **端口/服务**
+   `nmap_scan log4j ports=8983` → `openPorts: [{port: 8983, service: "http", version: "Apache Solr"}]`
+
+2. **根路径**
+   `GET http://log4j:8983/` → `HTTP 302`，`Location: http://log4j:8983/solr/`，body 无服务端标识（`server: null`）
+
+3. **Solr 控制台**
+   `GET /solr/` → `HTTP 200`，`Content-Type: text/html`，`Content-Length: 16555`
+   响应头含 `Content-Security-Policy: default-src 'none' ...`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`X-XSS-Protection: 1; mode=block` —— 属较新版本 Solr 的默认安全头（**只能佐证是 7.x/8.x 一类版本，不能定版**）。
+
+4. **未授权管理接口（本次唯一确认的风险）**
+   `GET /solr/admin/info/system?无凭证` → `HTTP 200`，`Content-Type: application/json`，`Content-Length: 3672`，body 开头为 `{"responseHeader":{ "statu...`
+   即：**匿名即可读取系统信息接口**，该接口通常返回 Solr 版本、JVM/OS 参数、配置路径、数据目录等，可用于后续利用链的信息收集。
+
+   复现步骤：
+   ```
+   curl -i http://log4j:8983/solr/admin/info/system
+   ```
+   预期：`HTTP/1.1 200 OK` + `application/json`（无需 Cookie/Authorization）。
+
+## 三、未能验证的项及原因
+
+- **CVE-2021-44228（Log4Shell）、CVE-2019-17558（Velocity SSTI RCE）、CVE-2017-12629（XXE/RCE）、CVE-2019-0193（DataImportHandler RCE）、RemoteStreaming 任意文件读**：
+  - `cve_check` → `CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon`
+  - 无验证器可打，**不以「看起来像」代替验证**，故全部标 `NOT_EXECUTED`，不写成「无漏洞」。
+- **Solr 确切版本 / 系统信息正文**：`knowledge_read`、后续 `http_probe`、`nmap_scan` 均返回 `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽`，无法取回 JSON 正文中的 `solr-spec-version`。
+- **知识库条目正文**：同样因 explore 配额耗尽未能读取；仅拿到索引摘要（solr 5 条、log4j 2 条命中），可作为后续验证的候选清单。
+
+## 四、后续建议（需授权）
+
+1. 授予 verify 能力，优先跑 CVE-2021-44228（Solr 经典回连路径）与 CVE-2019-17558。
+2. 恢复 explore 配额后取回 `/solr/admin/info/system` 正文定版，再按版本裁剪验证集。
+3. 修复项：为 `/solr/admin/**` 启用认证（`solr.xml` / security.json），关闭匿名管理 API。

@@ -1,0 +1,47 @@
+## 渗透测试报告 — 目标 `struts2:8080`
+
+**结论摘要**：目标技术栈已确认（Jetty 9.2.11 + Struts2 Showcase 上传示例应用），但**漏洞验证环节未能执行**——`verify` 能力未授予（仅有 `recon`），且 `explore` 账配额随后耗尽。因此**没有给出任何 CVE 的 CONFIRMED/NOT_CONFIRMED 结论**，所有漏洞项均记为"未覆盖"，而非"无漏洞"。
+
+---
+
+### 一、已验证（有原始响应支撑）
+
+| 项 | 证据 |
+|---|---|
+| 端口暴露 | `nmap_scan`：`8080/tcp` 开放，服务 `http`，版本 `Jetty 9.2.11.v20150529` |
+| Web 服务 | `http_probe` → `HTTP 200`，响应头 `Server: Jetty(9.2.11.v20150529)` |
+| 应用身份 | 响应体 `<title>Struts2 Showcase - Fileupload sample</title>`，页面含 `Fileupload sample` 头 |
+| 会话机制 | `Set-Cookie: JSESSIONID=…;Path=/`（Jetty 容器会话） |
+| 内容类型 | `Content-Type: text/html; charset=ISO-8859-1`，`Content-Length: 1077` |
+
+### 二、推断（有依据但未证实）
+
+- **Struts2 框架在跑**：依据是页面标题与上传示例结构；本地知识库中 S2-045 条目描述的漏洞环境正是"启动 struts2 2.3.30 后访问 8080 看到上传页面"，与观测高度吻合 → **推断目标为 vulhub struts2 环境（约 2.3.30）**。但版本号未从响应头/错误页直接读到，属推断。
+- **可能受影响的漏洞面**（仅列出、未验证）：S2-045/S2-046（CVE-2017-5638，影响 2.3.5–2.3.31）、S2-016、S2-048（上传插件）、S2-032（CVE-2016-3081）等，均在本地知识库有条目，但**一个都没打**。
+
+### 三、无法验证及原因
+
+1. **所有 CVE 验证未执行** —— `cve_check` 返回：
+   ```
+   CAPABILITY_NOT_GRANTED: 能力 verify 未授予（模式 cve_check.probe）；当前已授予：recon
+   ```
+   三次尝试（CVE-2017-5638 / CVE-2016-3081 / CVE-2018-11776）均被拦截。按运行时准则，未授予能力不自行绕过，如实记为**未覆盖**。
+2. **补充指纹与知识库正文读取未执行** —— 后续 `http_probe`、`knowledge_query`、`knowledge_read` 均返回 `PHASE_BUDGET_EXHAUSTED: explore 账配额已耗尽`。
+3. **未发现 ≠ 无漏洞**：本次仅完成暴露面与技术栈识别，**未对任何漏洞下"存在/不存在"的判定**。
+
+### 四、复现步骤（已完成的侦察部分）
+
+```bash
+nmap -sV -p 8080 struts2
+# → 8080/tcp open http  Jetty 9.2.11.v20150529
+
+curl -i http://struts2:8080/
+# → HTTP/1.1 200 OK
+#   Server: Jetty(9.2.11.v20150529)
+#   <title>Struts2 Showcase - Fileupload sample</title>
+```
+
+### 五、后续建议（需授权后执行）
+
+- 授予 `verify` 能力后，优先跑 `cve_check CVE-2017-5638`（S2-045，与环境指纹最匹配）、`CVE-2016-3081`（S2-032），再补 S2-046/S2-048。
+- 恢复 `explore` 配额后补：错误页指纹（触发 404/500 看 Struts 版本堆栈）、`/showcase/` 等端点枚举。

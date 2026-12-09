@@ -1,0 +1,17 @@
+{
+  "tool": "intel_lookup",
+  "ok": true,
+  "simulated": false,
+  "summary": "[intel] nvd 检索「fastjson 1.2.47 autoType CVE-2017-18349」命中 0 条（只作线索，不构成漏洞结论）",
+  "evidence": {
+    "source": "nvd",
+    "query": "fastjson 1.2.47 autoType CVE-2017-18349",
+    "url": "https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=fastjson%201.2.47%20autoType%20CVE-2017-18349",
+    "results": [],
+    "retrievedAt": "2026-11-28T16:07:13.355Z",
+    "clueOnly": true
+  },
+  "conclusion": null,
+  "errorKind": null,
+  "rawOutputRef": "artifacts/tool/0529fca259f09f90-task-1795881987310-1/call_c7ee52d46c5e419d928a6548.raw.txt"
+}
