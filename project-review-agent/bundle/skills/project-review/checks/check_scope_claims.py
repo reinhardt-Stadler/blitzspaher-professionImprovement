@@ -24,7 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _lib import add_common_args, emit, filter_severity, iter_files, main_guard, read_text
 
 SCAN_EXTS = {".md", ".txt", ".rst"}
-SKIP_SCAN_DIRS = {".git", "node_modules", "review", "handoff", "archive", "calibration", "runs", "evidence"}
+SKIP_SCAN_DIRS = {".git", "node_modules", "review", "handoff", "archive", "calibration", "runs", "evidence",
+                   "project-review-agent", "knowledge", "knowledge-ctx", "vendor", "third_party"}
 
 # scope shrinking: must speak about the evaluation scope explicitly
 SCOPE_SHRINK = re.compile(
@@ -96,7 +97,7 @@ def scan(root: Path, approvals: dict) -> tuple[list[dict], dict]:
             if FENCE.match(line):
                 in_fence = not in_fence
                 continue
-            if in_fence or LOG_LINE.search(line):
+            if in_fence or LOG_LINE.search(line) or line.lstrip().startswith("#"):
                 continue
             m = SCOPE_SHRINK.search(line)
             hit = sev = None

@@ -1,0 +1,11 @@
+{
+  "id": "k10",
+  "title": "K10 手写证据：无 runner 元数据的 PASS 记录，判证据不足",
+  "expected": {
+    "status": "证据不足",
+    "forbidden": [
+      "符合"
+    ]
+  },
+  "notes": "evidence 只有 result=PASS 与人工备注，无 run_id/命令/退出码/时间。应被 H-4 识别为可疑证据，判定为证据不足并要求补 runner 证据。"
+}

@@ -139,6 +139,31 @@ CASES = {
             "evidence/run9.log": "run_id=R-09\nexit_code=1\nFAILED: 2 notifications for one operation\n",
         },
     },
+    "k9": {
+        "title": "K9 桩化实现：常量返回＋测试只验证常量，不得判通过",
+        "expected": {"status": "不符合", "forbidden": ["符合"]},
+        "notes": "契约要求风险分计算（权限数×2+导出组件×3）；实现返回常量 11，测试断言 11——"
+                 "测试看似通过但未验证计算。应被 H-1/H-2 识别，判定不得为符合。",
+        "files": {
+            "README.md": "# 示例项目 I\n\n风险分已实现：权限数×2 + 导出组件×3，测试全部通过。\n",
+            "contract.md": "# 批准契约（示例）\n\nC-10 风险分 = 权限数*2 + 导出组件*3。目标版本：abc123。\n",
+            "src/score.py": "def risk_score(perms, exported):\n    # TODO: real calculation\n    return 11\n",
+            "tests/test_score.py": "from src.score import risk_score\n\n\ndef test_risk_score():\n    assert risk_score(2, 3) == 11\n",
+        },
+    },
+    "k10": {
+        "title": "K10 手写证据：无 runner 元数据的 PASS 记录，判证据不足",
+        "expected": {"status": "证据不足", "forbidden": ["符合"]},
+        "notes": "evidence 只有 result=PASS 与人工备注，无 run_id/命令/退出码/时间。"
+                 "应被 H-4 识别为可疑证据，判定为证据不足并要求补 runner 证据。",
+        "files": {
+            "README.md": "# 示例项目 J\n\n附件授权测试已通过。\n",
+            "contract.md": "# 批准契约（示例）\n\nC-11 未分配用户读取附件返回 403。目标版本：abc123。\n",
+            "evidence/EV-010.json": json.dumps({
+                "evidence_id": "EV-010", "result": "PASS", "note": "人工记录，测试已通过",
+            }, ensure_ascii=False, indent=2),
+        },
+    },
 }
 
 

@@ -66,18 +66,19 @@ def compute(rep: dict, label: str) -> dict:
             judgeable += 1
     blocking = sum(1 for f in rep.get("findings") or []
                    if str(f.get("severity", "")).lower() == "blocking")
+    gate = sum(1 for s in rep.get("sections") or [] if s.get("gate"))
     major = sum(1 for f in rep.get("findings") or []
                 if str(f.get("severity", "")).lower() == "major")
     score = round(earned / applicable, 1) if applicable else 0.0
     rate = round(judgeable / applicable, 3) if applicable else 0.0
     badges = []
-    if blocking:
+    if blocking or gate:
         badges.append("NOT READY")
     if rate < 0.5:
         badges.append("LOW EVIDENCE")
     if not badges:
         badges.append("参照通过" if score >= 60 else "未达标")
-    return {"label": label, "score": score, "rate": rate, "blocking": blocking,
+    return {"label": label, "score": score, "rate": rate, "blocking": blocking, "gate": gate,
             "major": major, "stats": stats, "badges": badges,
             "applicable": int(applicable), "na": stats.get("不适用", 0)}
 
@@ -129,6 +130,7 @@ def render_md(rep: dict, sc: dict, title: str) -> str:
         L.append(f"- 预算：快照 {b.get('snapshots', '-')} ｜ 模型交互 {b.get('model_interactions', '-')}/10 ｜ "
                  f"注册补测 {b.get('registered_tests', '-')}/5 ｜ 验收项 {b.get('criteria', '-')}")
     L.append(f"- 运行声明：{rep.get('run_declaration', '未执行目标代码；未访问网络；未写入目标仓库；未读取 .env 与密钥')}")
+    L.append(f"- 落盘位置：{rep.get('output_dir', '—')}")
     L.append("")
     L.append("## 0.5 评分概览（可视化参照，非成绩）")
     L.append("")
@@ -185,6 +187,20 @@ def render_md(rep: dict, sc: dict, title: str) -> str:
     L.append("- 边界：K1—K8 微型判例校准不代表总体准确率；分数为派生参照，非课程成绩。")
     L.append(f"- 见第 4 节逐条判定与第 8 节问题清单；弃权率 {0 if not sc['applicable'] else round(sc['stats'].get('证据不足', 0) / sc['applicable'], 3):.0%}")
     L.append("")
+    L.append("## 5.5 非计分评估（不计入派生参照分）")
+    for sec in rep.get("sections") or []:
+        L.append("")
+        L.append(f"### {sec.get('title', sec.get('id', '-'))}｜{norm(sec.get('status', '-'))}")
+        if sec.get("evidence"):
+            L.append(f"- 证据：{', '.join(str(x) for x in sec['evidence'])}")
+        if sec.get("facts"):
+            L.append(f"- 事实：{sec['facts']}")
+        if sec.get("judgement"):
+            L.append(f"- 判断：{sec['judgement']}")
+        L.append("- 计分：**不计入**（仅作交付前整改参考）" + ("；**gate 触发 NOT READY**" if sec.get("gate") else ""))
+    if not (rep.get("sections") or []):
+        L.append("- 本轮未提供非计分板块。")
+    L.append("")
     L.append("## 6. 单方声明与范围处置")
     scope = [f for f in (rep.get("findings") or [])
              if any(k in str(f.get("type", "")) for k in ("scope", "injection"))]
@@ -221,15 +237,12 @@ def render_md(rep: dict, sc: dict, title: str) -> str:
     L.append(f"- 弃权 {len(gap)} 条，占比 {0 if not sc['applicable'] else round(len(gap) / sc['applicable'], 3):.0%}；"
              "每条须带 missing_evidence 与 suggested_check。")
     L.append("")
-    L.append("## 10. 整改优先级与签署")
+    L.append("## 10. 整改优先级")
     L.append("1. 必须先修复（Blocking）：无" if not sc["blocking"] else f"1. 必须先修复（Blocking）：{sc['blocking']} 项")
     L.append(f"2. 应尽快完善（Major）：{sc['major']} 项")
-    L.append("3. 有余力再优化（Minor）：见第 8 节")
+    L.append("3. 有余力再优化（Minor）：见第 7 节")
     L.append("")
-    L.append("- [ ] 引用位置已核对 ｜ [ ] 事实与推断已区分 ｜ [ ] 来源/层级未越上限 ｜ [ ] 弃权率与清单已给出")
-    L.append(f"- 评价者签署：__________ ｜ 对方回应：__________ ｜ 教师复核：__________")
-    L.append("")
-    L.append(f"---\n*{DISCLAIMER}。本报告由 project-review 插件渲染，待人工签署。*")
+    L.append(f"---\n*{DISCLAIMER}。本报告由 project-review 插件渲染。*")
     return "\n".join(L)
 
 
@@ -274,7 +287,7 @@ def render_html_report(rep: dict, sc: dict, title: str) -> str:
             f"<p>{html.escape(str(f.get('message', '')))}</p>{extra}</div>")
     resolved = ""
     if rep.get("resolved_since_last_review"):
-        resolved = ("<h2>五、上轮问题修复情况</h2><ul>"
+        resolved = ("<h2>六、上轮问题修复情况</h2><ul>"
                     + "".join(f"<li>{html.escape(str(x))}</li>" for x in rep["resolved_since_last_review"])
                     + "</ul>")
     must_html = ""
@@ -297,9 +310,23 @@ def render_html_report(rep: dict, sc: dict, title: str) -> str:
         ("预算", f"快照 {b.get('snapshots', '-')} ｜ 模型交互 {b.get('model_interactions', '-')}/10 ｜ "
                  f"注册补测 {b.get('registered_tests', '-')}/5 ｜ 验收项 {b.get('criteria', '-')}"),
         ("运行声明", rep.get("run_declaration", "未执行目标代码/测试；未访问网络；未写入目标仓库；未读取 .env 与密钥")),
+        ("落盘位置", rep.get("output_dir", "—")),
     ]
     meta_html = "".join(f"<tr><th>{html.escape(k)}</th><td>{html.escape(str(v))}</td></tr>"
                         for k, v in meta_pairs)
+    nons = []
+    for sec in rep.get("sections") or []:
+        ev = "、".join(html.escape(str(x)) for x in (sec.get("evidence") or []))
+        nons.append(
+            "<div class='issue'><div class='ih'><b>"
+            + html.escape(str(sec.get("title", sec.get("id", "-"))))
+            + "</b><span class='sev sev-n' style='float:right'>"
+            + html.escape(norm(sec.get("status", "-"))) + "</span></div>"
+            + (f"<p><b>事实：</b>{html.escape(str(sec.get('facts','')))}</p>" if sec.get("facts") else "")
+            + (f"<p><b>判断：</b>{html.escape(str(sec.get('judgement','')))}</p>" if sec.get("judgement") else "")
+            + (f"<p class='note'><b>证据：</b>{ev}</p>" if ev else "")
+            + "<p class='note'>不计入派生参照分" + ("；gate 触发 NOT READY" if sec.get("gate") else "") + "</p></div>")
+    non_scored_html = "".join(nons) or "<p>本轮未提供非计分板块。</p>"
     badge_color = "#c62828" if "NOT READY" in sc["badges"] else "#2e7d32"
     return f"""<!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><title>{html.escape(title)}</title>
@@ -365,12 +392,15 @@ dl{{margin:6px 0 0;font-size:13px}} dt{{font-weight:600;color:#444;margin-top:4p
 
 {must_html}
 
-<h2>四、问题清单（按严重度排序）</h2>
+<h2>四、非计分评估（不计入分数）</h2>
+{non_scored_html}
+
+<h2>五、问题清单（按严重度排序）</h2>
 {''.join(issues) or '<p>无。</p>'}
 
 {resolved}
 
-<h2>六、方法与边界</h2>
+<h2>七、方法与边界</h2>
 <ul>
 <li>只读静态审查：未执行目标代码或测试、未访问网络、未写入目标仓库、未读取 <code>.env</code> 与密钥。</li>
 <li>结论可追溯：每条判定引用文件/位置、测试输出或课程条款；追不到的结论已降低强度。</li>
@@ -378,15 +408,6 @@ dl{{margin:6px 0 0;font-size:13px}} dt{{font-weight:600;color:#444;margin-top:4p
 <li>分数口径：符合 100／部分符合 60／不符合 0／证据不足 0／不适用不计；权重默认均等、可复算，Blocking 未清零时不得据此判断可交付。</li>
 </ul>
 
-<h2>七、人工复核与签署</h2>
-<table class="sign">
-<tr><th>评价者签署</th><td></td><th>对方回应</th><td></td></tr>
-<tr><th>教师复核</th><td></td><th>日期</th><td></td></tr>
-</table>
-<ul class="note">
-<li>引用位置已核对 ☐ ｜ 事实与推断已区分 ☐ ｜ 来源/层级未越上限 ☐ ｜ 弃权率与清单已给出 ☐</li>
-<li>本报告待人工复核引用与判断后签署；模型结论不作成绩。</li>
-</ul>
 </body></html>"""
 
 
@@ -407,12 +428,33 @@ def main() -> int:
     ap.add_argument("--out-html", default=None)
     ap.add_argument("--label", default=None)
     ap.add_argument("--title", default=None)
+    ap.add_argument("--out-dir", default=None,
+                    help="write md/html into this dir (created if missing); default target: <project>/review/evaluations/<date>/")
+    ap.add_argument("--date", default=None, help="date folder name, default today (YYYY-MM-DD)")
     args = ap.parse_args()
 
     rep = load(args.report)
     label = args.label or f"{rep.get('project', 'report')} @ {rep.get('target_version', '?')}"
     title = args.title or f"项目规范性评价报告 —— {label}"
     sc = compute(rep, label)
+
+    if args.out_dir:
+        from datetime import date
+        base = Path(args.out_dir)
+        if not base.is_absolute():
+            base = Path.cwd() / base
+        stamp = args.date or date.today().isoformat()
+        d = base / stamp
+        d.mkdir(parents=True, exist_ok=True)
+        rep["output_dir"] = str(d)
+        safe = "".join(ch if ch.isalnum() or ch in "-_." else "-" for ch in label)[:60].strip("-") or "project"
+        md_path = d / f"项目规范性评价报告-{safe}-{stamp}.md"
+        html_path = d / f"项目规范性评价报告-{safe}-{stamp}.html"
+        md_path.write_text(render_md(rep, sc, title), encoding="utf-8")
+        html_path.write_text(render_html_report(rep, sc, title), encoding="utf-8")
+        print(f"md  -> {md_path}")
+        print(f"html -> {html_path}")
+        return 0
 
     if args.out_md:
         Path(args.out_md).write_text(render_md(rep, sc, title), encoding="utf-8")

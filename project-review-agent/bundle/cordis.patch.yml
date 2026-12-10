@@ -7,11 +7,6 @@
       config:
         providerName: project-review-files
         includeDefaultRoots: false
-        # Replace <DSH-PROFILE> with the active DSH profile directory, e.g.
-        #   Windows: C:\Users\<you>\.dsh\profiles\<profile>
-        #   Linux:   /home/<you>/.dsh/profiles/<profile>
-        # A local directory install links the package into <profile>/node_modules,
-        # so the skill tree lands at the path below after installation.
         customSkillDirs:
           - '<DSH-PROFILE>/node_modules/@local/dsh-project-review/skills'
         watch: true

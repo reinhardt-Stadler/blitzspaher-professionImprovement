@@ -20,6 +20,8 @@ TEXT_EXTS = {
 SKIP_DIRS = {
     ".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build",
     ".next", ".cache", "coverage", ".pytest_cache", ".mypy_cache", ".ruff_cache",
+    # evaluator's own copy and vendored knowledge corpora are not target code
+    "project-review-agent", "knowledge", "knowledge-ctx", "vendor", "third_party",
 }
 
 

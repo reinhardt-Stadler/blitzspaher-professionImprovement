@@ -1,6 +1,6 @@
 # 项目规范性评价报告（模板）
 
-> **交付形式**：本报告输出为 Markdown 文件（`render_report.py --out-md`，可选 `--out-html`）；**不要**写成 Docs 面板文档。
+> **交付形式**：Markdown 文件（可选 HTML）；默认落到目标项目 `review/evaluations/<YYYY-MM-DD>/`；**不要**写成 Docs 面板文档，也不要写入 `evidence/`、代码或测试目录。
 > 使用规则：每条结论必须能追到 文件+位置 / 测试输出 / 课程条款 之一；事实、推断、建议分开；"证据不足"不得写成"不符合"；不输出总分。条款号引用 `references/rubric.md`。
 
 ## 0. 报告头（J-04 必备）
@@ -84,18 +84,23 @@
 | 条目 | 缺失证据（missing_evidence） | 最小补查（suggested_check） |
 |---|---|---|
 
-## 11. 整改优先级与签署
+## 10. 整改优先级
 1. 必须先修复（Blocking）：
 2. 应尽快完善（Major）：
 3. 有余力再优化（Minor）：
-- 人工复核：
-  - [ ] 引用位置已核对
-  - [ ] 事实与推断已区分
-  - [ ] 评价范围与版本已注明
-  - [ ] 未将证据不足误写为不符合
-  - [ ] 未将模型建议直接当成绩
-  - [ ] 来源/层级逐条填写且未越上限
-  - [ ] 弃权率与清单已给出
-- 评价者签署（本组人工）：__________
-- 对方回应：__________
-- 教师复核：__________
+
+## 5.5 非计分评估（不计入派生参照分）
+
+> 三个板块写进报告 JSON 的 `sections[]`，渲染为独立板块；**不折算分数**，`gate: true` 只触发 NOT READY。
+- `process_control` 过程与控制（轮换、ADR/变更留痕、预算与停止、AI 使用披露）
+- `doc_honesty` 文档诚实性（宣称/进度/口径与记录一致，无虚报）
+- `code_honesty` 代码与证据诚实性（测试真实性、实现是否桩化、evidence 是否有 runner 元数据、历史是否删反例）
+
+## 附：防伪检查（H-1—H-5）
+
+```
+python checks/check_test_integrity.py      --root <项目根>   # 跳过/恒真断言/不调项目代码
+python checks/check_impl_stubs.py          --root <项目根>   # pass/TODO/NotImplemented/测试短路/裸 except
+python checks/check_evidence_provenance.py --root <项目根>   # evidence 缺 runner 元数据（手写嫌疑）
+python checks/check_history_honesty.py     --root <项目根>   # git 历史删断言/测试、验收期改契约
+```

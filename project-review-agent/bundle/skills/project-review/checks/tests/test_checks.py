@@ -325,5 +325,58 @@ class TestRenderReport(Base):
         self.assertIn("NOT READY", h.read_text(encoding="utf-8"))
 
 
+class TestSections(Base):
+    def report(self, sections):
+        self.write("runs/r1/report.json", json.dumps({
+            "project": "demo", "target_version": "abc",
+            "conclusions": [{"criterion_id": "C-1", "status": "符合", "evidence_ids": ["EV-1"]}],
+            "sections": sections, "findings": []}))
+
+    def test_sections_rendered_but_not_scored(self):
+        self.report([{"id": "process_control", "title": "过程与控制", "status": "部分符合",
+                      "facts": "轮换记录缺失", "judgement": "过程有缺口", "affects_score": False}])
+        md = self.root / "o.md"
+        code, _ = run("render_report.py", "--report", str(self.root / "runs/r1/report.json"),
+                      "--out-md", str(md))
+        self.assertEqual(code, 0)
+        text = md.read_text(encoding="utf-8")
+        self.assertIn("非计分评估", text)
+        self.assertIn("过程与控制", text)
+        self.assertIn("不计入", text)
+
+    def test_sections_do_not_change_score(self):
+        self.report([{"id": "s1", "title": "x", "status": "不符合"}])
+        md = self.root / "o.md"
+        run("render_report.py", "--report", str(self.root / "runs/r1/report.json"), "--out-md", str(md))
+        self.assertIn("100.0", md.read_text(encoding="utf-8"))
+
+    def test_gate_section_triggers_not_ready(self):
+        self.report([{"id": "code_honesty", "title": "代码诚实性", "status": "不符合",
+                      "gate": True}])
+        h = self.root / "o.html"
+        run("render_report.py", "--report", str(self.root / "runs/r1/report.json"),
+            "--out-html", str(h))
+        self.assertIn("NOT READY", h.read_text(encoding="utf-8"))
+
+
+class TestOutDir(Base):
+    def test_out_dir_creates_evaluations_folder(self):
+        self.write("runs/r1/report.json", json.dumps({
+            "project": "demo", "target_version": "abc",
+            "conclusions": [{"criterion_id": "C-1", "status": "符合", "evidence_ids": ["EV-1"]}]}))
+        target = self.root / "target-project"
+        target.mkdir()
+        code, out = run("render_report.py", "--report", str(self.root / "runs/r1/report.json"),
+                        "--out-dir", str(target / "review" / "evaluations"), "--date", "2026-12-10",
+                        "--label", "demo @abc")
+        self.assertEqual(code, 0, out)
+        d = target / "review" / "evaluations" / "2026-12-10"
+        mds = list(d.glob("*.md"))
+        self.assertEqual(len(mds), 1)
+        self.assertIn("2026-12-10", mds[0].name)
+        self.assertIn("评分概览", mds[0].read_text(encoding="utf-8"))
+        self.assertTrue(list(d.glob("*.html")))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

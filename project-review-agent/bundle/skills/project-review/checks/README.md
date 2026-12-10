@@ -35,3 +35,14 @@ python checks/render_report.py           --report <json> --out-md <md> [--out-ht
 
 **局限**：脚本只覆盖结构性事实；语义判读仍归人工或模型；`[n/a]` 或"无发现"≠ 判定"符合"。
 自测：`python checks/tests/test_checks.py`（18 项，覆盖全部脚本的命中与豁免路径）。
+
+## 防伪检查（H-1—H-5，v0.6.0）
+
+```powershell
+python checks/check_test_integrity.py      --root <项目根>   # H-1 跳过/恒真断言/测试不调项目代码
+python checks/check_impl_stubs.py          --root <项目根>   # H-2 pass/NotImplemented/测试短路/裸 except
+python checks/check_evidence_provenance.py --root <项目根>   # H-4 evidence 缺 runner 元数据（手写嫌疑）
+python checks/check_history_honesty.py     --root <项目根>   # H-5 历史删断言/测试、验收期改契约
+```
+
+信号是"候选"，须人工核实；命中伪造信号可写入 `sections[].gate=true` 触发 NOT READY（不改分数）。

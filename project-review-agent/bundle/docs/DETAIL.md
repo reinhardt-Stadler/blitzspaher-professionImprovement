@@ -27,7 +27,7 @@ python checks/check_evidence_manifest.py --root <项目根> [--report <json>]
 python checks/check_evaluation_report.py --root <项目根> --report <json>
 ```
 
-3. 沿链审查后输出报告：**交付形式是 Markdown 文件**（`render_report.py --out-md`，可选 `--out-html`），不要写成 Docs 面板文档。
+3. 沿链审查后输出报告：**交付形式是 Markdown 文件**（可选 HTML），默认写入目标项目 `review/evaluations/<YYYY-MM-DD>/`（`render_report.py --out-dir <项目根>/review/evaluations`）；不要写成 Docs 面板文档，不写 `evidence/`、代码或测试。
 
 ## 边界
 
@@ -44,6 +44,11 @@ python checks/check_evaluation_report.py --root <项目根> --report <json>
 
 ## 变更记录
 
+- **0.6.4（2026-12-10）**：`--out-dir` 落盘改为 `<out-dir>/<date>/` 子目录（与 SKILL 约定一致）；检查器跳过知识库/评价器自身副本与标题行，降低误报。
+- **0.6.3（2026-12-09）**：新增评价信息文件夹约定——报告默认写入目标项目 `review/evaluations/<YYYY-MM-DD>/`（`--out-dir` 自动建目录），报告头记录落盘位置；边界条款允许该例外写入，不碰代码/测试/evidence。
+- **0.6.2（2026-12-09）**：彻底移除报告签署/复核：删除 SKILL 的『结尾固定提示…签署』与模板中的人工复核/签署行；同步清理既有报告中的签署块。
+- **0.6.1（2026-12-09）**：报告取消签署/复核板块（MD 与 HTML），保留整改优先级；修正内部章节引用编号。
+- **0.6.0（2026-12-09）**：新增非计分评估板块（过程/文档/代码诚实性，sections[]，可 gate 触发 NOT READY 但不改分数）；新增 H-1—H-5 防伪检查四脚本；判例扩至 K9（桩化实现）/K10（手写证据）；并入 2026-11-28 的 EA-07 全集判定/EA-08 必查 Claim。
 - **0.6.0（2026-11-28）**：评分波动收敛——新增 **EA-07 全集判定**（条目集冻结、全条目五档标签、deep/shallow 核验深度、禁漏判、条目集不同不得比分数）与 **EA-08 必查 Claim 类目**（MC-1 测试运行证据/MC-2 降级容错路径/MC-3 版本绑定/MC-4 汇总↔逐条/MC-5 单方范围声明，每轮必查、深挖名额优先）；rubric 升 v1.2；报告模板加深��列与必查表 §4.5；check_evaluation_report.py 增条目集缺标/深度越界/MC 缺行校验；render_report.py 同步渲染（含深度列与必查表）；自测 24→30 项；隔离验证 Δ16→Δ6 收敛。
 - **0.5.2（2026-11-28）**：明确报告交付形式——输出 `.md` 文件（可选 HTML），**不使用 Docs 面板**；同步写入 SKILL、报告模板与详情页。
 - **0.5.1（2026-11-28）**：修正 Markdown 报告章节编号（原 5 → 7.5 跳号，现 5/6/7/7.5/8/9/10 连续）。
