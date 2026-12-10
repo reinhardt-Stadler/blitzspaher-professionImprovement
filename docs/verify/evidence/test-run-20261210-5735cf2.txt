@@ -1,0 +1,19 @@
+HEAD=5735cf291491cb1474897b4eb018aae55015f150
+DIRTY=40
+UTC=2026-12-10T14:08:14Z
+NODE=v22.23.4
+
+✓ security-control.test.ts  39 项
+✓ selfcheck.test.ts  19 项
+✓ state-log.test.ts  31 项
+✓ target-identity.test.ts  28 项
+✓ target-model.test.ts  23 项
+✓ tool-resolve.test.ts  6 项
+✓ toolgen-review.test.ts  52 项
+✓ toolhost.test.ts  35 项
+✓ trace.test.ts  66 项
+
+──────────────
+合计：通过 1256 / 失败 0（40 个文件）
+TEST_RC=0
+TSC_RC=0

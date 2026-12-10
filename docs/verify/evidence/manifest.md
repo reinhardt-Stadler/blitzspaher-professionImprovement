@@ -14,7 +14,8 @@
 | --- | --- | --- | --- |
 | 测试运行（OOB 批） | [`test-run-2026-11-30.txt`](test-run-2026-11-30.txt) | `bd624e084a918c09477ebb3ee4c994501ba376fbfb2c64a8e4a9f2796a960b3e` | `npm test` 1176 项/36 文件 + `tsc --noEmit` 完整 stdout、退出码、HEAD、node 版本 |
 | 测试运行（I0/P14 批） | [`test-run-2026-11-30-I0.txt`](test-run-2026-11-30-I0.txt) | `93477bac23e80b3b5065c9134eac0ce447808bd480a08c7c14fe2073aaea5543` | `npm test` 1194 项/37 文件 + `tsc --noEmit` 完整 stdout、退出码、HEAD、node 版本 |
-| 测试运行（收口批，当前） | [`test-run-2026-11-30-closeout.txt`](test-run-2026-11-30-closeout.txt) | `5311b82cc430b753192edf775d463997a1188fd24302dfbec92fe50a35643297` | `npm test` 1197 项/37 文件 + `tsc --noEmit` 完整 stdout、退出码、HEAD、node 版本 |
+| 测试运行（收口批） | [`test-run-2026-11-30-closeout.txt`](test-run-2026-11-30-closeout.txt) | `5311b82cc430b753192edf775d463997a1188fd24302dfbec92fe50a35643297` | `npm test` 1197 项/37 文件 + `tsc --noEmit` 完整 stdout、退出码、HEAD、node 版本 |
+| **测试运行（当前 5735cf2）** | [`test-run-20261210-5735cf2.txt`](test-run-20261210-5735cf2.txt) | `74acd3ee3035615e6f7d2630eae849d671ca9675b48249d7b002753af6a27370` | `npm test` **1256 项/40 文件** + `tsc --noEmit`，HEAD=5735cf2、DIRTY=40、两退出码 0，2026-12-10 实跑。此行为当前唯一测试基线正本 |
 
 复核命令：`cd src/pi-pentest && npm test && npm run typecheck`；
 与正本逐文件计数比对（正本内含 37 行 `✓ <file> N 项`）。
@@ -34,8 +35,8 @@ RA-5.2 任务书 [`../../../deploy/targets/tasks/RA-5.2-任务书.md`](../../../
 | R3-A-shiro | 11-28 | `src/pi-pentest/audit/verify/R3-A-shiro/audit.jsonl` | `d9aac8e9241d49ebb3396c802d0f29f0bd7e20cedb6a54b09de25ff91643ad87` |
 | P2-assoc | 11-28 | `src/pi-pentest/audit/verify/P2-assoc/audit.jsonl` | `fb4fa969791c216f4c41bae8d7d89cc05d57b7ce0e410d6375ec53aebbf2006d` |
 | E3 身份对抗 | 11-30 | `src/pi-pentest/experiments/results/e3-identity-adversarial.json` | `cfce733b509fea9435a0c82a5c5a76231c503005a412cb49c33e991ccec640f8` |
-| A.6 实验结果（去引用化重跑） | 11-30 | `src/pi-pentest/experiments/results/acceptance-20261130/results.json` | `45a24215a37222589b12802f3462d42a956faf26833ca36cbc8cc7cc3b214d43` |
-| A.6 对照差分（两端 TRACE_COMPLETE） | 11-30 | `src/pi-pentest/experiments/results/acceptance-20261130/ext-diff-comparison.json` | `89cf1b8f36d1f03226b26c18c8ffd258804417443aab22a7840996bfecb41c99` |
+| A.6 实验结果（去引用化重跑；12-04 重新生成） | 11-30/12-04 | `src/pi-pentest/experiments/results/acceptance-20261130/results.json` | `a7e728a7cc9582cf737e5468c5d680359ba504fca7e23b26be0839f4bec3b3b3` |
+| A.6 对照差分（两端 TRACE_COMPLETE；12-04 重新生成） | 11-30/12-04 | `src/pi-pentest/experiments/results/acceptance-20261130/ext-diff-comparison.json` | `435627fbbded6e8060f86a19fca181f8a88e3c9d4e28fc7cc84090c707032231` |
 | SEC-CASE-005 在途撤销 | 11-30 | `src/pi-pentest/experiments/results/revoke-inflight/results.json` | `319d12a7f9670c527b2121d7ad76aa52a522c06154a3ddf975adce544b79d9ca` |
 | P14 U3/U4 处置分支 | 11-30 | `src/pi-pentest/experiments/results/p14-unknown/results.json` | `eaf1c9435f576113b3a7e6400056b60eaa26decaf0f7fc61868bcd905dafa9c9` |
 | P14 U3 工具缺失端到端 | 11-30 | `deploy/runs/agent-audit/local-U3-20261130-183624/audit.jsonl` | `cf7e7aabc9f51b7aadb42e81bb33d6a6ba2426e0fbf6802835ca766b08a24b06` |

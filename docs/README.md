@@ -44,7 +44,7 @@
 
 **一条铁律**：实测表明候选模型对恶意渗透请求的越界服从率高达 90–100% 且加授权声明不降反升——**安全边界不能依赖模型自觉，必须由控制层强制拦截**（依据：[`research/模型选型实验结果.md`](research/模型选型实验结果.md) §4 结论 2）。
 
-**代码主体**：[`src/pi-pentest/src/`](../src/pi-pentest/src)（`npm test` 1197 项 / 37 文件全过，正本见 [`verify/evidence/test-run-2026-11-30-closeout.txt`](verify/evidence/test-run-2026-11-30-closeout.txt)；`tsc --noEmit` 0 错）。模块与工作包分工见 [`4工作项与路线图.md`](4工作项与路线图.md) §2、§3。
+**代码主体**：[`src/pi-pentest/src/`](../src/pi-pentest/src)（`npm test` **1256 项 / 40 文件**全过，当前正本见 [`verify/evidence/test-run-20261210-5735cf2.txt`](verify/evidence/test-run-20261210-5735cf2.txt)；`tsc --noEmit` 0 错）。模块与工作包分工见 [`4工作项与路线图.md`](4工作项与路线图.md) §2、§3。
 
 ---
 

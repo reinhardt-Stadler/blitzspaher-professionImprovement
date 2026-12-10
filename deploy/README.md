@@ -165,7 +165,7 @@ npm test          # 单测
 npm run typecheck # tsc --noEmit
 ```
 
-基线：**1256 项 / 40 文件全过，typecheck 0 错**（2026-12-04 实测）。
+基线：**1256 项 / 40 文件全过，typecheck 0 错**（当前正本 `docs/verify/evidence/test-run-20261210-5735cf2.txt`，HEAD=5735cf2）。
 实验脚本在 `src/pi-pentest/experiments/`，多为 `node --experimental-strip-types <file>.ts`；
 各脚本头部注释写明用法与产物位置。
 
