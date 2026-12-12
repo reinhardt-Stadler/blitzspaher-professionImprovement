@@ -31,6 +31,8 @@ deploy/runs/agent-audit/ablation-*-kb/
 !deploy/runs/agent-audit/local-U3-*/
 !deploy/runs/agent-audit/local-U3B-*/
 !deploy/runs/agent-audit/local-U4-*/
+# U4 首跑（183751）：文档明确不作为判据，保留本地，不入库
+deploy/runs/agent-audit/local-U4-20261130-183751/
 !deploy/runs/agent-audit/audit.jsonl
 !deploy/runs/agent-work/
 deploy/runs/agent-work/*
@@ -75,6 +77,8 @@ __pycache__/
 .venv/
 
 # ---- 日志与临时文件 ----
+# 汇报页产物，不入库
+/docs/实现框架汇报.html
 *.log
 *.tmp
 .DS_Store
