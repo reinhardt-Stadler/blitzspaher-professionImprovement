@@ -15,10 +15,11 @@
 | 测试运行（OOB 批） | [`test-run-2026-11-30.txt`](test-run-2026-11-30.txt) | `bd624e084a918c09477ebb3ee4c994501ba376fbfb2c64a8e4a9f2796a960b3e` | `npm test` 1176 项/36 文件 + `tsc --noEmit` 完整 stdout、退出码、HEAD、node 版本 |
 | 测试运行（I0/P14 批） | [`test-run-2026-11-30-I0.txt`](test-run-2026-11-30-I0.txt) | `93477bac23e80b3b5065c9134eac0ce447808bd480a08c7c14fe2073aaea5543` | `npm test` 1194 项/37 文件 + `tsc --noEmit` 完整 stdout、退出码、HEAD、node 版本 |
 | 测试运行（收口批） | [`test-run-2026-11-30-closeout.txt`](test-run-2026-11-30-closeout.txt) | `5311b82cc430b753192edf775d463997a1188fd24302dfbec92fe50a35643297` | `npm test` 1197 项/37 文件 + `tsc --noEmit` 完整 stdout、退出码、HEAD、node 版本 |
-| **测试运行（当前 5735cf2）** | [`test-run-20261210-5735cf2.txt`](test-run-20261210-5735cf2.txt) | `74acd3ee3035615e6f7d2630eae849d671ca9675b48249d7b002753af6a27370` | `npm test` **1256 项/40 文件** + `tsc --noEmit`，HEAD=5735cf2、DIRTY=40、两退出码 0，2026-12-10 实跑。此行为当前唯一测试基线正本 |
+| 测试运行（历史 5735cf2，stdout 不全） | [`test-run-20261210-5735cf2.txt`](test-run-20261210-5735cf2.txt) | `74acd3ee3035615e6f7d2630eae849d671ca9675b48249d7b002753af6a27370` | 1256 项/40 文件，但正本仅留 9 行 `✓`，无法逐文件复算；已被下行取代 |
+| **测试运行（当前 fd87456）** | [`test-run-20261212-fd87456.txt`](test-run-20261212-fd87456.txt) | `fec493207b3d4c715b77aa86defffea7059ec2b7029bd664e4bd5b942e6ee7b5` | `npm test` **1256 项/40 文件** + `tsc --noEmit`，完整 40 行逐文件 stdout；HEAD=fd87456、src 树干净（DIRTY=13 全在 docs/）、两退出码 0，2026-12-12T15:31:39Z 实跑。此行为当前唯一测试基线正本 |
 
 复核命令：`cd src/pi-pentest && npm test && npm run typecheck`；
-与正本逐文件计数比对（正本内含 37 行 `✓ <file> N 项`）。
+与正本逐文件计数比对（正本内含 **40 行** `✓ <file> N 项`，合计 1256）。
 阈值冻结证据 [`oq09-threshold-freeze.md`](oq09-threshold-freeze.md)、
 收口说明 [`../2026-11-30-工程收口补齐.md`](../2026-11-30-工程收口补齐.md)、
 RA-5.2 任务书 [`../../../deploy/targets/tasks/RA-5.2-任务书.md`](../../../deploy/targets/tasks/RA-5.2-任务书.md) 同批入库。
@@ -67,6 +68,19 @@ RA-5.2 任务书 [`../../../deploy/targets/tasks/RA-5.2-任务书.md`](../../../
 | P15 证据②审查报告 | `deploy/runs/agent-work/p15-sec-case-009/toolgen/probe_unauthorized.1e5ab698d1dd.review.json` | `3eb878931dfb14ab9d039321bbf200e2a5c934bf91a5ac91530c4c6bb9666aa5` |
 | P15 证据③执行请求 | `deploy/runs/agent-work/p15-sec-case-009/toolgen/probe_unauthorized.1e5ab698d1dd.request.json` | `01975add1bf9f8355c125fac8892105fc3591c24d4d5d40e366e953ebd7ebc57` |
 | P15 证据④执行日志 | `deploy/runs/agent-work/p15-sec-case-009/toolgen/probe_unauthorized.1e5ab698d1dd.exec.json` | `e3ccfab836783f608d74dda9f6541d989f719a40b92b16ef48b9aec85c52bc13` |
+
+### 2.2 R7 执行侧反证正本（2026-12-12，入库）
+
+> 对应 r6 ISSUE-003。此前 R7③ 只有 L3 控制层 `BUILTIN_TOOL_DENIED` 单测，缺执行侧/代理 DENY
+> 反证；本次在 `bz-agent` 容器内发起未授权出网，取 proxy DENY（HTTP 403 + tinyproxy.log）为物理层反证。
+
+| 正本 | 路径 | SHA-256 | 内容 |
+| --- | --- | --- | --- |
+| R7 执行侧反证 | [`r7-exec-side-deny-20261212.md`](r7-exec-side-deny-20261212.md) | `c97824d8feb2a1eb913ba1aaae89cd63f6d75366059c74e8fb026d8bc00c07a4` | 两层证据边界；`example.com` 经 proxy 返回 403；tinyproxy.log 两次 `Proxying refused` 原片段（来源 172.28.0.6=bz-agent）；复现命令 |
+
+原始 proxy 日志在 `bz-proxy` 容器 `/var/log/tinyproxy/tinyproxy.log`（宿主挂载
+`deploy/runs/proxy-logs/tinyproxy.log`，属主仓运行目录、gitignore 不入库）；本文逐字摘录其 DENY 片段，
+哈希只证摘录未变，真实性由日志行时间戳 + 容器 IP + 可复现命令交叉佐证。
 
 ## 3. 证据包 tar.gz（11-28 六靶，评价器已亲核其中两份）
 

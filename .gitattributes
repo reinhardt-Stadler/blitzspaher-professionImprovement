@@ -7,3 +7,7 @@
 # field, so `lab.sh list` would print "yes\r" and the PRESENT column would look
 # broken. Keep it LF.
 deploy/labs/*.txt text eol=lf
+
+# Evidence originals have SHA-256 hashes recorded in the manifest. Any EOL
+# conversion on checkout would break those hashes, so store them byte-exact.
+docs/verify/evidence/** -text
