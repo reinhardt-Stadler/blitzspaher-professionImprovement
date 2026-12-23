@@ -2,7 +2,7 @@
 
 > 课程项目的"追踪链"评价器。本文件夹是**独立的评价工具交付物**，不属于 blitzspaher-professionImprovement 主项目代码，不影响主项目构建与测试。
 >
-> 版本 **0.6.3** ｜ 评价依据 **v1.2**（SSOT：`skill/references/rubric.md`）
+> 版本 **0.6.4** ｜ 评价依据 **v1.2**（SSOT：`skill/references/rubric.md`）
 
 ## 这是什么
 
