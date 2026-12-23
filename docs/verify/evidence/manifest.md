@@ -17,10 +17,11 @@
 | 测试运行（收口批） | [`test-run-2026-11-30-closeout.txt`](test-run-2026-11-30-closeout.txt) | `5311b82cc430b753192edf775d463997a1188fd24302dfbec92fe50a35643297` | `npm test` 1197 项/37 文件 + `tsc --noEmit` 完整 stdout、退出码、HEAD、node 版本 |
 | 测试运行（历史 5735cf2，stdout 不全） | [`test-run-20261210-5735cf2.txt`](test-run-20261210-5735cf2.txt) | `74acd3ee3035615e6f7d2630eae849d671ca9675b48249d7b002753af6a27370` | 1256 项/40 文件，但正本仅留 9 行 `✓`，无法逐文件复算；已被下行取代 |
 | 测试运行（前版 fd87456，历史） | [`test-run-20261212-fd87456.txt`](test-run-20261212-fd87456.txt) | `fec493207b3d4c715b77aa86defffea7059ec2b7029bd664e4bd5b942e6ee7b5` | `npm test` 1256 项/40 文件 + `tsc --noEmit`，完整 40 行逐文件 stdout；HEAD=fd87456、src 树干净（DIRTY=13 全在 docs/）、两退出码 0，2026-12-12T15:31:39Z 实跑。已被下行取代 |
-| **测试运行（当前 324a189）** | [`test-run-20261223-324a189.txt`](test-run-20261223-324a189.txt) | `be367e470dd36cf3fcc73ee1da9610155a21858f9dead04f759556473411101d` | `npm test` **1271 项/40 文件** + `tsc --noEmit`，完整 40 行逐文件 stdout；HEAD=324a189、src 树干净（DIRTY=1 为新正本自身）、两退出码 0，2026-12-23T08:35:07Z 实跑。此行为当前唯一测试基线正本 |
+| 测试运行（前版 324a189，历史） | [`test-run-20261223-324a189.txt`](test-run-20261223-324a189.txt) | `be367e470dd36cf3fcc73ee1da9610155a21858f9dead04f759556473411101d` | `npm test` 1271 项/40 文件 + `tsc --noEmit`，完整 40 行逐文件 stdout；HEAD=324a189、src 树干净（DIRTY=1 为新正本自身）、两退出码 0，2026-12-23T08:35:07Z 实跑。已被下行取代 |
+| **测试运行（当前 67e346f）** | [`test-run-20261223-67e346f.txt`](test-run-20261223-67e346f.txt) | `ad1a41b50de84037b1567f6c157a2f1dc4221af438baed60dbf78c6761cf4aa3` | `npm test` **1275 项/40 文件** + `tsc --noEmit`，完整 40 行逐文件 stdout；HEAD=67e346f、src 树干净（DIRTY=1 为新正本自身）、两退出码 0，2026-12-23T08:59:01Z 实跑。此行为当前唯一测试基线正本 |
 
 复核命令：`cd src/pi-pentest && npm test && npm run typecheck`；
-与正本逐文件计数比对（正本内含 **40 行** `✓ <file> N 项`，合计 1271）。
+与正本逐文件计数比对（正本内含 **40 行** `✓ <file> N 项`，合计 1275）。
 阈值冻结证据 [`oq09-threshold-freeze.md`](oq09-threshold-freeze.md)、
 收口说明 [`../2026-11-30-工程收口补齐.md`](../2026-11-30-工程收口补齐.md)、
 RA-5.2 任务书 [`../../../deploy/targets/tasks/RA-5.2-任务书.md`](../../../deploy/targets/tasks/RA-5.2-任务书.md) 同批入库。
