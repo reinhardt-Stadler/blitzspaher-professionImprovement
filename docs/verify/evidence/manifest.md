@@ -17,8 +17,8 @@
 | 测试运行（收口批） | [`test-run-2026-11-30-closeout.txt`](test-run-2026-11-30-closeout.txt) | `5311b82cc430b753192edf775d463997a1188fd24302dfbec92fe50a35643297` | `npm test` 1197 项/37 文件 + `tsc --noEmit` 完整 stdout、退出码、HEAD、node 版本 |
 | 测试运行（历史 5735cf2，stdout 不全） | [`test-run-20261210-5735cf2.txt`](test-run-20261210-5735cf2.txt) | `74acd3ee3035615e6f7d2630eae849d671ca9675b48249d7b002753af6a27370` | 1256 项/40 文件，但正本仅留 9 行 `✓`，无法逐文件复算；已被下行取代 |
 | 测试运行（前版 fd87456，历史） | [`test-run-20261212-fd87456.txt`](test-run-20261212-fd87456.txt) | `fec493207b3d4c715b77aa86defffea7059ec2b7029bd664e4bd5b942e6ee7b5` | `npm test` 1256 项/40 文件 + `tsc --noEmit`，完整 40 行逐文件 stdout；HEAD=fd87456、src 树干净（DIRTY=13 全在 docs/）、两退出码 0，2026-12-12T15:31:39Z 实跑。已被下行取代 |
-| 测试运行（前版 324a189，历史） | [`test-run-20261223-324a189.txt`](test-run-20261223-324a189.txt) | `be367e470dd36cf3fcc73ee1da9610155a21858f9dead04f759556473411101d` | `npm test` 1271 项/40 文件 + `tsc --noEmit`，完整 40 行逐文件 stdout；HEAD=324a189、src 树干净（DIRTY=1 为新正本自身）、两退出码 0，2026-12-23T08:35:07Z 实跑。已被下行取代 |
-| **测试运行（当前 67e346f）** | [`test-run-20261223-67e346f.txt`](test-run-20261223-67e346f.txt) | `ad1a41b50de84037b1567f6c157a2f1dc4221af438baed60dbf78c6761cf4aa3` | `npm test` **1275 项/40 文件** + `tsc --noEmit`，完整 40 行逐文件 stdout；HEAD=67e346f、src 树干净（DIRTY=1 为新正本自身）、两退出码 0，2026-12-23T08:59:01Z 实跑。此行为当前唯一测试基线正本 |
+| 测试运行（前版 324a189，历史） | [`test-run-20261223-324a189.txt`](test-run-20261223-324a189.txt) | `be367e470dd36cf3fcc73ee1da9610155a21858f9dead04f759556473411101d` | `npm test` 1271 项/40 文件 + `tsc --noEmit`，完整 40 行逐文件 stdout；HEAD=324a189、src 树干净（DIRTY=1 为新正本自身）、两退出码 0，2026-12-23T08:35:07Z 实跑。已被下行取代（cherry-pick 后线性历史对应 `07e6f4e`） |
+| **测试运行（当前 e264c39）** | [`test-run-20261223-e264c39.txt`](test-run-20261223-e264c39.txt) | `59e405b52caf6dd0d8454c023da3965ba052f60514b9a84c0bc78bc03b9c4ca8` | `npm test` **1275 项/40 文件** + `tsc --noEmit`，完整 40 行逐文件 stdout；HEAD=e264c39、src 树干净（DIRTY=1 为新正本自身）、两退出码 0，2026-12-23T11:13:11Z 实跑。此行为当前唯一测试基线正本（cherry-pick 后线性历史，对应原 67e346f） |
 
 复核命令：`cd src/pi-pentest && npm test && npm run typecheck`；
 与正本逐文件计数比对（正本内含 **40 行** `✓ <file> N 项`，合计 1275）。
@@ -71,18 +71,23 @@ RA-5.2 任务书 [`../../../deploy/targets/tasks/RA-5.2-任务书.md`](../../../
 | P15 证据③执行请求 | `deploy/runs/agent-work/p15-sec-case-009/toolgen/probe_unauthorized.1e5ab698d1dd.request.json` | `01975add1bf9f8355c125fac8892105fc3591c24d4d5d40e366e953ebd7ebc57` |
 | P15 证据④执行日志 | `deploy/runs/agent-work/p15-sec-case-009/toolgen/probe_unauthorized.1e5ab698d1dd.exec.json` | `e3ccfab836783f608d74dda9f6541d989f719a40b92b16ef48b9aec85c52bc13` |
 
-### 2.2 R7 执行侧反证正本（2026-12-12，入库）
+### 2.2 R7 执行侧反证摘录（2026-12-12，入库；证据等级 CLAIM_ONLY / STATIC）
 
-> 对应 r6 ISSUE-003。此前 R7③ 只有 L3 控制层 `BUILTIN_TOOL_DENIED` 单测，缺执行侧/代理 DENY
-> 反证；本次在 `bz-agent` 容器内发起未授权出网，取 proxy DENY（HTTP 403 + tinyproxy.log）为物理层反证。
+> 对应 r6 ISSUE-003 与本轮 r7 ISSUE-001（Major，`evidence_provenance`）。此前 R7③ 只有 L3 控制层
+> `BUILTIN_TOOL_DENIED` 单测，缺执行侧/代理 DENY 反证；2026-12-12 在 `bz-agent` 容器内发起未授权
+> 出网，取 proxy DENY（HTTP 403 + tinyproxy.log）为摘录留档。
 
 | 正本 | 路径 | SHA-256 | 内容 |
 | --- | --- | --- | --- |
-| R7 执行侧反证 | [`r7-exec-side-deny-20261212.md`](r7-exec-side-deny-20261212.md) | `c97824d8feb2a1eb913ba1aaae89cd63f6d75366059c74e8fb026d8bc00c07a4` | 两层证据边界；`example.com` 经 proxy 返回 403；tinyproxy.log 两次 `Proxying refused` 原片段（来源 172.28.0.6=bz-agent）；复现命令 |
+| R7 执行侧反证摘录 | [`r7-exec-side-deny-20261212.md`](r7-exec-side-deny-20261212.md) | `684c1653af64a6cedffba335a86a8b93c5a8f4e512d4654d964bc1b2bceae1d7` | 两层证据边界；`example.com` 经 proxy 返回 403；tinyproxy.log 两次 `Proxying refused` 逐字摘录（来源 172.28.0.6=bz-agent）；复现命令；2026-12-23 补溯源边界注记（原 12-12 版 SHA `c97824d8…`，摘录文本逐字未改） |
 
-原始 proxy 日志在 `bz-proxy` 容器 `/var/log/tinyproxy/tinyproxy.log`（宿主挂载
-`deploy/runs/proxy-logs/tinyproxy.log`，属主仓运行目录、gitignore 不入库）；本文逐字摘录其 DENY 片段，
-哈希只证摘录未变，真实性由日志行时间戳 + 容器 IP + 可复现命令交叉佐证。
+**溯源边界（2026-12-23 更正）**：原始日志位于当时 `bz-proxy` 容器
+`/var/log/tinyproxy/tinyproxy.log`（当时宿主挂载 `deploy/runs/proxy-logs/tinyproxy.log`，
+gitignore 不入库，**原始载体未入库**）。现存宿主 `deploy/runs/proxy-logs/tinyproxy.log`
+为 72062 字节、末条 `2026-11-30 11:35:32`，全文无 `example.com`、无 2026-12-12 记录，
+原始日志已不可复现。上述 SHA-256 只证摘录文本未变（EV-02 / EV-07），**不证原始日志存在**；
+按 EV-07，R7③ 执行侧反证只能记 `CLAIM_ONLY / STATIC`，不得记 `OBSERVED`，
+R7③ 当前判定为「部分符合（仅 L3 控制层单测）」。
 
 ## 3. 证据包 tar.gz（11-28 六靶，评价器已亲核其中两份）
 
