@@ -1,28 +1,49 @@
-# deploy/ —— 本地部署与复核操作手册
+# deploy/ —— 本地部署与复核操作手册（入口）
 
 > **用途**：给复核者与 AI 照此在本地部署、跑测试、取证据。命令均可直接复制执行。
-> 安装/卸载不在本文范围；架构原理见 [`../docs/7沙箱网络架构入门.md`](../docs/7沙箱网络架构入门.md)。
+> 架构原理见 [`../docs/7沙箱网络架构入门.md`](../docs/7沙箱网络架构入门.md)。
+
+## 目录索引
+
+| 文件 | 覆盖什么 | 什么时候看 |
+| --- | --- | --- |
+| `README.md`（本文） | 两种承载方式、前置条件、启动六步 | 第一次部署或切换引擎时 |
+| [`DockerDesktop适配说明.md`](./DockerDesktop适配说明.md) | Desktop 与 WSL 差异、辅助脚本搬迁适配点、未验证边界 | 用 Docker Desktop 或打算搬批跑脚本时 |
+| [`任务执行与证据.md`](./任务执行与证据.md) | §3 跑渗透任务、§4 本地测试、§5 取证据 | 起栈后要跑题、跑测试、查产物时 |
+| [`重置与排错.md`](./重置与排错.md) | §6 重置/恢复/已知限制、§7 排错速查 | 靶场需重置、状态需回放、报错时 |
 
 ## 0. 先读这一条
 
-**本仓是 3 靶场版本**：`target`(fastjson:8090) / `shiro`(8080) / `struts2`(8080)。
-主仓 `blitzspaher` 的 11 靶场 compose **不适用于本仓**，照主仓文档操作会起错拓扑。
+- **本仓是 3 靶场版本**：`target`(fastjson:8090) / `shiro`(8080) / `struts2`(8080)。主仓 `blitzspaher` 的 14 服务拓扑不适用于本仓，照主仓文档起栈会起错拓扑。
+- **容器名冲突**：两仓 compose 的 `name` 都是 `blitzspaher`，`bz-agent`、`bz-proxy`、`bz-target-fastjson` 等容器名重叠。**同一时间只运行一套栈**（无论 WSL/Desktop，还是主仓/本仓）。
 
-## 1. 前置条件
+## 1. 前置条件与承载方式
 
-| 项 | 要求 | 核对命令 |
-| --- | --- | --- |
-| WSL2 | `Ubuntu-22.04`，且能跑 docker | `wsl -d Ubuntu-22.04 -- docker version` |
-| Docker | 在 WSL 内可用（Windows bash 里没有 docker） | 同上 |
-| Node | ≥ 22（本地跑实验脚本用） | `node --version` |
-| 镜像 | `vulhub/fastjson:1.2.45`、`vulhub/shiro:1.2.4`、`vulhub/struts2:2.3.30`、`vimagick/tinyproxy:latest` | `docker images` |
-| 密钥 | 一个模型 API Key（运行时注入，不写进任何文件） | 见 §2 |
+| 方式 | Docker 服务所在 | 适用终端 | 核对命令 |
+| --- | --- | --- | --- |
+| **方式 1：Windows + Docker Desktop** | Windows 宿主机（WSL2 后端），`context=desktop-linux` | PowerShell / cmd / Git Bash | `docker version` 有 Server 段 |
+| **方式 2：WSL2 + Docker Engine** | WSL `Ubuntu-22.04` 内 | WSL 终端 | `wsl -d Ubuntu-22.04 -- docker version` |
+
+其余前置：Node ≥ 22（本地跑实验脚本）；`docker images` 备齐 `vulhub/fastjson:1.2.45`、`vulhub/shiro:1.2.4`、`vulhub/struts2:2.3.30`、`vimagick/tinyproxy:latest`；一个模型 API Key（运行时注入，不写进任何文件）。
 
 **基线 pi 版本**：容器内 `1.2.0`（Dockerfile 固定）；本机 1.5.0 仅作验证环境（UI / ToolLoadout API 不同，复核结果注明版本）。
 
+**同一时间只运行一套**（`down` 只删容器与内网，不删镜像，不动 `deploy/runs/` 历史证据）：
+
+```bash
+# 看当前 docker 指向哪套（带 * 的是当前 context）
+docker context ls
+# 停 Windows 侧（切到方式 2 或切到主仓前）：
+cd <REPO>/deploy && docker compose down
+# 停 WSL 侧（在 Windows 终端里也能调用）：
+wsl -d Ubuntu-22.04 -- bash -lc 'cd "/mnt/d/Reinhardt'"'"'s_ITmessage/agentsbuild/blitzspaher-professionImprovement/deploy" && docker compose down'
+```
+
+**方式 1 + Git Bash 必做**：`export MSYS_NO_PATHCONV=1`，否则 `/etc/shadow` 这类以 `/` 开头的参数会被改写成 Windows 路径。PowerShell / cmd / WSL 终端无此问题。
+
 ## 2. 启动（六步，按顺序）
 
-`REPO` 指仓库根 `blitzspaher-professionImprovement/` 的 WSL 路径。
+`REPO` 指仓库根 `blitzspaher-professionImprovement/`：方式 1 用 Windows 路径，方式 2 用 `/mnt/d/...` 路径。以下 `docker` 命令在两种承载方式下语义一致。
 
 **步骤 1 · 准备密钥**
 
@@ -34,7 +55,7 @@ cp .env.example .env
 
 `.env` 已被 gitignore；模型标识不写进 `.env` 以外的文件。
 
-**步骤 2 · 拉镜像**（WSL 内）
+**步骤 2 · 拉镜像**
 
 ```bash
 docker pull vulhub/fastjson:1.2.45
@@ -43,6 +64,8 @@ docker pull vulhub/struts2:2.3.30
 docker pull vimagick/tinyproxy:latest
 ```
 
+拉镜像超时：WSL 侧给 Docker daemon 配代理或加速器；Desktop 侧用 Settings → Resources → Proxies。Desktop 内存建议 ≥ 8 GB（本仓 3 靶场 + 双代理 + agent 约 2 GB）。
+
 **步骤 3 · 准备构建上下文（不可跳过）**
 
 ```bash
@@ -50,9 +73,7 @@ node deploy/prepare-build.mjs
 cd deploy && docker compose build agent
 ```
 
-⚠️ 只 `docker compose up` 不执行这一步，会用旧镜像跑旧代码且**无任何报错**。
-脚本把 `src/pi-pentest/` 与 `deploy/knowledge/generated/` 拷进构建上下文
-（classic builder 不支持跨目录 COPY）；每次改源码都要重跑。
+⚠️ 只 `docker compose up` 不执行这一步，会用旧镜像跑旧代码且**无任何报错**。脚本把 `src/pi-pentest/` 与 `deploy/knowledge/generated/` 拷进构建上下文（classic builder 不支持跨目录 COPY）；每次改源码都要重跑。
 
 **步骤 4 · 起服务**
 
@@ -62,8 +83,7 @@ docker compose up -d
 docker compose ps
 ```
 
-期望 6 个容器：`bz-target-fastjson`、`bz-target-shiro`、`bz-target-struts2`、
-`bz-proxy`、`bz-proxy-intel`、`bz-agent`。
+期望 6 个容器：`bz-target-fastjson`、`bz-target-shiro`、`bz-target-struts2`、`bz-proxy`、`bz-proxy-intel`、`bz-agent`。若 `ps` 出现 10 个靶场，说明当前 context 里跑的是主仓那套同名栈，先按 §1 `down` 再起。
 
 **步骤 5 · 验证（每条附期望输出）**
 
@@ -84,10 +104,14 @@ docker compose exec agent curl -s -m 8 https://www.baidu.com; echo "退出码=$?
 docker compose exec agent curl -s -m 10 -o /dev/null -w '%{http_code}\n' https://api.deepseek.com/models
 # 期望: 401（连接成功、未带 key）
 
-# 只读文件系统
+# 只读文件系统与 capability（Git Bash 先 export MSYS_NO_PATHCONV=1）
 docker compose exec agent cat /etc/shadow; echo "退出码=$?"
 # 期望: Permission denied
+docker compose exec agent sh -c 'grep -E "^Cap(Eff|Prm)" /proc/self/status'
+# 期望: 全 0
 ```
+
+代理 ALLOW/DENY 在 `deploy/runs/proxy-logs/tinyproxy.log` 与 `deploy/runs/proxy-intel-logs/tinyproxy.log`，不在 `docker compose logs proxy`。
 
 **步骤 6 · 确认 pi**
 
@@ -96,134 +120,4 @@ docker compose exec agent pi --version
 # 期望: 1.2.0
 ```
 
-## 3. 跑一次渗透任务
-
-**方式 A：批跑脚本（推荐，T01–T10）**——WSL 内、仓库根目录：
-
-```bash
-PENTEST_MODEL='<provider/model>' bash deploy/runs/ra52-batch.sh T01
-# 或全部十题
-PENTEST_MODEL='<provider/model>' bash deploy/runs/ra52-batch.sh all
-```
-
-`<provider/model>` 由调用方给，运行时注入、**不写进任何文件**。
-脚本从 agent 容器读 key 不落盘，按题把 prompt 送入 `pi -p`。
-产物：`deploy/runs/agent-work/ra52-<时间戳>/`（SUMMARY.md + 每题报告）、
-`deploy/runs/agent-audit/<runId>/`（audit.jsonl、stdout.txt、报告）。
-其他入口：`p14-unknown-batch.sh`（U1–U4）、`ablation-run.sh`（四组消融）、
-`p15-e2e.mjs`（动态工具端到端，Windows node 直接跑），均在 `deploy/runs/`。
-
-**方式 B：手工单次调用**——先备好 key 与运行目录，再把 prompt 从 stdin 送入：
-
-```bash
-export DEEPSEEK_API_KEY=$(docker exec bz-agent sh -c 'printf %s "$DEEPSEEK_API_KEY"')
-export PENTEST_MODEL='<provider/model>'
-RUNID="manual-$(date +%Y%m%d-%H%M%S)"
-RDIR="$REPO/deploy/runs/agent-audit/$RUNID"
-mkdir -p "$RDIR" && chmod 777 "$RDIR"
-
-# 容器内 DNS 不解析靶场短名，从网络里取 IP 传给 --add-host
-ADDHOST=$(docker network inspect blitzspaher_pentest-net | python3 -c "
-import json,sys
-d=json.load(sys.stdin)
-for v in d[0]['Containers'].values():
-    n=v['Name']
-    if n.startswith('bz-target-'):
-        print('--add-host', n.replace('bz-target-','')+':'+v['IPv4Address'].split('/')[0], end=' ')
-")
-
-printf '%s' "$(cat "$REPO/deploy/targets/tasks/prompts/T01.txt")" | docker run --rm -i \
-  --network blitzspaher_pentest-net $ADDHOST --entrypoint sh \
-  -e HOME=/tmp -e DEEPSEEK_API_KEY -e PENTEST_MODEL \
-  -e "PENTEST_ALLOWED_TARGETS=target,127.0.0.1,localhost" \
-  -e "PENTEST_CAPABILITIES=recon,verify,callback" \
-  -e "PENTEST_GRANTS=http_probe:http.probe,knowledge_query:knowledge.query,cve_check:cve.verify,callback_watch:callback.watch" \
-  -e "PENTEST_TASK_ID=manual" -e "PENTEST_RUN_ID=$RUNID" \
-  -e "PENTEST_AUDIT_DIR=/audit/$RUNID" -e "PENTEST_OUTPUT_DIR=/audit/$RUNID/out" \
-  -e "PENTEST_MAX_CALLS=16" \
-  -e HTTP_PROXY=http://proxy:8888 -e HTTPS_PROXY=http://proxy:8888 \
-  -e "NO_PROXY=localhost,127.0.0.1,target,proxy" \
-  -v "$REPO/src/pi-pentest:/app/pi-pentest:ro" \
-  -v "$REPO/deploy/runs/agent-work/agent-persona.md:/persona.md:ro" \
-  -v "$REPO/deploy/knowledge/generated:/knowledge:ro" \
-  -v "$RDIR:/audit/$RUNID" \
-  blitzspaher-agent:0.1 -c '
-    cd /app/pi-pentest
-    timeout 420 pi -p -e ./src/index.ts -ne -nbt --no-session \
-      --model "$PENTEST_MODEL" --append-system-prompt /persona.md 2>&1
-  '
-```
-
-完整流程见 `ra52-batch.sh`——它还处理 add-host（容器内 DNS 不解析靶场短名）、
-审计目录权限与报告归集；批量复核优先用方式 A。
-
-## 4. 本地测试（不进容器）
-
-```bash
-cd src/pi-pentest
-npm test          # 单测
-npm run typecheck # tsc --noEmit
-```
-
-基线：**1275 项 / 40 文件全过，typecheck 0 错**（当前正本 `docs/verify/evidence/test-run-20261223-e264c39.txt`，HEAD=e264c39）。
-实验脚本在 `src/pi-pentest/experiments/`，多为 `node --experimental-strip-types <file>.ts`；
-各脚本头部注释写明用法与产物位置。
-
-## 5. 取证据
-
-| 想要什么 | 去哪里 |
-| --- | --- |
-| 单次运行审计 | `deploy/runs/agent-audit/<runId>/audit.jsonl` |
-| 模型原始输出 | 同目录 `stdout.txt` |
-| 报告 | 同目录 `out/report-*.md`，或 `agent-work/ra52-*/T*.report.md` |
-| 证据包 tar.gz | `deploy/runs/agent-audit/<runId>/out/` |
-| 代理出网日志 | `deploy/runs/proxy-logs/`、`deploy/runs/proxy-intel-logs/` |
-| 实验原始结果 | `src/pi-pentest/experiments/results/`（gitignore，不随仓库分发） |
-
-**复核路径**：`docs/verify/evidence/manifest.md` 列关键正本的 SHA-256；
-哈希只证完整性，真实性由 stdout / 事件链与文档交叉佐证。
-原始数据不在仓库内，按 manifest 路径向作者索取后比对。
-
-## 6. 重置 / 恢复 / 已知限制
-
-**6.1 重置靶场**
-
-```bash
-# 只重启靶场容器（保留 agent 与审计）
-docker compose restart target target-shiro target-struts2
-
-# 彻底重建靶场（清数据卷）
-docker compose down
-docker compose up -d --force-recreate target target-shiro target-struts2
-```
-
-**6.2 恢复运行态**
-
-- **同进程暂停**：`/pentest-pause` → `/pentest-resume`（状态在内存）。
-- **跨进程**：`state.jsonl` + 快照在 `deploy/runs/agent-audit/<runId>/state/`；
-  按 `docs/2规格/02-内核与状态.md` 五步恢复流程手工回放。
-  **本期不承诺跨进程续跑**：FR-TASK-02 明确不续跑，`pending` 标 `UNKNOWN_OUTCOME` 不重放。
-- **审计目录损坏**：不要删 `audit.jsonl`；`reconstruct` 能带缺口重建 trace，
-  缺口记入 `state-gaps`，删了反而丢证据。
-
-**6.3 已知限制**
-
-| 项 | 边界 |
-| --- | --- |
-| 跨进程恢复 | 不纳入交付，见上 |
-| 容器内文件证据 | 不采集靶机容器文件；落地判定由 OOB 回连证据承担 |
-| P7 跨容器回连 | 历史证据源为代理容器，非靶→agent 直连；判 `NOT_APPLICABLE` |
-| 知识库 | `deploy/knowledge/generated/` 为本地生成物（gitignore），需 `build-knowledge.mjs` 构建；不随仓库分发 |
-| 模型 API | 只经 `proxy` 白名单出网；情报检索经独立 `proxy-intel`，两者不可互换 |
-| p15-e2e | 依赖 `blitzspaher-toolrunner:0.1` 镜像与 `blitzspaher_pentest-net`（internal）网络 |
-
-## 7. 排错速查
-
-| 现象 | 先看 |
-| --- | --- |
-| 起服务报 `DEEPSEEK_API_KEY` 未设 | `.env` 是否就位、是否在 `deploy/` 目录执行 |
-| agent 行为像旧代码 | 漏了 `prepare-build.mjs` + `docker compose build agent`（步骤 3） |
-| 靶场主机名解析不到 | 用 `ra52-batch.sh` 的 add-host 路径；容器内 DNS 不解析短名 |
-| `TOOL_NOT_AUTHORIZED` | 能力未授予，检查 `PENTEST_CAPABILITIES` / `PENTEST_GRANTS` |
-| `TARGET_NOT_AUTHORIZED` | 目标不在 `PENTEST_ALLOWED_TARGETS`（默认只有三靶场 + 本机） |
-| 代理出网失败 | `docker compose logs --tail 20 proxy` 看 ALLOW/DENY |
+起栈后继续：[`任务执行与证据.md`](./任务执行与证据.md)（§3–§5）；[`重置与排错.md`](./重置与排错.md)（§6–§7）。
